@@ -27,13 +27,20 @@ import { useWaAccess } from '@/features/whatsapp/hooks/use-wa-access';
 import { currentWeekStart, weekDayKeys } from '@/features/timesheets/week';
 import { dayEntriesQuery } from '../api';
 import { buildDayLine, dayRange, formatHourLabel } from '../day-line-model';
-import { groupListIds, hiddenCount, homeCounts, homeGroups } from '../home-model';
+import {
+  groupListIds,
+  hiddenCount,
+  homeCounts,
+  homeGroups,
+  nextHidden,
+  nextTasks,
+} from '../home-model';
 import { DayLine } from './day-line';
 import { FirstRun } from './first-run';
 import { HomeHeader } from './home-header';
 import { AgendaPanel, InboxPanel, ResumePanel } from './side-panels';
 import { TeamPulse } from './team-pulse';
-import { TodayPanel } from './today-panel';
+import { NextPanel, TodayPanel } from './today-panel';
 import { WhatsappStrip } from './whatsapp-strip';
 
 /** Quantas entradas do Inbox a Home mostra antes de mandar para a tela cheia. */
@@ -113,7 +120,15 @@ export function HomePage({ wsId }: { wsId: string }) {
     () => hiddenCount(mine.data?.sections, groups, running?.taskId ?? null),
     [groups, mine.data, running],
   );
-  const listIds = useMemo(() => groupListIds(groups), [groups]);
+  const coming = useMemo(
+    () => nextTasks(mine.data?.sections, running?.taskId ?? null),
+    [mine.data, running],
+  );
+  const comingHidden = useMemo(
+    () => nextHidden(mine.data?.sections, coming, running?.taskId ?? null),
+    [coming, mine.data, running],
+  );
+  const listIds = useMemo(() => groupListIds(groups, coming), [coming, groups]);
   const statusQueries = useQueries({
     queries: listIds.map((listId) => listStatusesQuery(wsId, listId)),
   });
@@ -196,7 +211,7 @@ export function HomePage({ wsId }: { wsId: string }) {
 
   if (empty) {
     return (
-      <div className="mx-auto flex w-full min-w-0 max-w-[1320px] flex-col gap-6 px-4 pb-16 pt-6 md:px-6">
+      <div className="mx-auto flex w-full min-w-0 max-w-[1320px] flex-col gap-5 px-4 pb-10 pt-5 md:px-6">
         <FirstRun
           wsId={wsId}
           name={name}
@@ -208,7 +223,7 @@ export function HomePage({ wsId }: { wsId: string }) {
   }
 
   return (
-    <div className="mx-auto flex w-full min-w-0 max-w-[1320px] flex-col gap-5 px-4 pb-16 pt-6 md:px-6">
+    <div className="mx-auto flex w-full min-w-0 max-w-[1320px] flex-col gap-4 px-4 pb-10 pt-5 md:px-6">
       {mine.isError ? <FormAlert>{errorMessage(mine.error)}</FormAlert> : null}
 
       <HomeHeader
@@ -225,8 +240,8 @@ export function HomePage({ wsId }: { wsId: string }) {
         nowLabel={formatHourLabel(now)}
       />
 
-      <div className="flex min-w-0 flex-wrap items-start gap-5">
-        <div className="flex min-w-0 flex-[999_1_480px] flex-col gap-5">
+      <div className="flex min-w-0 flex-wrap items-start gap-4">
+        <div className="flex min-w-0 flex-[999_1_480px] flex-col gap-4">
           <TodayPanel
             wsId={wsId}
             groups={groups}
@@ -246,9 +261,28 @@ export function HomePage({ wsId }: { wsId: string }) {
               }
             }}
           />
+
+          <NextPanel
+            wsId={wsId}
+            tasks={coming}
+            loading={mine.isPending}
+            statusesByList={statusesByList}
+            listNames={listNames}
+            hidden={comingHidden}
+            onPatch={(task, body) => {
+              patch.mutate({ id: task.id, body });
+            }}
+            onToggleTimer={(task) => {
+              if (running?.taskId === task.id) {
+                stop();
+              } else {
+                start(task.id);
+              }
+            }}
+          />
         </div>
 
-        <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-5 xl:max-w-[360px]">
+        <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-4 xl:max-w-[360px]">
           <ResumePanel
             wsId={wsId}
             items={(recent.data ?? []).slice(0, RESUME_LIMIT)}

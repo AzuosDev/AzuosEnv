@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router';
-import { Check, CircleCheck, Play, Square } from 'lucide-react';
+import { CalendarClock, Check, CircleCheck, Play, Square } from 'lucide-react';
 import type { EffectiveStatus, Task, UpdateTaskInput } from '@/api/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
@@ -42,7 +42,7 @@ function TaskRow({ wsId, task, statuses, listName, running, onPatch, onToggleTim
   return (
     <li
       className={cn(
-        'group grid min-h-12 grid-cols-[20px_minmax(0,1fr)_auto_auto] items-center gap-3 border-t border-line px-4 py-2 transition-colors hover:bg-surface-2 md:grid-cols-[20px_64px_minmax(0,1fr)_minmax(0,150px)_84px_auto]',
+        'group grid min-h-11 grid-cols-[20px_minmax(0,1fr)_auto_auto] items-center gap-3 border-t border-line px-4 py-1.5 transition-colors hover:bg-surface-2 md:min-h-10 md:grid-cols-[20px_64px_minmax(0,1fr)_minmax(0,150px)_84px_auto]',
         running && 'bg-surface-2',
       )}
     >
@@ -143,13 +143,13 @@ export function TodayPanel({
       }
     >
       {loading ? (
-        <div className="flex flex-col gap-2 p-4">
+        <div className="flex flex-col gap-2 p-3">
           <Skeleton className="h-10" />
           <Skeleton className="h-10" />
           <Skeleton className="h-10" />
         </div>
       ) : groups.length === 0 ? (
-        <p className="px-4 py-8 text-center text-[13px] text-muted">
+        <p className="px-4 py-6 text-center text-[13px] text-muted">
           Nada vencendo hoje nem atrasado. Abra uma List para puxar o próximo trabalho.
         </p>
       ) : (
@@ -157,7 +157,7 @@ export function TodayPanel({
           <div key={group.key}>
             <p
               className={cn(
-                'flex items-center gap-2 px-4 pb-1.5 pt-3 text-[11px] font-bold uppercase tracking-[0.09em]',
+                'flex items-center gap-2 px-4 pb-1 pt-2.5 text-[11px] font-bold uppercase tracking-[0.09em]',
                 group.tone,
               )}
             >
@@ -185,13 +185,86 @@ export function TodayPanel({
       )}
 
       {hidden > 0 ? (
-        <div className="border-t border-line px-4 py-2.5">
+        <div className="border-t border-line px-4 py-2">
           <Link
             to="/w/$wsId/minhas-tarefas"
             params={{ wsId }}
             className="text-[12.5px] text-muted hover:text-ink"
           >
             Mais {hidden} no dia
+          </Link>
+        </div>
+      ) : null}
+    </Panel>
+  );
+}
+
+export interface NextPanelProps {
+  wsId: string;
+  tasks: Task[];
+  loading: boolean;
+  statusesByList: Map<string, EffectiveStatus[]>;
+  listNames: Map<string, string>;
+  hidden: number;
+  onPatch: (task: Task, body: UpdateTaskInput) => void;
+  onToggleTimer: (task: Task) => void;
+}
+
+/**
+ * "A seguir": o que vence nos próximos sete dias. "Hoje" responde o que é
+ * agora e parava aí — sem isto a pessoa sai da Home sem saber se amanhã está
+ * tranquilo. Vem do bucket next7 do mesmo my-tasks, sem consulta nova.
+ */
+export function NextPanel({
+  wsId,
+  tasks,
+  loading,
+  statusesByList,
+  listNames,
+  hidden,
+  onPatch,
+  onToggleTimer,
+}: NextPanelProps) {
+  if (!loading && tasks.length === 0) {
+    return null;
+  }
+
+  return (
+    <Panel
+      title="A seguir"
+      icon={<CalendarClock className="h-4 w-4" aria-hidden="true" />}
+      meta="próximos 7 dias"
+    >
+      {loading ? (
+        <div className="flex flex-col gap-2 p-3">
+          <Skeleton className="h-10" />
+          <Skeleton className="h-10" />
+        </div>
+      ) : (
+        <ul className="flex flex-col">
+          {tasks.map((task) => (
+            <TaskRow
+              key={task.id}
+              wsId={wsId}
+              task={task}
+              statuses={statusesByList.get(task.listId) ?? []}
+              listName={listNames.get(task.listId)}
+              running={false}
+              onPatch={onPatch}
+              onToggleTimer={onToggleTimer}
+            />
+          ))}
+        </ul>
+      )}
+
+      {hidden > 0 ? (
+        <div className="border-t border-line px-4 py-2">
+          <Link
+            to="/w/$wsId/minhas-tarefas"
+            params={{ wsId }}
+            className="text-[12.5px] text-muted hover:text-ink"
+          >
+            Mais {hidden} nos próximos 7 dias
           </Link>
         </div>
       ) : null}

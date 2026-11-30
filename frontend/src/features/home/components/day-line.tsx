@@ -58,12 +58,12 @@ export function DayLine({ wsId, data, loading, nowLabel }: DayLineProps) {
     >
       {loading ? (
         <div className="p-4">
-          <Skeleton className="h-[116px]" />
+          <Skeleton className="h-[96px]" />
         </div>
       ) : (
-        <div className="px-4 pb-3 pt-4">
+        <div className="px-4 pb-2 pt-3">
           {data.allDay.length > 0 ? (
-            <ul className="mb-3 flex flex-wrap gap-2">
+            <ul className="mb-2 flex flex-wrap gap-2">
               {data.allDay.map((event) => (
                 <li
                   key={event.id}
@@ -75,9 +75,9 @@ export function DayLine({ wsId, data, loading, nowLabel }: DayLineProps) {
             </ul>
           ) : null}
 
-          <div className="relative h-[116px]">
+          <div className="relative h-[96px]">
             {/* Grade das horas, atrás de tudo. */}
-            <div className="absolute inset-x-0 bottom-[26px] top-0" aria-hidden="true">
+            <div className="absolute inset-x-0 bottom-[22px] top-0" aria-hidden="true">
               {data.hours.map((hour) => {
                 const left = ((hour - data.window.startHour) / span) * 100;
 
@@ -97,7 +97,7 @@ export function DayLine({ wsId, data, loading, nowLabel }: DayLineProps) {
                 to="/w/$wsId/planner"
                 params={{ wsId }}
                 aria-label={`${event.timeLabel} — ${event.title}`}
-                className="absolute top-2 flex h-12 flex-col overflow-hidden rounded-lg border border-scene-line bg-scene px-2 py-1.5 transition-colors hover:border-accent"
+                className="absolute top-1.5 flex h-10 flex-col overflow-hidden rounded-lg border border-scene-line bg-scene px-2 py-1 transition-colors hover:border-accent"
                 style={{ left: `${String(event.leftPct)}%`, width: `${String(event.widthPct)}%` }}
               >
                 <span className="text-[11px] font-bold leading-none tabular-nums text-accent">
@@ -111,13 +111,13 @@ export function DayLine({ wsId, data, loading, nowLabel }: DayLineProps) {
 
             {/* Trilho do tempo registrado e os pedaços já lançados. */}
             <div
-              className="absolute inset-x-0 top-[66px] h-[9px] rounded-full bg-surface-2"
+              className="absolute inset-x-0 top-[54px] h-[8px] rounded-full bg-surface-2"
               aria-hidden="true"
             />
             {data.tracked.map((item, index) => (
               <span
                 key={item.id}
-                className={`day-grow absolute top-[66px] h-[9px] rounded-full ${
+                className={`day-grow absolute top-[54px] h-[8px] rounded-full ${
                   item.live ? 'bg-signal' : 'bg-accent/60'
                 }`}
                 style={{
@@ -135,7 +135,7 @@ export function DayLine({ wsId, data, loading, nowLabel }: DayLineProps) {
                 to="/w/$wsId/t/$customId"
                 params={{ wsId, customId: item.customId }}
                 aria-label={`${item.customId} ${item.name} vence às ${item.timeLabel}`}
-                className="absolute top-[58px] flex -translate-x-1/2 flex-col items-center gap-1"
+                className="absolute top-[48px] flex -translate-x-1/2 flex-col items-center gap-0.5"
                 style={{ left: `${String(item.leftPct)}%` }}
               >
                 <span
@@ -156,7 +156,7 @@ export function DayLine({ wsId, data, loading, nowLabel }: DayLineProps) {
 
             {data.nowPct === null ? null : (
               <div
-                className="day-now absolute bottom-[26px] top-0 w-0.5 rounded-sm bg-danger"
+                className="day-now absolute bottom-[22px] top-0 w-0.5 rounded-sm bg-danger"
                 style={{ left: `${String(data.nowPct)}%` }}
               >
                 <span
@@ -169,7 +169,7 @@ export function DayLine({ wsId, data, loading, nowLabel }: DayLineProps) {
               </div>
             )}
 
-            <div className="absolute inset-x-0 bottom-0 h-[22px]" aria-hidden="true">
+            <div className="absolute inset-x-0 bottom-0 h-[18px]" aria-hidden="true">
               {data.hours.map((hour, index) => {
                 const left = ((hour - data.window.startHour) / span) * 100;
                 const shift =

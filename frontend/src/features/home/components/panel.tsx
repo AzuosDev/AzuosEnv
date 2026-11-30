@@ -34,7 +34,7 @@ export function Panel({
         className,
       )}
     >
-      <div className="flex min-h-[46px] items-center gap-2 border-b border-line px-4 py-2">
+      <div className="flex min-h-10 items-center gap-2 border-b border-line px-4 py-1.5">
         {icon ? (
           <span className="flex shrink-0 text-accent" aria-hidden="true">
             {icon}

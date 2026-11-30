@@ -32,7 +32,7 @@ export function WhatsappStrip({ wsId, conversations, now }: WhatsappStripProps) 
       to="/w/$wsId/whatsapp"
       params={{ wsId }}
       search={{ aba: 'conversas', filtro: 'waiting' }}
-      className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border border-line bg-surface px-4 py-3 transition-colors hover:border-scene-line"
+      className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border border-line bg-surface px-4 py-2.5 transition-colors hover:border-scene-line"
     >
       <span
         className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-success/15 text-success"

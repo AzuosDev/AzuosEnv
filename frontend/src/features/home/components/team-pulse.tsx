@@ -61,7 +61,7 @@ export function TeamPulse({ wsId, workload, activity, members, loading }: TeamPu
         icon={<Users className="h-4 w-4" aria-hidden="true" />}
         meta="esta semana"
         className="flex-1"
-        bodyClassName="flex flex-col gap-3 p-4"
+        bodyClassName="flex flex-col gap-2.5 p-3"
       >
         {loading ? (
           <>
@@ -75,7 +75,7 @@ export function TeamPulse({ wsId, workload, activity, members, loading }: TeamPu
           rows.map((row) => (
             <div
               key={row.userId}
-              className="grid grid-cols-[28px_minmax(0,1fr)_auto] gap-x-3 gap-y-2"
+              className="grid grid-cols-[28px_minmax(0,1fr)_auto] gap-x-3 gap-y-1.5"
             >
               <Avatar name={row.name} className="h-7 w-7 text-[11px]" />
               <span className="min-w-0 self-center truncate text-[12.5px] text-ink">
@@ -129,7 +129,7 @@ export function TeamPulse({ wsId, workload, activity, members, loading }: TeamPu
         ) : (
           <ul className="flex flex-col py-1">
             {activity.map((item) => (
-              <li key={item.id} className="flex items-center gap-3 px-4 py-2">
+              <li key={item.id} className="flex items-center gap-3 px-4 py-1.5">
                 <Avatar name={actorName(members, item.actorId)} className="h-6 w-6 text-[10px]" />
                 <span className="min-w-0 flex-1 truncate text-[12.5px] text-body">
                   {activityText(item, members)}

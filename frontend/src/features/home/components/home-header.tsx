@@ -45,7 +45,7 @@ function RunningCard({ wsId }: { wsId: string }) {
   const seconds = elapsedSeconds(running.start, now);
 
   return (
-    <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-scene-line bg-scene px-4 py-3 md:ml-auto">
+    <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-scene-line bg-scene px-4 py-2.5 md:ml-auto">
       <span className="flex h-6 shrink-0 items-end gap-[3px]" aria-hidden="true">
         <span className="h-2 w-[3px] rounded-sm bg-accent" />
         <span className="h-5 w-[3px] rounded-sm bg-accent" />
@@ -94,14 +94,14 @@ export function HomeHeader({ wsId, name, counts, now }: HomeHeaderProps) {
   const first = name.trim().split(/\s+/)[0] ?? name;
 
   return (
-    <header className="flex flex-col gap-4 md:flex-row md:items-end">
+    <header className="flex flex-col gap-3 md:flex-row md:items-end">
       <div className="min-w-0">
-        <h1 className="heading text-2xl md:text-[30px]">
+        <h1 className="heading text-2xl md:text-[26px]">
           {greeting(now)}, {first}
         </h1>
-        <p className="mt-1.5 text-[13px] text-muted">{todayLabel(now)}</p>
+        <p className="mt-1 text-[13px] text-muted">{todayLabel(now)}</p>
 
-        <div className="mt-3.5 flex flex-wrap gap-2">
+        <div className="mt-3 flex flex-wrap gap-2">
           <Link to="/w/$wsId/minhas-tarefas" params={{ wsId }} className={CHIP}>
             {chip(counts.overdue, 'atrasadas', 'bg-danger')}
           </Link>

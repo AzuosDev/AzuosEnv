@@ -23,7 +23,7 @@ function relative(iso: string | null | undefined): string {
 }
 
 const ROW =
-  'flex min-h-[44px] w-full items-center gap-3 rounded-xl border border-line bg-surface-2 px-2.5 py-2 text-left transition-colors hover:border-scene-line';
+  'flex min-h-[44px] w-full items-center gap-3 rounded-xl border border-line bg-surface-2 px-2.5 py-1.5 text-left transition-colors hover:border-scene-line md:min-h-9';
 
 const ICON = 'flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-scene text-accent';
 
@@ -94,7 +94,7 @@ export function ResumePanel({ wsId, items, loading }: ResumePanelProps) {
     <Panel
       title="Continuar"
       icon={<CornerUpRight className="h-4 w-4" aria-hidden="true" />}
-      bodyClassName="flex flex-col gap-2 p-3"
+      bodyClassName="flex flex-col gap-1.5 p-2.5"
     >
       {loading ? (
         <>
@@ -153,7 +153,7 @@ export function AgendaPanel({ wsId, events, nowPct, loading }: AgendaPanelProps)
             return (
               <li
                 key={event.id}
-                className="flex items-start gap-3 border-t border-line px-4 py-2.5 first:border-t-0"
+                className="flex items-start gap-3 border-t border-line px-4 py-2 first:border-t-0"
               >
                 <time
                   className={cn(
@@ -230,7 +230,7 @@ export function InboxPanel({ wsId, items, unread, loading }: InboxPanelProps) {
                 <Link
                   to="/w/$wsId/inbox"
                   params={{ wsId }}
-                  className="flex min-h-[52px] items-start gap-3 px-4 py-2.5 transition-colors hover:bg-surface-2"
+                  className="flex min-h-11 items-start gap-3 px-4 py-2 transition-colors hover:bg-surface-2"
                 >
                   <span className="min-w-0 flex-1">
                     <span className="block text-[12.5px] leading-snug text-ink">

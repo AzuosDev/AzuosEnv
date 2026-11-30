@@ -103,6 +103,35 @@ export function homeGroups(
   return groups.filter((group) => group.items.length > 0);
 }
 
+/** Quantas linhas "A seguir" mostra antes de mandar para Minhas tarefas. */
+export const NEXT_LIMIT = 6;
+
+/**
+ * O que vence nos próximos sete dias. Vem do mesmo `my-tasks` que alimenta o
+ * "Hoje" (o bucket next7 já chega na resposta), então não custa consulta
+ * nenhuma. A tarefa do cronômetro sai: ela já aparece em "Hoje".
+ */
+export function nextTasks(
+  sections: MyTasksSections | undefined,
+  runningTaskId: string | null,
+  limit = NEXT_LIMIT,
+): Task[] {
+  return (sections?.next7 ?? [])
+    .filter((task) => task.id !== runningTaskId)
+    .slice(0, Math.max(limit, 0));
+}
+
+/** Quantas dos próximos sete dias ficaram de fora do recorte. */
+export function nextHidden(
+  sections: MyTasksSections | undefined,
+  shown: Task[],
+  runningTaskId: string | null,
+): number {
+  const total = (sections?.next7 ?? []).filter((task) => task.id !== runningTaskId).length;
+
+  return Math.max(total - shown.length, 0);
+}
+
 /** Quantas tarefas do dia ficaram de fora do recorte da Home. */
 export function hiddenCount(
   sections: MyTasksSections | undefined,
@@ -123,13 +152,17 @@ export function hiddenCount(
 }
 
 /** Ids únicos das Lists das tarefas mostradas; é delas que vêm os statuses. */
-export function groupListIds(groups: HomeGroup[]): string[] {
+export function groupListIds(groups: HomeGroup[], extra: Task[] = []): string[] {
   const ids = new Set<string>();
 
   for (const group of groups) {
     for (const task of group.items) {
       ids.add(task.listId);
     }
+  }
+
+  for (const task of extra) {
+    ids.add(task.listId);
   }
 
   return [...ids];

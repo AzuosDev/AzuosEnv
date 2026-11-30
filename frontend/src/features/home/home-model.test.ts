@@ -6,6 +6,8 @@ import {
   hiddenCount,
   homeCounts,
   homeGroups,
+  nextHidden,
+  nextTasks,
   todayLabel,
 } from './home-model';
 
@@ -119,5 +121,35 @@ describe('groupListIds', () => {
     });
 
     expect(groupListIds(homeGroups(data, null))).toEqual(['l1', 'l2']);
+  });
+});
+
+describe('nextTasks e nextHidden', () => {
+  it('traz os próximos sete dias e conta o que sobrou', () => {
+    const data = sections({ next7: [task('a'), task('b'), task('c')] });
+    const shown = nextTasks(data, null, 2);
+
+    expect(shown.map((item) => item.id)).toEqual(['a', 'b']);
+    expect(nextHidden(data, shown, null)).toBe(1);
+  });
+
+  it('tira a tarefa do cronômetro, que já aparece em Hoje', () => {
+    const data = sections({ next7: [task('a'), task('b')] });
+    const shown = nextTasks(data, 'a');
+
+    expect(shown.map((item) => item.id)).toEqual(['b']);
+    expect(nextHidden(data, shown, 'a')).toBe(0);
+  });
+
+  it('sem next7 não devolve nada', () => {
+    expect(nextTasks(sections({}), null)).toEqual([]);
+  });
+});
+
+describe('groupListIds com as tarefas de "A seguir"', () => {
+  it('junta as Lists dos dois blocos sem repetir', () => {
+    const data = sections({ today: [task('a', 'l1')], next7: [task('b', 'l2'), task('c', 'l1')] });
+
+    expect(groupListIds(homeGroups(data, null), nextTasks(data, null))).toEqual(['l1', 'l2']);
   });
 });
