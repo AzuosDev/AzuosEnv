@@ -1,4 +1,9 @@
-import { Injectable, InternalServerErrorException } from '@nestjs/common';
+import {
+  Injectable,
+  InternalServerErrorException,
+  Logger,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createReadStream } from 'node:fs';
 import { mkdir, unlink, writeFile } from 'node:fs/promises';
@@ -10,6 +15,7 @@ import { SaveFileInput, StorageService, StoredFile } from './storage.service';
 /** Files on the local disk, under UPLOAD_DIR. */
 @Injectable()
 export class LocalDiskStorage extends StorageService {
+  private readonly logger = new Logger(LocalDiskStorage.name);
   private readonly root: string;
 
   constructor(config: ConfigService) {
@@ -21,8 +27,12 @@ export class LocalDiskStorage extends StorageService {
     const key = `${input.workspaceId}/${randomUUID()}${extname(input.filename).toLowerCase()}`;
     const target = this.pathOf(key);
 
-    await mkdir(dirname(target), { recursive: true });
-    await writeFile(target, input.buffer);
+    try {
+      await mkdir(dirname(target), { recursive: true });
+      await writeFile(target, input.buffer);
+    } catch (error) {
+      throw this.writeFailed(target, error);
+    }
 
     return { key, size: input.buffer.length };
   }
@@ -39,6 +49,22 @@ export class LocalDiskStorage extends StorageService {
         throw error;
       }
     }
+  }
+
+  /**
+   * Disco cheio, somente-leitura ou sem permissão viram 503 com motivo: o erro
+   * cru do sistema chegava ao usuário como 500 genérico, sem pista nenhuma.
+   */
+  private writeFailed(target: string, error: unknown): ServiceUnavailableException {
+    this.logger.error(
+      `falha ao gravar ${target}`,
+      error instanceof Error ? error.stack : String(error),
+    );
+
+    return new ServiceUnavailableException({
+      code: 'STORAGE_WRITE_FAILED',
+      message: 'Não foi possível gravar o arquivo no servidor.',
+    });
   }
 
   /** Absolute path of the key, rejecting anything that escapes the root. */

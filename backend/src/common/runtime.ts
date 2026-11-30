@@ -12,3 +12,11 @@ export function schedulersEnabled(): boolean {
 
   return !process.env.VERCEL;
 }
+
+/**
+ * Host serverless (Vercel): sistema de arquivos somente-leitura fora de /tmp e
+ * processo que morre entre requisições. Quem grava arquivo precisa saber disso.
+ */
+export function isServerless(): boolean {
+  return Boolean(process.env.VERCEL);
+}

@@ -297,6 +297,41 @@ pronto para quando a API rodar em host de conexão longa.
 O rewrite não cria limite novo de upload: o backend já é uma Vercel Function, então o
 teto de 4,5 MB de corpo vale igual com ou sem proxy.
 
+### Anexos na Vercel (bucket R2 obrigatório)
+
+A função da Vercel tem disco **somente-leitura** (só `/tmp` aceita escrita, e ele morre
+no cold start). Sem `S3_BUCKET` o upload não tem para onde ir: a API responde
+**503 `STORAGE_NOT_CONFIGURED`** e registra no log qual variável falta. É por isso que
+anexar arquivo falhava com 500 genérico antes desta correção.
+
+Passo a passo no Cloudflare R2 (o mais barato; S3 e MinIO servem igual):
+
+1. Cloudflare → **R2** → *Create bucket* (ex.: `azuosenv-anexos`, região automática).
+   Não precisa de domínio público: os bytes saem pela rota autenticada da API.
+2. **R2 → Manage API tokens → Create API token**, permissão *Object Read & Write*
+   restrita a esse bucket. Guarde *Access Key ID* e *Secret Access Key*.
+3. Anote o endpoint `https://<account_id>.r2.cloudflarestorage.com` (aparece junto do
+   token; o `<account_id>` também está na URL do painel).
+4. Vercel → projeto da **API** → *Settings → Environment Variables* (ambiente
+   Production, e Preview se quiser testar antes):
+
+   | Variável | Valor |
+   | --- | --- |
+   | `S3_BUCKET` | `azuosenv-anexos` |
+   | `S3_ENDPOINT` | `https://<account_id>.r2.cloudflarestorage.com` |
+   | `S3_REGION` | `auto` |
+   | `S3_FORCE_PATH_STYLE` | `true` |
+   | `S3_ACCESS_KEY_ID` | do token do R2 |
+   | `S3_SECRET_ACCESS_KEY` | do token do R2 |
+
+5. **Redeploy** da API (variável nova só vale em deploy novo) e teste anexando um
+   arquivo pequeno na tarefa. Falha de credencial, endpoint ou nome de bucket aparece
+   no log da função como erro do SDK da AWS.
+
+Teto real na Vercel: o arquivo ainda passa pelo corpo da requisição, então valem **4,5 MB**
+por upload, não os 50 MB do `UPLOAD_MAX_MB`. Liberar os 50 MB exige upload direto do
+navegador para o bucket (URL pré-assinada + rota de confirmação).
+
 ### PWA
 
 `vite-plugin-pwa` gera `sw.js` e `manifest.webmanifest` no build. O Service Worker
