@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { LegalPage, type LegalSection } from '@/features/legal/components/legal-page';
 
-const CONTACT = 'contato@azuosdev.com.br';
+const CONTACT = 'azuos.org@gmail.com';
 
 const sections: LegalSection[] = [
   {
