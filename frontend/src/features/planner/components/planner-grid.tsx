@@ -309,7 +309,14 @@ export function PlannerGrid(props: PlannerGridProps) {
   const single = days.length === 1;
 
   return (
-    <div className="min-w-0 overflow-x-auto">
+    // A grade rola na horizontal e pode não ter nenhum controle focável dentro
+    // (semana sem tarefa): sem o tabIndex o teclado não alcança a rolagem.
+    <div
+      className="min-w-0 overflow-x-auto"
+      tabIndex={0}
+      role="group"
+      aria-label="Grade de horários"
+    >
       <div
         className={cn(
           'overflow-hidden rounded-xl border border-line',
