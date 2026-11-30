@@ -104,3 +104,54 @@ test('os ícones e a página offline são servidos', async ({ request }) => {
     expect(response.status(), path).toBe(200);
   }
 });
+
+test('instalar o app: passo a passo sem convite e botão com o convite do navegador', async ({
+  browser,
+}) => {
+  const context = await browser.newContext();
+
+  await signInContext(context);
+
+  const page = await context.newPage();
+
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.goto(`/w/${session.wsId}/configuracoes/preferencias`);
+
+  const card = page.getByRole('region', { name: 'Instalar o app' });
+
+  // Sem beforeinstallprompt (o caso do iPhone e do Safari) a tela ensina o
+  // caminho do navegador em vez de prometer um botão que não existe.
+  await expect(card).toBeVisible();
+  await expect(card.getByRole('listitem').first()).toBeVisible();
+  await expect(card.getByRole('button', { name: 'Instalar o app' })).toBeHidden();
+  await expectNoHorizontalScroll(page);
+
+  // O menu da conta leva ao mesmo convite, em qualquer tela.
+  await page.getByRole('button', { name: 'Conta' }).click();
+  await page.getByRole('menuitem', { name: 'Instalar o app' }).click();
+  await expect(page.getByRole('dialog')).toContainText('Instalar o Azuos Env');
+  await page.getByRole('button', { name: 'Entendi' }).click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+
+  // Navegador que oferece o convite nativo: um botão instala.
+  await page.evaluate(() => {
+    const event = new Event('beforeinstallprompt', { cancelable: true });
+
+    Object.assign(event, {
+      prompt: () => Promise.resolve(),
+      userChoice: Promise.resolve({ outcome: 'accepted' }),
+    });
+    window.dispatchEvent(event);
+  });
+
+  const install = card.getByRole('button', { name: 'Instalar o app' });
+
+  await expect(install).toBeVisible();
+  await install.click();
+  await expect(page.getByText('Azuos Env instalado.', { exact: false })).toBeVisible();
+
+  // Convite gasto: a tela volta ao passo a passo, sem botão morto.
+  await expect(card.getByRole('button', { name: 'Instalar o app' })).toBeHidden();
+
+  await context.close();
+});

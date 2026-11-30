@@ -6,6 +6,7 @@ import 'react-grid-layout/css/styles.css';
 import { onSessionLost, setAccessToken } from '@/api/token-store';
 import { setSession } from '@/features/auth/session';
 import { RouteError } from '@/components/route-error';
+import { watchInstall } from '@/features/install/prompt-store';
 import { registerPwa } from '@/lib/pwa';
 import { createQueryClient } from '@/lib/query-client';
 import { routeTree } from './routeTree.gen';
@@ -48,6 +49,9 @@ if (!container) {
 }
 
 void registerPwa();
+
+// O beforeinstallprompt chega antes do React: a escuta precisa estar de pé.
+watchInstall();
 
 createRoot(container).render(
   <StrictMode>

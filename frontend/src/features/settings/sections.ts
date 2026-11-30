@@ -61,7 +61,7 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
       {
         id: 'preferencias',
         label: 'Preferências',
-        description: 'Tema da interface, salvo na sua conta.',
+        description: 'Tema da interface e instalação do app neste aparelho.',
         adminOnly: false,
         to: '/w/$wsId/configuracoes/preferencias',
       },
