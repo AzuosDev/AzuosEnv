@@ -16,6 +16,11 @@ export const TEST_ENV: Record<string, string> = {
   COOKIE_SECURE: 'false',
   COOKIE_DOMAIN: '',
   UPLOAD_DIR: TEST_UPLOAD_DIR,
+  // Empty bucket keeps every upload of the suite on the local disk: with the
+  // .env of a machine that has S3 filled in, the run would write test files to
+  // the real bucket (and burn its free tier) and the attachment specs would
+  // depend on the network.
+  S3_BUCKET: '',
   // Empty host keeps the suite on LogMailService; otherwise the .env credentials
   // make every run send real mail and burn the provider's daily quota.
   SMTP_HOST: '',

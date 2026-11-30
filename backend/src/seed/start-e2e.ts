@@ -44,6 +44,9 @@ async function main(): Promise<void> {
   process.env.CORS_ORIGINS ??= 'http://localhost:5173,http://localhost:4173';
   process.env.APP_URL ??= 'http://localhost:5173';
   process.env.UPLOAD_DIR ??= './storage/e2e-uploads';
+  // Mesmo motivo do SMTP: com o bucket do .env a suíte gravaria arquivo de
+  // teste no armazenamento real e gastaria a cota dele. Vazio = disco local.
+  process.env.S3_BUCKET ??= '';
   // O .env de desenvolvimento tem credencial de SMTP real: sem zerar o host, a
   // suíte manda e-mail de verdade a cada convite e queima a cota do provedor.
   process.env.SMTP_HOST ??= '';

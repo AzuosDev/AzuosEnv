@@ -1,4 +1,9 @@
-import { Injectable, InternalServerErrorException } from '@nestjs/common';
+import {
+  Injectable,
+  InternalServerErrorException,
+  Logger,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { S3Client } from '@aws-sdk/client-s3';
 import { randomUUID } from 'node:crypto';
@@ -13,6 +18,7 @@ import { SaveFileInput, StorageService, StoredFile } from './storage.service';
  */
 @Injectable()
 export class S3Storage extends StorageService {
+  private readonly logger = new Logger(S3Storage.name);
   private readonly bucket: string;
   private client?: S3Client;
 
@@ -63,26 +69,36 @@ export class S3Storage extends StorageService {
 
     const { PutObjectCommand } = await this.aws();
 
-    await (
-      await this.s3()
-    ).send(
-      new PutObjectCommand({
-        Bucket: this.bucket,
-        Key: key,
-        Body: input.buffer,
-        ContentType: input.mimeType,
-        ContentLength: input.buffer.length,
-      }),
-    );
+    try {
+      await (
+        await this.s3()
+      ).send(
+        new PutObjectCommand({
+          Bucket: this.bucket,
+          Key: key,
+          Body: input.buffer,
+          ContentType: input.mimeType,
+          ContentLength: input.buffer.length,
+        }),
+      );
+    } catch (error) {
+      throw this.bucketFailed('gravar', key, error);
+    }
 
     return { key, size: input.buffer.length };
   }
 
   async read(key: string): Promise<Readable> {
     const { GetObjectCommand } = await this.aws();
-    const object = await (
-      await this.s3()
-    ).send(new GetObjectCommand({ Bucket: this.bucket, Key: key }));
+    let object;
+
+    try {
+      object = await (
+        await this.s3()
+      ).send(new GetObjectCommand({ Bucket: this.bucket, Key: key }));
+    } catch (error) {
+      throw this.bucketFailed('ler', key, error);
+    }
 
     if (!(object.Body instanceof Readable)) {
       throw new InternalServerErrorException({
@@ -97,6 +113,43 @@ export class S3Storage extends StorageService {
   async remove(key: string): Promise<void> {
     const { DeleteObjectCommand } = await this.aws();
 
-    await (await this.s3()).send(new DeleteObjectCommand({ Bucket: this.bucket, Key: key }));
+    try {
+      await (await this.s3()).send(new DeleteObjectCommand({ Bucket: this.bucket, Key: key }));
+    } catch (error) {
+      throw this.bucketFailed('remover', key, error);
+    }
+  }
+
+  /**
+   * Erro do bucket vira 503 com o motivo do SDK no texto (NoSuchBucket,
+   * InvalidAccessKeyId, SignatureDoesNotMatch...): sem isso a resposta era um
+   * 500 genérico e só o log da função dizia o que estava errado na configuração.
+   */
+  private bucketFailed(action: string, key: string, error: unknown): ServiceUnavailableException {
+    const reason = this.reasonOf(error);
+
+    this.logger.error(
+      `falha ao ${action} ${this.bucket}/${key}: ${reason}`,
+      error instanceof Error ? error.stack : String(error),
+    );
+
+    return new ServiceUnavailableException({
+      code: 'STORAGE_UNAVAILABLE',
+      message: `Falha no armazenamento de arquivos (${reason}). Confira a configuração do bucket.`,
+    });
+  }
+
+  /** Nome do erro do SDK; o texto cru da AWS não vai para o usuario. */
+  private reasonOf(error: unknown): string {
+    if (typeof error === 'object' && error !== null) {
+      const candidate = error as { name?: unknown; Code?: unknown; code?: unknown };
+      const reason = candidate.name ?? candidate.Code ?? candidate.code;
+
+      if (typeof reason === 'string' && reason.length > 0) {
+        return reason;
+      }
+    }
+
+    return 'erro desconhecido';
   }
 }
