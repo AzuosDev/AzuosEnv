@@ -9,7 +9,7 @@ export const ILLUSTRATION_MIN_WIDTH = 1100;
 const AuthIllustration = lazy(() => import('./auth-illustration'));
 
 /** Marca do topo: o glifo do código, o nome do sistema e quem o faz. */
-function BrandMark() {
+export function BrandMark() {
   return (
     <Link to="/" className="flex w-fit items-center gap-2.5 rounded-xl">
       <span
@@ -97,6 +97,18 @@ export function AuthGlassLayout({ label = 'Acesso ao Azuos Env', children }: Aut
           className="glass glass-blur auth-rise w-full max-w-[440px] rounded-3xl p-[32px_22px_28px] sm:w-[440px] sm:flex-none sm:rounded-[28px] sm:p-[44px_40px_36px]"
         >
           {children}
+
+          <nav
+            aria-label="Documentos legais"
+            className="mt-7 flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 border-t border-line pt-5 text-[13px]"
+          >
+            <Link to="/privacidade" className="text-muted no-underline hover:text-ink">
+              Privacidade
+            </Link>
+            <Link to="/termos" className="text-muted no-underline hover:text-ink">
+              Termos
+            </Link>
+          </nav>
         </section>
       </main>
     </div>
