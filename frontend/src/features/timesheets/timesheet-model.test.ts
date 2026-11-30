@@ -115,6 +115,10 @@ describe('parseCellHours', () => {
   });
 
   it('recusa texto, negativo e mais de 24 horas', () => {
+    // Além do decimal, a célula aceita a notação do resto do app.
+    expect(parseCellHours('1h30')).toBe(90);
+    expect(parseCellHours('90min')).toBe(90);
+    expect(parseCellHours('1:30')).toBe(90);
     expect(parseCellHours('abc')).toBeNull();
     expect(parseCellHours('-1')).toBeNull();
     expect(parseCellHours('25')).toBeNull();
@@ -125,7 +129,9 @@ describe('cellValue e formatCellHours', () => {
   it('minutos viram horas em pt-BR', () => {
     expect(cellValue(90)).toBe('1,5');
     expect(cellValue(0)).toBe('');
-    expect(formatCellHours(90)).toBe('1,5 h');
+    expect(formatCellHours(90)).toBe('1h 30min');
+    expect(formatCellHours(29)).toBe('29min');
+    expect(formatCellHours(480)).toBe('8h');
     expect(formatCellHours(0)).toBe('—');
   });
 });

@@ -1,5 +1,6 @@
 import type { ApprovalStatus, TimeEntry, TimesheetRow } from '@/api/types';
 import type { StatusTone } from '@/components/ui/status-pill';
+import { formatMinutes, parseDuration } from '@/features/tasks/time-fields';
 import { dayKeyOf } from '@/features/views/calendar-model';
 
 /** Hora neutra do lançamento criado pela grade; o meio-dia evita virar o dia. */
@@ -105,7 +106,12 @@ export function planBillable(entries: CellEntry[], billable: boolean): string[] 
   return entries.filter((entry) => entry.billable !== billable).map((entry) => entry.id);
 }
 
-/** "1,5" vira 90 minutos; texto sem número nenhum devolve null. */
+/**
+ * A célula do Timesheet é decimal: "1,5" são 90 minutos e "2" são duas horas
+ * (é o que cabe em 56 px e o que a equipe já digita). Texto que não é número
+ * solto cai no parseDuration e aceita "1h30", "90min" e "1:30"; sem número
+ * nenhum devolve null.
+ */
 export function parseCellHours(input: string): number | null {
   const text = input.trim().replace(',', '.');
 
@@ -113,13 +119,19 @@ export function parseCellHours(input: string): number | null {
     return 0;
   }
 
-  const hours = Number(text);
+  if (/^\d+(\.\d+)?$/.test(text)) {
+    const hours = Number(text);
 
-  if (!Number.isFinite(hours) || hours < 0 || hours > 24) {
-    return null;
+    if (!Number.isFinite(hours) || hours < 0 || hours > 24) {
+      return null;
+    }
+
+    return Math.round(hours * 60);
   }
 
-  return Math.round(hours * 60);
+  const parsed = parseDuration(text);
+
+  return parsed === null || parsed > 24 * 60 ? null : parsed;
 }
 
 /** 90 minutos vira "1,5" para o campo da célula; zero fica vazio. */
@@ -131,13 +143,13 @@ export function cellValue(minutes: number): string {
   return (Math.round((minutes / 60) * 100) / 100).toLocaleString('pt-BR');
 }
 
-/** 90 minutos vira "1,5 h"; zero vira travessão. */
+/**
+ * 90 minutos vira "1h 30min"; zero vira travessão. Hora decimal ("0,48 h")
+ * é ilegível abaixo de uma hora e não é como o resto do app conta tempo:
+ * a leitura usa o mesmo formatMinutes do painel da tarefa e do cronômetro.
+ */
 export function formatCellHours(minutes: number): string {
-  if (minutes <= 0) {
-    return '—';
-  }
-
-  return `${(Math.round((minutes / 60) * 100) / 100).toLocaleString('pt-BR')} h`;
+  return minutes <= 0 ? '—' : formatMinutes(minutes);
 }
 
 /** Linha vazia de uma tarefa escolhida na mão, para lançar horas nela. */

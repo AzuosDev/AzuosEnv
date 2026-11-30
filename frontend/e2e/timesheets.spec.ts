@@ -21,9 +21,15 @@ let session: AdminApi;
 let wsId: string;
 let adminName: string;
 
-/** Horas de um rótulo em pt-BR ("2,5 h") como número. */
+/** Horas de um rótulo do Timesheet ("2h 30min", "45min", "—") como número. */
 function hoursOf(text: string): number {
-  return Number(text.replace(' h', '').replace(',', '.')) || 0;
+  const parts = /^(?:(\d+)h)?\s*(?:(\d+)min)?$/.exec(text.trim());
+
+  if (!parts) {
+    return 0;
+  }
+
+  return Number(parts[1] ?? 0) + Number(parts[2] ?? 0) / 60;
 }
 
 test.beforeAll(async ({ browser }) => {
@@ -74,7 +80,8 @@ test('lança horas na grade da semana e vê o total', async () => {
 
   const row = page.getByRole('row').filter({ hasText: TASK });
 
-  await expect(row.getByRole('cell').last()).toHaveText('2,5 h');
+  // A leitura do Timesheet fala a mesma língua do painel da tarefa.
+  await expect(row.getByRole('cell').last()).toHaveText('2h 30min');
   await expect
     .poll(async () => hoursOf((await total.textContent()) ?? ''))
     .toBeCloseTo(before + 2.5, 1);
