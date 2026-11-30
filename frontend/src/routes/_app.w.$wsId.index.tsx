@@ -1,33 +1,25 @@
-import { useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
-import { EmptyState } from '@/components/ui/empty-state';
-import { PageHeader } from '@/features/shell/components/page-header';
+import { HomePage } from '@/features/home/components/home-page';
+import { treeQuery } from '@/features/shell/api';
+import { workspaceQuery } from '@/features/settings/api';
 import { PageSkeleton } from '@/features/shell/components/page-skeleton';
-import { workspacesQuery } from '@/features/workspaces/api';
 
-function WorkspaceHomePage() {
-  const { wsId } = Route.useParams();
-  const { data: workspaces } = useSuspenseQuery(workspacesQuery);
-  const workspace = workspaces.find((item) => item.id === wsId);
-
-  return (
-    <div className="flex flex-col gap-5 pb-8">
-      <PageHeader
-        wsId={wsId}
-        title={workspace?.name ?? 'Workspace'}
-        description="Escolha uma List na navegação para ver as tarefas."
-      />
-      <div className="px-4 md:px-6">
-        <EmptyState
-          title="Comece por uma List"
-          description="Abra um Space, um Folder ou uma List na sidebar. As views das tarefas entram na etapa das views."
-        />
-      </div>
-    </div>
-  );
-}
-
+/**
+ * Home do workspace. O loader só garante a árvore e o papel — o que decide
+ * entre o primeiro acesso e o painel do dia. Cada bloco busca o resto sozinho,
+ * com o próprio esqueleto, para a tela pintar sem esperar a consulta mais lenta.
+ */
 export const Route = createFileRoute('/_app/w/$wsId/')({
-  component: WorkspaceHomePage,
+  loader: async ({ context, params }) => {
+    await Promise.all([
+      context.queryClient.ensureQueryData(treeQuery(params.wsId)),
+      context.queryClient.ensureQueryData(workspaceQuery(params.wsId)),
+    ]);
+  },
+  component: function WorkspaceHomeRoute() {
+    const { wsId } = Route.useParams();
+
+    return <HomePage wsId={wsId} />;
+  },
   pendingComponent: PageSkeleton,
 });

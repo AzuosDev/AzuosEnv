@@ -48,6 +48,9 @@ export const queryKeys = {
     ['workspaces', workspaceId, 'custom-fields', scope, scopeId] as const,
   timeEntries: (workspaceId: string, taskId: string) =>
     ['workspaces', workspaceId, 'time', 'entries', taskId] as const,
+  /** Lançamentos de um dia do próprio usuário; alimenta a régua da Home. */
+  dayEntries: (workspaceId: string, day: string) =>
+    ['workspaces', workspaceId, 'time', 'entries', 'day', day] as const,
   timer: (workspaceId: string) => ['workspaces', workspaceId, 'time', 'timer'] as const,
   workload: (workspaceId: string, params: Record<string, unknown>) =>
     ['workspaces', workspaceId, 'workload', params] as const,

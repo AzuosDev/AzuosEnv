@@ -29,7 +29,8 @@ test.describe('entrar com o Google', () => {
 
     // O convite entra junto com o login: cai direto no workspace do seed.
     await expect(page).toHaveURL(/\/w\/[0-9a-f]{24}$/);
-    await expect(page.getByRole('heading', { name: 'Azuos Dev' })).toBeVisible();
+    // O h1 da Home é a saudação desde a F22; o nome do workspace fica no seletor.
+    await expect(page.getByRole('button', { name: /Azuos Dev/ })).toBeVisible();
 
     const wsId = /\/w\/([0-9a-f]{24})/.exec(page.url())?.[1] ?? '';
 

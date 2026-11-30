@@ -79,7 +79,17 @@ async function openFixture(): Promise<void> {
   await page.goto(`/w/${wsId}`);
   await expand(SPACE);
   await expand(FOLDER_A);
-  await expect(page.getByRole('link', { name: FOLDER_B })).toBeVisible();
+  await expect(treeLink(FOLDER_B)).toBeVisible();
+}
+
+/**
+ * Link do item na árvore da sidebar. Desde a F22 a Home também linka Lists (o
+ * painel "Continuar"), então procurar pelo nome na página inteira acha dois.
+ */
+function treeLink(name: string, exact = false): Locator {
+  return page
+    .getByRole('navigation', { name: 'Spaces' })
+    .getByRole('link', { name, ...(exact ? { exact } : {}) });
 }
 
 function nodeMenu(name: string): Locator {
@@ -127,14 +137,14 @@ test('remove o ícone do Space e personaliza a List sem perder a hierarquia', as
   await selectRadio(dialog, 'Código');
   await dialog.getByRole('button', { name: 'Salvar' }).click();
 
-  await expect(page.getByRole('link', { name: SPACE, exact: true }).locator('svg')).toHaveCount(1);
+  await expect(treeLink(SPACE, true).locator('svg')).toHaveCount(1);
 
   await nodeMenu(SPACE).click();
   await page.getByRole('menuitem', { name: 'Cor e ícone' }).click();
   dialog = page.getByRole('dialog');
   await selectRadio(dialog, 'Sem ícone');
   await dialog.getByRole('button', { name: 'Salvar' }).click();
-  await expect(page.getByRole('link', { name: SPACE, exact: true }).locator('svg')).toHaveCount(0);
+  await expect(treeLink(SPACE, true).locator('svg')).toHaveCount(0);
 
   await nodeMenu(LIST_MOVE).click();
   await page.getByRole('menuitem', { name: 'Cor e ícone' }).click();
@@ -143,7 +153,7 @@ test('remove o ícone do Space e personaliza a List sem perder a hierarquia', as
   await selectRadio(dialog, 'Código');
   await dialog.getByRole('button', { name: 'Salvar' }).click();
 
-  const listIcon = page.getByRole('link', { name: LIST_MOVE, exact: true }).locator('svg');
+  const listIcon = treeLink(LIST_MOVE, true).locator('svg');
 
   await expect(listIcon).toHaveCount(1);
   await expect(listIcon).toHaveClass(/text-success/);
@@ -153,7 +163,7 @@ test('arrasta a List para outro Folder e o lugar novo resiste ao recarregar', as
   await openFixture();
 
   const grip = page.getByRole('button', { name: `Reordenar ${LIST_MOVE}` });
-  const target = page.getByRole('link', { name: FOLDER_B });
+  const target = treeLink(FOLDER_B);
 
   // A sidebar rola: medir o alvo fora da vista deixa o drop em outra linha.
   await target.scrollIntoViewIfNeeded();
@@ -207,7 +217,7 @@ test('arrasta a List para outro Folder e o lugar novo resiste ao recarregar', as
   await page.mouse.up();
 
   await expand(FOLDER_B);
-  await page.getByRole('link', { name: LIST_MOVE }).click();
+  await treeLink(LIST_MOVE, true).click();
   await expect(page).toHaveURL(/\/l\/[0-9a-f]{24}$/);
 
   const trail = page.getByRole('navigation', { name: 'Trilha' });
@@ -226,7 +236,7 @@ test('arquiva a List e desarquiva pela página Arquivados', async () => {
   await page.getByRole('menuitem', { name: 'Arquivar' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Arquivar' }).click();
 
-  await expect(page.getByRole('link', { name: LIST_ARCHIVE })).toBeHidden();
+  await expect(treeLink(LIST_ARCHIVE)).toBeHidden();
 
   await page.getByRole('link', { name: 'Arquivados' }).click();
   await expect(page.getByRole('heading', { name: 'Arquivados' })).toBeVisible();
@@ -237,7 +247,7 @@ test('arquiva a List e desarquiva pela página Arquivados', async () => {
   await expect(row).toBeHidden();
 
   await openFixture();
-  await expect(page.getByRole('link', { name: LIST_ARCHIVE })).toBeVisible();
+  await expect(treeLink(LIST_ARCHIVE)).toBeVisible();
 });
 
 test('exclui a List e o Desfazer do toast traz de volta', async () => {
@@ -247,10 +257,10 @@ test('exclui a List e o Desfazer do toast traz de volta', async () => {
   await page.getByRole('menuitem', { name: 'Excluir List' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Excluir' }).click();
 
-  await expect(page.getByRole('link', { name: LIST_DELETE })).toBeHidden();
+  await expect(treeLink(LIST_DELETE)).toBeHidden();
 
   await page.getByRole('button', { name: 'Desfazer' }).click();
-  await expect(page.getByRole('link', { name: LIST_DELETE })).toBeVisible();
+  await expect(treeLink(LIST_DELETE)).toBeVisible();
 
   // Restaurada, a List não fica mais na lixeira.
   await page.getByRole('link', { name: 'Lixeira' }).click();
