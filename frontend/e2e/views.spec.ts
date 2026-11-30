@@ -117,7 +117,11 @@ async function openView(name: ViewName): Promise<void> {
 
 /** Arrasto por ponteiro, do centro de um elemento até um ponto do outro. */
 async function dragTo(handle: Locator, target: Locator, offsetX = 0.5): Promise<void> {
+  // Os dois precisam estar na viewport antes de medir: o ponteiro do Playwright
+  // não passa do limite da janela, e um destino fora dela faz o drop cair fora
+  // de qualquer droppable (o arrasto "funciona" e nada muda).
   await handle.scrollIntoViewIfNeeded();
+  await target.scrollIntoViewIfNeeded();
 
   const from = await handle.boundingBox();
   const to = await target.boundingBox();
