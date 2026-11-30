@@ -165,6 +165,28 @@ describe('whatsapp-evolution-payload', () => {
     expect(unknown.statuses).toEqual([]);
   });
 
+  it('lê o recibo como número e dentro do update cru', () => {
+    const flat = readEvolutionDelivery({
+      event: 'messages.update',
+      instance: 'azuos',
+      data: { keyId: 'OUT4', status: 3 },
+    });
+    const raw = readEvolutionDelivery({
+      event: 'MESSAGES_UPDATE',
+      instance: 'azuos',
+      data: [{ key: { id: 'OUT5', fromMe: true }, update: { status: 4 } }],
+    });
+    const ack = readEvolutionDelivery({
+      event: 'messages.update',
+      instance: 'azuos',
+      data: { key: { id: 'OUT6' }, ack: 'DELIVERY_ACK' },
+    });
+
+    expect(flat.statuses[0]).toMatchObject({ waMessageId: 'OUT4', status: 'delivered' });
+    expect(raw.statuses[0]).toMatchObject({ waMessageId: 'OUT5', status: 'read' });
+    expect(ack.statuses[0]).toMatchObject({ waMessageId: 'OUT6', status: 'delivered' });
+  });
+
   it('lê o estado da conexão e o QR Code', () => {
     const open = readEvolutionDelivery({
       event: 'connection.update',

@@ -16,7 +16,7 @@ import { WhatsappBotService } from './whatsapp-bot.service';
 import { WhatsappContactsService } from './whatsapp-contacts.service';
 import { WhatsappConversationsService } from './whatsapp-conversations.service';
 import { WhatsappMessagesService } from './whatsapp-messages.service';
-import { readEvolutionDelivery } from './whatsapp-evolution-payload';
+import { WaEvolutionDelivery, readEvolutionDelivery } from './whatsapp-evolution-payload';
 import { WaWebhookChange, readChanges, readPhoneNumberId } from './whatsapp-payload';
 
 export interface WaWebhookVerification {
@@ -143,6 +143,8 @@ export class WhatsappWebhookService {
     const delivery = readEvolutionDelivery(request.body);
 
     if (delivery.ignored && delivery.state === null && delivery.qrCode === null) {
+      this.logIgnored(delivery);
+
       return { received: true, ignored: delivery.ignored };
     }
 
@@ -171,6 +173,22 @@ export class WhatsappWebhookService {
     });
 
     return { received: true };
+  }
+
+  /**
+   * Entrega aceita e não aplicada. O `messages.update` sem recibo legível é o
+   * único caso que merece aviso: é ele que deixaria o tique da mensagem parado.
+   */
+  private logIgnored(delivery: WaEvolutionDelivery): void {
+    if (delivery.ignored === 'no-status') {
+      this.logger.warn(
+        `Evolution: messages.update sem recibo reconhecido na instância ${delivery.instanceName}.`,
+      );
+
+      return;
+    }
+
+    this.logger.debug(`Evolution: entrega ignorada (${delivery.ignored}).`);
   }
 
   /** Resolves once everything already queued has been processed. */

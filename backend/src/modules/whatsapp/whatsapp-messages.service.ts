@@ -395,6 +395,11 @@ export class WhatsappMessagesService {
       .exec();
 
     if (!message) {
+      // Recibo de uma mensagem que não é nossa, ou que já está mais adiante.
+      this.logger.debug(
+        `Recibo ${update.status} sem mensagem para aplicar (${update.waMessageId}).`,
+      );
+
       return null;
     }
 

@@ -341,12 +341,38 @@ const STATUS_BY_ACK: Record<string, WaMessageStatus> = {
   ERROR: 'failed',
 };
 
+/**
+ * O mesmo recibo como número, na ordem do `WAMessageStatus` do Baileys: é assim
+ * que ele chega quando o servidor repassa o update cru em vez do nome do ack.
+ */
+const STATUS_BY_ACK_NUMBER: WaMessageStatus[] = [
+  'failed',
+  'pending',
+  'sent',
+  'delivered',
+  'read',
+  'read',
+];
+
+/** Recibo em qualquer das formas que a Evolution usa: nome ou número. */
+function readAck(value: unknown): WaMessageStatus | null {
+  if (typeof value === 'number' || /^[0-9]+$/.test(asString(value))) {
+    return STATUS_BY_ACK_NUMBER[Number(value)] ?? null;
+  }
+
+  return STATUS_BY_ACK[asString(value).toUpperCase()] ?? null;
+}
+
 function readStatus(raw: Record<string, unknown>): WaInboundStatus | null {
   const key = asObject(raw.key) ?? {};
+  // `update` é o update do Baileys repassado cru; `status` e `ack` soltos são a
+  // entrega já achatada pela Evolution. Qualquer uma delas vale.
+  const update = asObject(raw.update) ?? {};
   const waMessageId = asString(raw.keyId) || asString(key.id);
-  const status = STATUS_BY_ACK[asString(raw.status).toUpperCase()];
+  const status =
+    readAck(raw.status) ?? readAck(raw.ack) ?? readAck(update.status) ?? readAck(update.ack);
 
-  if (waMessageId.length === 0 || !status) {
+  if (waMessageId.length === 0 || status === null) {
     return null;
   }
 
