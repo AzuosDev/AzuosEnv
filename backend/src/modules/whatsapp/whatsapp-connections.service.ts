@@ -49,6 +49,9 @@ export interface WaQrCodeResult {
 /** Fields every connection write touches, so the secrets never leak around. */
 const WITH_SECRETS = '+accessToken +appSecret +apiKey +webhookSecret +webhookSecretHash +qrCode';
 
+/** Janela em que a data do último evento não é regravada. */
+const TOUCH_THROTTLE_MS = 60_000;
+
 /**
  * The WhatsApp of each workspace. Tokens, API keys and the secret of the webhook
  * are stored encrypted and only leave here as the credentials of a call.
@@ -56,6 +59,9 @@ const WITH_SECRETS = '+accessToken +appSecret +apiKey +webhookSecret +webhookSec
 @Injectable()
 export class WhatsappConnectionsService {
   private readonly logger = new Logger(WhatsappConnectionsService.name);
+
+  /** Última gravação de `lastEventAt` por conexão, nesta instância. */
+  private readonly touched = new Map<string, number>();
 
   constructor(
     @InjectModel(WaConnection.name) private readonly model: Model<WaConnection>,
@@ -563,6 +569,18 @@ export class WhatsappConnectionsService {
   }
 
   async touch(connectionId: Types.ObjectId): Promise<void> {
+    const key = String(connectionId);
+    const now = Date.now();
+    const last = this.touched.get(key) ?? 0;
+
+    // A data do último evento é informativa (o vigia confere o estado na
+    // Evolution a cada 5 min). Gravá-la em toda entrega colocava uma escrita no
+    // caminho de cada mensagem; uma por minuto diz a mesma coisa.
+    if (now - last < TOUCH_THROTTLE_MS) {
+      return;
+    }
+
+    this.touched.set(key, now);
     await this.model.updateOne({ _id: connectionId }, { $set: { lastEventAt: new Date() } }).exec();
   }
 

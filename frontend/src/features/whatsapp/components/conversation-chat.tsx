@@ -1,4 +1,4 @@
-import { useInfiniteQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { format, isThisYear, isToday, isYesterday, parseISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { ArrowLeft, Bot, CheckCircle2, Info, RotateCcw } from 'lucide-react';
@@ -6,6 +6,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { WaConversationItem, WaMessage, WaProvider, WaTemplate } from '@/api/types';
 import { Spinner } from '@/components/ui/spinner';
 import { waMessagesQuery } from '../api';
+import { optimisticWaMessage, patchWaConversation, putWaMessage, removeWaMessage } from '../cache';
 import {
   botPauseUntil,
   canSendFreely,
@@ -67,6 +68,7 @@ export function ConversationChat({
   onOpenPanel,
 }: ConversationChatProps) {
   const query = useInfiniteQuery(waMessagesQuery(wsId, conversation.id));
+  const queryClient = useQueryClient();
   const scrollRef = useRef<HTMLDivElement>(null);
   const [replyTo, setReplyTo] = useState<WaMessage | null>(null);
   const all = mergeWaMessagePages(query.data?.pages);
@@ -246,8 +248,38 @@ export function ConversationChat({
         onClearReply={() => {
           setReplyTo(null);
         }}
-        onSent={() => {
-          void query.refetch();
+        onSending={(draft) => {
+          // A mensagem entra na conversa antes da ida ao servidor e sai de lá
+          // trocada pela gravada: nada de refazer a página toda a cada envio.
+          const local = optimisticWaMessage({
+            wsId,
+            conversationId: conversation.id,
+            body: draft.body,
+            ...(draft.type ? { type: draft.type } : {}),
+            replyTo: draft.replyTo,
+          });
+
+          putWaMessage(queryClient, wsId, conversation.id, local);
+
+          return {
+            id: local.id,
+            sent: (message) => {
+              if (!message) {
+                removeWaMessage(queryClient, wsId, conversation.id, local.id);
+
+                return;
+              }
+
+              putWaMessage(queryClient, wsId, conversation.id, message, local.id);
+              patchWaConversation(
+                queryClient,
+                wsId,
+                conversation.id,
+                { lastMessage: message, lastMessageAt: message.sentAt },
+                { onTop: true },
+              );
+            },
+          };
         }}
       />
     </section>

@@ -2,7 +2,16 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef } from 'react';
 import { queryKeys } from '@/api/keys';
 import { toast } from '@/components/ui/toast';
+import type {
+  WaConversationItem,
+  WaConversationMode,
+  WaConversationPriority,
+  WaConversationStatus,
+  WaMessage,
+  WaMessageStatus,
+} from '@/api/types';
 import { useRealtimeRoom, useSocket, useSocketEvent } from '@/features/realtime/realtime';
+import { patchWaConversation, patchWaMessageStatus, putWaMessage } from '../cache';
 
 /** `message.new` da sala whatsapp:{wsId}; o chat usa o mesmo nome de evento. */
 interface WaMessageEvent {
@@ -13,6 +22,8 @@ interface WaMessageEvent {
   type: string;
   preview: string;
   authorId: string | null;
+  /** Mensagem inteira: entra no cache sem outra chamada à API. */
+  message?: WaMessage;
 }
 
 interface WaStatusEvent {
@@ -25,9 +36,15 @@ interface WaStatusEvent {
 interface WaConversationEvent {
   workspaceId: string;
   conversationId: string;
-  status: string;
+  status: WaConversationStatus;
   assigneeId: string | null;
   unreadCount: number;
+  priority?: WaConversationPriority;
+  mode?: WaConversationMode;
+  lastMessageAt?: string | null;
+  lastInboundAt?: string | null;
+  botPausedUntil?: string | null;
+  closedAt?: string | null;
 }
 
 /** Onde a conexão do workspace está; a aba Conexão vive disso. */
@@ -47,10 +64,36 @@ export interface WaRealtimeOptions {
   currentUserId: string | undefined;
 }
 
+/** Campos da linha da lista que o evento da conversa traz prontos. */
+function conversationPatch(event: WaConversationEvent): Partial<WaConversationItem> {
+  const patch: Record<string, unknown> = {
+    status: event.status,
+    assigneeId: event.assigneeId,
+    unreadCount: event.unreadCount,
+  };
+
+  if (event.priority) {
+    patch.priority = event.priority;
+  }
+
+  if (event.mode) {
+    patch.mode = event.mode;
+  }
+
+  for (const field of ['lastMessageAt', 'lastInboundAt', 'botPausedUntil', 'closedAt'] as const) {
+    if (event[field] !== undefined) {
+      patch[field] = event[field];
+    }
+  }
+
+  return patch as Partial<WaConversationItem>;
+}
+
 /**
- * Mantém a Central em dia pelo socket: entra na sala do workspace, refaz a
- * lista e a conversa a cada evento e avisa com toast a mensagem nova que chega
- * em outra conversa.
+ * Mantém a Central em dia pelo socket: entra na sala do workspace, aplica cada
+ * evento direto no cache e avisa com toast a mensagem nova que chega em outra
+ * conversa. Só o que o evento não sabe montar (conversa que ainda não está em
+ * cache) faz a lista ir ao servidor.
  */
 export function useWaRealtime(wsId: string, options: WaRealtimeOptions): void {
   const queryClient = useQueryClient();
@@ -61,7 +104,7 @@ export function useWaRealtime(wsId: string, options: WaRealtimeOptions): void {
 
   const refreshList = useCallback(() => {
     void queryClient.invalidateQueries({
-      queryKey: ['workspaces', wsId, 'whatsapp', 'conversations'],
+      queryKey: ['workspaces', wsId, 'whatsapp', 'conversations', 'list'],
     });
   }, [queryClient, wsId]);
 
@@ -71,10 +114,26 @@ export function useWaRealtime(wsId: string, options: WaRealtimeOptions): void {
       return;
     }
 
-    void queryClient.invalidateQueries({
-      queryKey: queryKeys.waMessages(wsId, event.conversationId),
+    if (event.message) {
+      putWaMessage(queryClient, wsId, event.conversationId, event.message);
+    } else {
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.waMessages(wsId, event.conversationId),
+      });
+    }
+
+    const patch: Partial<WaConversationItem> = {
+      ...(event.message ? { lastMessage: event.message, lastMessageAt: event.message.sentAt } : {}),
+    };
+    // A conversa sobe na lista; a que não está em cache ainda é nova e só o
+    // servidor monta a linha dela (contato, prévia, não lidos).
+    const known = patchWaConversation(queryClient, wsId, event.conversationId, patch, {
+      onTop: true,
     });
-    refreshList();
+
+    if (!known) {
+      refreshList();
+    }
 
     if (event.direction === 'inbound' && event.conversationId !== open) {
       toast.info(`WhatsApp: ${event.preview || 'nova mensagem'}`);
@@ -86,9 +145,13 @@ export function useWaRealtime(wsId: string, options: WaRealtimeOptions): void {
       return;
     }
 
-    void queryClient.invalidateQueries({
-      queryKey: queryKeys.waMessages(wsId, event.conversationId),
-    });
+    patchWaMessageStatus(
+      queryClient,
+      wsId,
+      event.conversationId,
+      event.messageId,
+      event.status as WaMessageStatus,
+    );
   });
 
   useSocketEvent<WaConversationEvent>('conversation.updated', (event) => {
@@ -96,10 +159,16 @@ export function useWaRealtime(wsId: string, options: WaRealtimeOptions): void {
       return;
     }
 
-    void queryClient.invalidateQueries({
-      queryKey: queryKeys.waConversation(wsId, event.conversationId),
-    });
-    refreshList();
+    const known = patchWaConversation(
+      queryClient,
+      wsId,
+      event.conversationId,
+      conversationPatch(event),
+    );
+
+    if (!known) {
+      refreshList();
+    }
   });
 
   useSocketEvent<WaConnectionEvent>('connection.state', (event) => {
@@ -120,8 +189,12 @@ export function useWaRealtime(wsId: string, options: WaRealtimeOptions): void {
   useEffect(() => {
     if (connected && !wasConnected.current) {
       refreshList();
+
+      if (open) {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.waMessages(wsId, open) });
+      }
     }
 
     wasConnected.current = connected;
-  }, [connected, refreshList]);
+  }, [connected, open, queryClient, refreshList, wsId]);
 }

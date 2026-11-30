@@ -18,8 +18,32 @@ export interface ComposerProps {
   /** Mensagem citada na resposta; null quando não há. */
   replyTo: WaMessage | null;
   onClearReply: () => void;
-  onSent: () => void;
+  /**
+   * Envio em andamento: a mensagem local aparece na hora e, quando a API
+   * responde, `sent` troca a local pela gravada (ou a tira, se falhou).
+   */
+  onSending: (draft: { body: string; type?: WaMessage['type']; replyTo: string | null }) => {
+    id: string;
+    sent: (message: WaMessage | null) => void;
+  };
   disabled?: boolean;
+}
+
+/** Tipo da mensagem local do anexo, como o backend o classifica. */
+function mediaTypeOf(mime: string): WaMessage['type'] {
+  if (mime.startsWith('image/')) {
+    return mime === 'image/webp' ? 'sticker' : 'image';
+  }
+
+  if (mime.startsWith('audio/')) {
+    return 'audio';
+  }
+
+  if (mime.startsWith('video/')) {
+    return 'video';
+  }
+
+  return 'document';
 }
 
 /** Campo de envio: texto com "/" para resposta rápida, anexo e enviar. */
@@ -30,7 +54,7 @@ export function Composer({
   templates,
   replyTo,
   onClearReply,
-  onSent,
+  onSending,
   disabled = false,
 }: ComposerProps) {
   const [text, setText] = useState('');
@@ -55,17 +79,25 @@ export function Composer({
       return;
     }
 
+    const quoted = replyTo?.waMessageId ?? null;
+
+    // O campo limpa antes da ida ao servidor: a mensagem já está na conversa.
+    setText('');
+    onClearReply();
     setSending(true);
 
+    const pending = onSending({ body, replyTo: quoted });
+
     try {
-      await sendWaText(wsId, conversationId, {
+      const message = await sendWaText(wsId, conversationId, {
         text: body,
-        ...(replyTo?.waMessageId ? { replyTo: replyTo.waMessageId } : {}),
+        ...(quoted ? { replyTo: quoted } : {}),
       });
-      setText('');
-      onClearReply();
-      onSent();
+
+      pending.sent(message);
     } catch (error) {
+      pending.sent(null);
+      setText(body);
       toast.error(errorMessage(error));
     } finally {
       setSending(false);
@@ -73,17 +105,24 @@ export function Composer({
   };
 
   const sendFile = async (file: File): Promise<void> => {
+    const caption = text.trim();
+    const quoted = replyTo?.waMessageId ?? null;
+
+    setText('');
+    onClearReply();
     setSending(true);
 
+    const pending = onSending({ body: caption, type: mediaTypeOf(file.type), replyTo: quoted });
+
     try {
-      await sendWaMedia(wsId, conversationId, file, {
-        ...(text.trim() === '' ? {} : { caption: text.trim() }),
-        ...(replyTo?.waMessageId ? { replyTo: replyTo.waMessageId } : {}),
+      const message = await sendWaMedia(wsId, conversationId, file, {
+        ...(caption === '' ? {} : { caption }),
+        ...(quoted ? { replyTo: quoted } : {}),
       });
-      setText('');
-      onClearReply();
-      onSent();
+
+      pending.sent(message);
     } catch (error) {
+      pending.sent(null);
       toast.error(errorMessage(error));
     } finally {
       setSending(false);
@@ -96,7 +135,7 @@ export function Composer({
         wsId={wsId}
         conversationId={conversationId}
         templates={templates}
-        onSent={onSent}
+        onSending={onSending}
         disabled={disabled}
       />
     );
@@ -217,7 +256,7 @@ interface TemplateComposerProps {
   wsId: string;
   conversationId: string;
   templates: WaTemplate[];
-  onSent: () => void;
+  onSending: ComposerProps['onSending'];
   disabled: boolean;
 }
 
@@ -229,7 +268,7 @@ function TemplateComposer({
   wsId,
   conversationId,
   templates,
-  onSent,
+  onSending,
   disabled,
 }: TemplateComposerProps) {
   const [name, setName] = useState('');
@@ -244,17 +283,21 @@ function TemplateComposer({
 
     setSending(true);
 
+    const pending = onSending({ body: chosen.name, type: 'template', replyTo: null });
+
     try {
-      await sendWaTemplate(wsId, conversationId, {
+      const message = await sendWaTemplate(wsId, conversationId, {
         name: chosen.name,
         language: chosen.language,
         variables: variables.slice(0, chosen.variables),
       });
+
+      pending.sent(message);
       setName('');
       setVariables([]);
-      onSent();
       toast.success('Template enviado.');
     } catch (error) {
+      pending.sent(null);
       toast.error(errorMessage(error));
     } finally {
       setSending(false);

@@ -59,7 +59,7 @@ describe('publicChannels', () => {
         'board:7',
         'whatsapp:8',
       ]),
-    ).toEqual(['user:1', 'ws:2', 'channel:3']);
+    ).toEqual(['user:1', 'ws:2', 'channel:3', 'whatsapp:8']);
   });
 
   it('não repete canal', () => {

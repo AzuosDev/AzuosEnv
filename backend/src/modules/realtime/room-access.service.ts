@@ -71,12 +71,17 @@ export class RoomAccessService {
       capability[roomName('ws', wsId)] = ['subscribe'];
 
       const resolved = await this.workspaces.resolveContext(wsId, userId);
-      const channelIds = await this.chat.visibleChannelIds(
-        permissionContextFrom(resolved.membership),
-      );
+      const ctx = permissionContextFrom(resolved.membership);
+      const channelIds = await this.chat.visibleChannelIds(ctx);
 
       for (const channelId of channelIds) {
         capability[roomName('channel', String(channelId))] = ['subscribe'];
+      }
+
+      // A Central do WhatsApp tem canal próprio: sem ele no token, a aba não
+      // consegue assinar e mensagem nova só aparecia recarregando a página.
+      if (await this.whatsapp.levelOf(ctx)) {
+        capability[roomName('whatsapp', wsId)] = ['subscribe'];
       }
     }
 

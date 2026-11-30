@@ -36,7 +36,9 @@ import {
   WaMessageStatusEvent,
 } from './whatsapp-events';
 import {
+  WA_MESSAGE_STATUSES,
   WaAccessLevel,
+  WaMessageStatus,
   WaMessageType,
   isStatusAhead,
   isWaMediaType,
@@ -323,9 +325,11 @@ export class WhatsappMessagesService {
       sentAt,
     });
 
-    await this.conversations.touchOutbound(conversation, sentAt);
-    await this.contacts.touch(conversation.contactId, sentAt);
-    await this.emitCreated(created);
+    await Promise.all([
+      this.conversations.touchOutbound(conversation, sentAt, 0, created._id),
+      this.contacts.touch(conversation.contactId, sentAt),
+      this.emitCreated(created),
+    ]);
 
     return created;
   }
@@ -375,17 +379,24 @@ export class WhatsappMessagesService {
     workspaceId: Types.ObjectId,
     update: WaInboundStatus,
   ): Promise<WaMessageDocument | null> {
+    // Uma escrita condicional em vez de ler, comparar e gravar: o filtro já
+    // recusa o status que andaria para trás, então o callback da Evolution sai
+    // com uma ida ao banco só — é o evento mais frequente do módulo.
     const message = await this.model
-      .findOne({ workspaceId, waMessageId: update.waMessageId })
+      .findOneAndUpdate(
+        {
+          workspaceId,
+          waMessageId: update.waMessageId,
+          status: { $in: statusesBehind(update.status) },
+        },
+        { $set: { status: update.status, error: update.error } },
+        { returnDocument: 'after' },
+      )
       .exec();
 
-    if (!message || !isStatusAhead(message.status, update.status)) {
+    if (!message) {
       return null;
     }
-
-    message.status = update.status;
-    message.error = update.error;
-    await message.save();
 
     await this.events.emitAsync(WA_MESSAGE_STATUS, {
       workspaceId,
@@ -507,13 +518,14 @@ export class WhatsappMessagesService {
     });
 
     // An attendant answering holds the bot back for the configured minutes.
-    await this.conversations.touchOutbound(
-      conversation,
-      sentAt,
-      await this.botSettings.pauseMinutesFor(ctx.workspaceId),
-    );
-    await this.contacts.touch(conversation.contactId, sentAt);
-    await this.emitCreated(created);
+    const pauseMinutes = await this.botSettings.pauseMinutesFor(ctx.workspaceId);
+
+    // Nada aqui depende do outro: em paralelo a resposta do envio sai antes.
+    await Promise.all([
+      this.conversations.touchOutbound(conversation, sentAt, pauseMinutes, created._id),
+      this.contacts.touch(conversation.contactId, sentAt),
+      this.emitCreated(created),
+    ]);
 
     return created;
   }
@@ -527,6 +539,7 @@ export class WhatsappMessagesService {
       type: message.type,
       preview: message.body.slice(0, 120),
       authorId: message.authorId,
+      message: publicMessage(message),
     } satisfies WaMessageCreatedEvent);
   }
 
@@ -540,7 +553,12 @@ export class WhatsappMessagesService {
     contact: WaContactDocument;
     credentials: WaCredentials;
   }> {
-    const conversation = await this.conversations.require(ctx, level, conversationId);
+    // A credencial não depende da conversa: as duas consultas vão juntas, e só
+    // o contato espera (o id dele vem da conversa).
+    const [conversation, { credentials }] = await Promise.all([
+      this.conversations.require(ctx, level, conversationId),
+      this.connections.requireCredentials(ctx.workspaceId),
+    ]);
     const contact = await this.contacts.require(ctx, conversation.contactId);
 
     if (contact.optOut) {
@@ -549,8 +567,6 @@ export class WhatsappMessagesService {
         message: 'Este contato pediu para não receber mensagens.',
       });
     }
-
-    const { credentials } = await this.connections.requireCredentials(ctx.workspaceId);
 
     return { conversation, contact, credentials };
   }
@@ -568,6 +584,27 @@ function extensionOf(mime: string): string {
   };
 
   return map[mime] ?? '';
+}
+
+/** Status que ficam atrás deste: só eles podem ser sobrescritos por ele. */
+function statusesBehind(next: WaMessageStatus): WaMessageStatus[] {
+  return WA_MESSAGE_STATUSES.filter((status) => isStatusAhead(status, next));
+}
+
+/**
+ * Mensagem como a API a devolve. A chave do storage é `select: false`, então
+ * ela não vem do banco — mas o documento recém-criado a tem em memória, e o
+ * evento de tempo real sai para o navegador: aqui ela é removida sempre.
+ */
+function publicMessage(message: WaMessageDocument): Record<string, unknown> {
+  const json = message.toJSON() as unknown as Record<string, unknown>;
+  const media = json.media;
+
+  if (media && typeof media === 'object') {
+    delete (media as Record<string, unknown>).storageKey;
+  }
+
+  return json;
 }
 
 function isDuplicateKey(error: unknown): boolean {

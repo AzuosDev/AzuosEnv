@@ -12,6 +12,7 @@ import {
   setWaMode,
   setWaPriority,
 } from '../api';
+import { patchWaConversation } from '../cache';
 
 export interface WaConversationActions {
   pending: boolean;
@@ -89,15 +90,16 @@ export function useMarkWaRead(wsId: string, conversationId: string | null): void
 
     let cancelled = false;
 
+    // O zero entra no cache na hora: a lista não precisa de outra consulta
+    // para apagar o badge da conversa que está aberta na tela.
+    patchWaConversation(queryClient, wsId, conversationId, { unreadCount: 0 });
+
     void markWaConversationRead(wsId, conversationId)
       .then(() => {
         if (cancelled) {
           return;
         }
 
-        void queryClient.invalidateQueries({
-          queryKey: ['workspaces', wsId, 'whatsapp', 'conversations'],
-        });
         void queryClient.invalidateQueries({ queryKey: queryKeys.inboxCounts(wsId) });
       })
       .catch(() => {

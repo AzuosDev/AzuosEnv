@@ -15,7 +15,7 @@ type TokenBody =
  * navegador; evento de tarefa, doc ou quadro viaja na sala do workspace, que
  * toda aba assina.
  */
-const REMOTE_KINDS: RoomKind[] = ['ws', 'channel'];
+const REMOTE_KINDS: RoomKind[] = ['ws', 'channel', 'whatsapp'];
 
 export interface RealtimeCredential {
   transport: Transport;

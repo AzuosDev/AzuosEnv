@@ -1,10 +1,12 @@
 import { Types } from 'mongoose';
 import {
   WaConnectionStatus,
+  WaConversationMode,
   WaConversationStatus,
   WaDirection,
   WaMessageStatus,
   WaMessageType,
+  WaPriority,
   WaProvider,
 } from './whatsapp-fields';
 
@@ -21,6 +23,11 @@ export interface WaMessageCreatedEvent {
   type: WaMessageType;
   preview: string;
   authorId: Types.ObjectId | null;
+  /**
+   * Mensagem inteira, como a API a devolve (sem a chave do storage). Vai no
+   * evento para a tela poder mostrá-la na hora, sem outra ida ao servidor.
+   */
+  message: Record<string, unknown>;
 }
 
 export interface WaMessageStatusEvent {
@@ -37,6 +44,13 @@ export interface WaConversationUpdatedEvent {
   status: WaConversationStatus;
   assigneeId: Types.ObjectId | null;
   unreadCount: number;
+  /** O resto da linha da lista, para a Central atualizar sem recarregar. */
+  priority: WaPriority;
+  mode: WaConversationMode;
+  lastMessageAt: Date | null;
+  lastInboundAt: Date | null;
+  botPausedUntil: Date | null;
+  closedAt: Date | null;
 }
 
 /** Where the connection of the workspace stands, for the Central to follow. */

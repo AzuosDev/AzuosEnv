@@ -98,20 +98,56 @@ export class WhatsappConversationsService {
       return [];
     }
 
-    const contacts = await this.contacts.byIds(
-      workspaceId,
-      docs.map((doc) => doc.contactId),
-    );
-    const last = await this.lastMessagesOf(
-      workspaceId,
-      docs.map((doc) => doc._id),
-    );
+    // A última mensagem vem por `_id` (consulta indexada). O agrupamento antigo
+    // varria o histórico das 25 conversas da página a cada abertura da lista;
+    // agora ele sobra só para as conversas gravadas antes do `lastMessageId`.
+    const known = docs.filter((doc) => doc.lastMessageId);
+    const legacy = docs.filter((doc) => !doc.lastMessageId);
+    const [contacts, byId, grouped] = await Promise.all([
+      this.contacts.byIds(
+        workspaceId,
+        docs.map((doc) => doc.contactId),
+      ),
+      this.messagesByIds(
+        workspaceId,
+        known.map((doc) => doc.lastMessageId as Types.ObjectId),
+      ),
+      legacy.length > 0
+        ? this.lastMessagesOf(
+            workspaceId,
+            legacy.map((doc) => doc._id),
+          )
+        : Promise.resolve(new Map<string, WaMessageDocument>()),
+    ]);
+    const last = new Map<string, WaMessageDocument>(grouped);
+
+    for (const doc of known) {
+      const message = byId.get(String(doc.lastMessageId));
+
+      if (message) {
+        last.set(String(doc._id), message);
+      }
+    }
 
     return docs.map((doc) => ({
       ...doc.toJSON(),
       contact: contacts.get(String(doc.contactId)) ?? null,
       lastMessage: last.get(String(doc._id)) ?? null,
     }));
+  }
+
+  /** Mensagens da página por id, já sem a chave do storage (`select: false`). */
+  private async messagesByIds(
+    workspaceId: Types.ObjectId,
+    ids: Types.ObjectId[],
+  ): Promise<Map<string, WaMessageDocument>> {
+    if (ids.length === 0) {
+      return new Map();
+    }
+
+    const docs = await this.messages.find({ workspaceId, _id: { $in: ids } }).exec();
+
+    return new Map(docs.map((doc) => [String(doc._id), doc]));
   }
 
   /**
@@ -160,10 +196,32 @@ export class WhatsappConversationsService {
     level: WaAccessLevel,
     conversationId: Types.ObjectId,
   ): Promise<WaConversationDocument> {
-    const conversation = await this.require(ctx, level, conversationId);
+    return this.change(ctx, level, conversationId, { $set: { unreadCount: 0 } });
+  }
 
-    conversation.unreadCount = 0;
-    await conversation.save();
+  /**
+   * Uma escrita só: o filtro já é o do `require`, então ler a conversa antes
+   * para gravar depois seria uma ida ao banco a mais em cada ação do cabeçalho.
+   * Conversa fora do alcance do nível não casa com o filtro e responde 404.
+   */
+  private async change(
+    ctx: PermissionContext,
+    level: WaAccessLevel,
+    conversationId: Types.ObjectId,
+    update: Record<string, unknown>,
+  ): Promise<WaConversationDocument> {
+    const conversation = await this.model
+      .findOneAndUpdate(
+        { _id: conversationId, workspaceId: ctx.workspaceId, ...this.scopeOf(ctx, level) },
+        update,
+        { returnDocument: 'after' },
+      )
+      .exec();
+
+    if (!conversation) {
+      throw this.conversationNotFound();
+    }
+
     await this.emitUpdated(conversation);
 
     return conversation;
@@ -220,13 +278,7 @@ export class WhatsappConversationsService {
     conversationId: Types.ObjectId,
     dto: WaPriorityDto,
   ): Promise<WaConversationDocument> {
-    const conversation = await this.require(ctx, level, conversationId);
-
-    conversation.priority = dto.priority;
-    await conversation.save();
-    await this.emitUpdated(conversation);
-
-    return conversation;
+    return this.change(ctx, level, conversationId, { $set: { priority: dto.priority } });
   }
 
   async setMode(
@@ -235,14 +287,12 @@ export class WhatsappConversationsService {
     conversationId: Types.ObjectId,
     dto: WaModeDto,
   ): Promise<WaConversationDocument> {
-    const conversation = await this.require(ctx, level, conversationId);
-
-    conversation.mode = dto.mode;
-    conversation.botPausedUntil = dto.botPausedUntil ? new Date(dto.botPausedUntil) : null;
-    await conversation.save();
-    await this.emitUpdated(conversation);
-
-    return conversation;
+    return this.change(ctx, level, conversationId, {
+      $set: {
+        mode: dto.mode,
+        botPausedUntil: dto.botPausedUntil ? new Date(dto.botPausedUntil) : null,
+      },
+    });
   }
 
   async close(
@@ -250,16 +300,14 @@ export class WhatsappConversationsService {
     level: WaAccessLevel,
     conversationId: Types.ObjectId,
   ): Promise<WaConversationDocument> {
-    const conversation = await this.require(ctx, level, conversationId);
-
-    conversation.status = 'closed';
-    conversation.closedAt = new Date();
-    conversation.closedBy = ctx.userId;
-    conversation.unreadCount = 0;
-    await conversation.save();
-    await this.emitUpdated(conversation);
-
-    return conversation;
+    return this.change(ctx, level, conversationId, {
+      $set: {
+        status: 'closed',
+        closedAt: new Date(),
+        closedBy: ctx.userId,
+        unreadCount: 0,
+      },
+    });
   }
 
   async reopen(
@@ -267,15 +315,9 @@ export class WhatsappConversationsService {
     level: WaAccessLevel,
     conversationId: Types.ObjectId,
   ): Promise<WaConversationDocument> {
-    const conversation = await this.require(ctx, level, conversationId);
-
-    conversation.status = 'open';
-    conversation.closedAt = null;
-    conversation.closedBy = null;
-    await conversation.save();
-    await this.emitUpdated(conversation);
-
-    return conversation;
+    return this.change(ctx, level, conversationId, {
+      $set: { status: 'open', closedAt: null, closedBy: null },
+    });
   }
 
   /** Conversation of the contact that is not closed, created when there is none. */
@@ -303,20 +345,29 @@ export class WhatsappConversationsService {
     return { conversation, created: true };
   }
 
-  /** Records an inbound message on the conversation and opens the 24 h window. */
-  async touchInbound(conversation: WaConversationDocument, at: Date): Promise<void> {
-    conversation.lastMessageAt = at;
-    conversation.lastInboundAt = at;
-    conversation.unreadCount += 1;
+  /**
+   * Records an inbound message on the conversation and opens the 24 h window.
+   * Uma escrita atômica: `$inc` no não lido nunca perde contagem quando duas
+   * mensagens chegam juntas, e é uma ida ao banco em vez de ler-gravar.
+   */
+  async touchInbound(
+    conversation: WaConversationDocument,
+    at: Date,
+    lastMessageId: Types.ObjectId | null = null,
+  ): Promise<WaConversationDocument> {
+    const set: Record<string, unknown> = { lastMessageAt: at, lastInboundAt: at };
 
-    if (conversation.status === 'closed') {
-      conversation.status = 'open';
-      conversation.closedAt = null;
-      conversation.closedBy = null;
+    if (lastMessageId) {
+      set.lastMessageId = lastMessageId;
     }
 
-    await conversation.save();
-    await this.emitUpdated(conversation);
+    if (conversation.status === 'closed') {
+      set.status = 'open';
+      set.closedAt = null;
+      set.closedBy = null;
+    }
+
+    return this.bump(conversation, { $set: set, $inc: { unreadCount: 1 } });
   }
 
   /**
@@ -327,19 +378,38 @@ export class WhatsappConversationsService {
     conversation: WaConversationDocument,
     at: Date,
     pauseMinutes = 0,
-  ): Promise<void> {
-    conversation.lastMessageAt = at;
+    lastMessageId: Types.ObjectId | null = null,
+  ): Promise<WaConversationDocument> {
+    const set: Record<string, unknown> = { lastMessageAt: at };
+
+    if (lastMessageId) {
+      set.lastMessageId = lastMessageId;
+    }
 
     if (conversation.status !== 'closed') {
-      conversation.status = 'waiting';
+      set.status = 'waiting';
     }
 
     if (pauseMinutes > 0 && conversation.mode === 'bot') {
-      conversation.botPausedUntil = new Date(at.getTime() + pauseMinutes * 60_000);
+      set.botPausedUntil = new Date(at.getTime() + pauseMinutes * 60_000);
     }
 
-    await conversation.save();
-    await this.emitUpdated(conversation);
+    return this.bump(conversation, { $set: set });
+  }
+
+  /** Escrita da conversa fora de requisição (webhook e bot), com o evento. */
+  private async bump(
+    conversation: WaConversationDocument,
+    update: Record<string, unknown>,
+  ): Promise<WaConversationDocument> {
+    const updated =
+      (await this.model
+        .findOneAndUpdate({ _id: conversation._id }, update, { returnDocument: 'after' })
+        .exec()) ?? conversation;
+
+    await this.emitUpdated(updated);
+
+    return updated;
   }
 
   async emitUpdated(conversation: WaConversationDocument): Promise<void> {
@@ -349,6 +419,12 @@ export class WhatsappConversationsService {
       status: conversation.status,
       assigneeId: conversation.assigneeId,
       unreadCount: conversation.unreadCount,
+      priority: conversation.priority,
+      mode: conversation.mode,
+      lastMessageAt: conversation.lastMessageAt,
+      lastInboundAt: conversation.lastInboundAt,
+      botPausedUntil: conversation.botPausedUntil,
+      closedAt: conversation.closedAt,
     } satisfies WaConversationUpdatedEvent);
   }
 

@@ -117,21 +117,26 @@ export class WhatsappBotService {
       return;
     }
 
-    const contact = await this.contacts.byId(conversation.workspaceId, conversation.contactId);
+    // Nada daqui depende do outro: em fila eram quatro idas ao banco somadas
+    // antes de o bot abrir a boca, e no webhook isso atrasa a resposta inteira.
+    const [contact, workspace, inboundCount, rules] = await Promise.all([
+      this.contacts.byId(conversation.workspaceId, conversation.contactId),
+      this.workspaces.findOne({ _id: conversation.workspaceId }).exec(),
+      this.messages.countInbound(conversation),
+      this.settings.activeRules(conversation.workspaceId),
+    ]);
 
     if (!contact || contact.optOut) {
       return;
     }
 
-    const workspace = await this.workspaces.findOne({ _id: conversation.workspaceId }).exec();
     const open = isWithinWaHours(settings.hours, message.sentAt, safeTimeZone(workspace?.timezone));
     const facts: WaInboundFacts = {
       text: message.body,
       optionId: this.optionIdOf(message),
-      firstMessage: (await this.messages.countInbound(conversation)) <= 1,
+      firstMessage: inboundCount <= 1,
       outsideHours: !open,
     };
-    const rules = await this.settings.activeRules(conversation.workspaceId);
     const candidates = rules.map((rule) => ({
       rule,
       trigger: rule.trigger,

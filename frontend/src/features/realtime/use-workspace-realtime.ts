@@ -20,6 +20,13 @@ export function isRealtimeBackedKey(key: readonly unknown[], wsId: string): bool
     return false;
   }
 
+  // A Central do WhatsApp entra pela lista e pela conversa aberta: sem ela
+  // aqui, tempo real fora do ar deixava a conversa parada até alguém recarregar
+  // a página na mão.
+  if (key[2] === 'whatsapp') {
+    return key[3] === 'conversations';
+  }
+
   return (
     key[2] === 'chat-activity' ||
     key[2] === 'inbox' ||

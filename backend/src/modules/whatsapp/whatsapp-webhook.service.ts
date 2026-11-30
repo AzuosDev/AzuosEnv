@@ -140,13 +140,16 @@ export class WhatsappWebhookService {
       });
     }
 
-    await this.connections.touch(found.connection._id);
-
     const delivery = readEvolutionDelivery(request.body);
 
     if (delivery.ignored && delivery.state === null && delivery.qrCode === null) {
       return { received: true, ignored: delivery.ignored };
     }
+
+    // Depois do descarte: a Evolution entrega presença, chat e contato a cada
+    // momento, e gravar a data do último evento em todos eles custava uma
+    // escrita no caminho crítico de cada entrega.
+    await this.connections.touch(found.connection._id);
 
     await this.enqueue(async () => {
       if (delivery.qrCode) {
@@ -198,9 +201,11 @@ export class WhatsappWebhookService {
     const workspaceId = found.connection.workspaceId;
 
     for (const change of changes) {
-      for (const status of change.statuses) {
-        await this.messages.applyStatus(workspaceId, status);
-      }
+      // Um status não depende do outro: os recibos de entrega e leitura de um
+      // disparo chegam juntos e são aplicados juntos.
+      await Promise.all(
+        change.statuses.map((status) => this.messages.applyStatus(workspaceId, status)),
+      );
 
       const profiles = new Map(
         change.contacts.map((contact) => [contact.waId, contact.profileName]),
@@ -235,15 +240,19 @@ export class WhatsappWebhookService {
       return;
     }
 
-    await this.conversations.touchInbound(conversation, message.sentAt);
-
-    if (created && !conversation.assigneeId) {
-      await this.conversations.notifyNewConversation(conversation);
-    } else {
-      await this.conversations.notifyInbound(conversation, stored.body);
-    }
+    // A conversa e o aviso não dependem um do outro; o tempo real da mensagem
+    // já saiu no `ingestInbound`, então aqui só resta o que a tela mostra
+    // depois. Em paralelo, a resposta do webhook sai bem mais cedo.
+    const [updated] = await Promise.all([
+      this.conversations.touchInbound(conversation, message.sentAt, stored._id),
+      created && !conversation.assigneeId
+        ? this.conversations.notifyNewConversation(conversation)
+        : this.conversations.notifyInbound(conversation, stored.body),
+    ]);
 
     // The bot answers last, so the message and the notification never wait on it.
-    await this.bot.handleInbound(conversation, stored, credentials);
+    // Com a conversa já atualizada: a janela de 24 h é lida de `lastInboundAt`,
+    // que esta mensagem acabou de abrir.
+    await this.bot.handleInbound(updated, stored, credentials);
   }
 }

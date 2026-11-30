@@ -215,6 +215,9 @@ export class RealtimeListener {
       type: event.type,
       preview: event.preview,
       authorId: event.authorId ? String(event.authorId) : null,
+      // A mensagem inteira viaja no evento: a Central a mostra na hora, sem
+      // uma volta ao servidor para buscar o que já está aqui.
+      message: event.message,
     });
   }
 
@@ -237,6 +240,12 @@ export class RealtimeListener {
       status: event.status,
       assigneeId: event.assigneeId ? String(event.assigneeId) : null,
       unreadCount: event.unreadCount,
+      priority: event.priority,
+      mode: event.mode,
+      lastMessageAt: event.lastMessageAt ? event.lastMessageAt.toISOString() : null,
+      lastInboundAt: event.lastInboundAt ? event.lastInboundAt.toISOString() : null,
+      botPausedUntil: event.botPausedUntil ? event.botPausedUntil.toISOString() : null,
+      closedAt: event.closedAt ? event.closedAt.toISOString() : null,
     });
   }
 

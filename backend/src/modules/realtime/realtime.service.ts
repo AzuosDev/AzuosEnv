@@ -2,7 +2,7 @@
  * Canais que o cliente pode assinar de fora. Só eles saem do servidor quando o
  * transporte é Ably: sala que ninguém assina seria mensagem paga sem ouvinte.
  */
-export const PUBLIC_CHANNEL_PREFIXES = ['user:', 'ws:', 'channel:'] as const;
+export const PUBLIC_CHANNEL_PREFIXES = ['user:', 'ws:', 'channel:', 'whatsapp:'] as const;
 
 export type RealtimeTransport = 'socket.io' | 'ably';
 

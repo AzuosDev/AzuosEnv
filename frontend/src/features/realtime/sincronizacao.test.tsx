@@ -186,6 +186,21 @@ describe('isRealtimeBackedKey', () => {
     expect(isRealtimeBackedKey(['workspaces', ws, 'tasks', 'query'], ws)).toBe(true);
   });
 
+  it('a Central do WhatsApp entra pela lista e pela conversa aberta', () => {
+    expect(
+      isRealtimeBackedKey(['workspaces', ws, 'whatsapp', 'conversations', 'list', {}], ws),
+    ).toBe(true);
+    expect(
+      isRealtimeBackedKey(
+        ['workspaces', ws, 'whatsapp', 'conversations', 'detail', 'c1', 'messages'],
+        ws,
+      ),
+    ).toBe(true);
+    // Ajuste do bot e contatos não mudam sozinhos: fora da reserva.
+    expect(isRealtimeBackedKey(['workspaces', ws, 'whatsapp', 'bot'], ws)).toBe(false);
+    expect(isRealtimeBackedKey(['workspaces', ws, 'whatsapp', 'contacts', ''], ws)).toBe(false);
+  });
+
   it('deixa de fora outro workspace e o que não depende de evento', () => {
     expect(isRealtimeBackedKey(['workspaces', 'outro', 'chat-activity'], ws)).toBe(false);
     expect(isRealtimeBackedKey(['workspaces', ws, 'members'], ws)).toBe(false);

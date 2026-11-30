@@ -42,6 +42,14 @@ export class WaConversation {
   @Prop({ type: Date, default: null })
   lastMessageAt: Date | null;
 
+  /**
+   * Última mensagem da thread. Denormalizada para a lista da Central buscar as
+   * mensagens da página por `_id` (uma consulta indexada) em vez de agrupar o
+   * histórico inteiro das conversas a cada abertura.
+   */
+  @Prop({ type: Types.ObjectId, ref: 'WaMessage', default: null })
+  lastMessageId: Types.ObjectId | null;
+
   /** Opens the 24 h window of free text. */
   @Prop({ type: Date, default: null })
   lastInboundAt: Date | null;
@@ -59,3 +67,5 @@ export const WaConversationSchema = SchemaFactory.createForClass(WaConversation)
 
 WaConversationSchema.index({ workspaceId: 1, status: 1, lastMessageAt: -1 });
 WaConversationSchema.index({ workspaceId: 1, lastMessageAt: -1 });
+// Conversa aberta do contato: o webhook resolve isso em toda mensagem que chega.
+WaConversationSchema.index({ workspaceId: 1, contactId: 1, status: 1 });
