@@ -39,6 +39,13 @@ import { WhatsappStrip } from './whatsapp-strip';
 /** Quantas entradas do Inbox a Home mostra antes de mandar para a tela cheia. */
 const INBOX_PREVIEW = 3;
 
+/**
+ * Quantos recentes entram em "Continuar". A API devolve 20, mas a coluna é
+ * para retomar o que estava aberto agora, não para folhear o histórico: com a
+ * lista inteira ela estica a página e empurra as faixas de baixo.
+ */
+const RESUME_LIMIT = 4;
+
 /** Quantas linhas do feed "Ao vivo" cabem no painel do pulso. */
 const ACTIVITY_PREVIEW = 5;
 
@@ -189,7 +196,7 @@ export function HomePage({ wsId }: { wsId: string }) {
 
   if (empty) {
     return (
-      <div className="flex min-w-0 flex-col gap-6 px-4 pb-16 pt-6 md:px-6">
+      <div className="mx-auto flex w-full min-w-0 max-w-[1320px] flex-col gap-6 px-4 pb-16 pt-6 md:px-6">
         <FirstRun
           wsId={wsId}
           name={name}
@@ -201,7 +208,7 @@ export function HomePage({ wsId }: { wsId: string }) {
   }
 
   return (
-    <div className="flex min-w-0 flex-col gap-5 px-4 pb-16 pt-6 md:px-6">
+    <div className="mx-auto flex w-full min-w-0 max-w-[1320px] flex-col gap-5 px-4 pb-16 pt-6 md:px-6">
       {mine.isError ? <FormAlert>{errorMessage(mine.error)}</FormAlert> : null}
 
       <HomeHeader
@@ -242,7 +249,11 @@ export function HomePage({ wsId }: { wsId: string }) {
         </div>
 
         <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-5 xl:max-w-[360px]">
-          <ResumePanel wsId={wsId} items={recent.data ?? []} loading={recent.isPending} />
+          <ResumePanel
+            wsId={wsId}
+            items={(recent.data ?? []).slice(0, RESUME_LIMIT)}
+            loading={recent.isPending}
+          />
           <AgendaPanel
             wsId={wsId}
             events={dayLine.events}
