@@ -2,10 +2,10 @@ import { Monitor, Moon, Sun } from 'lucide-react';
 import { useTheme, type Theme } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 
-const options: { value: Theme; label: string; icon: typeof Sun }[] = [
-  { value: 'dark', label: 'Escuro', icon: Moon },
-  { value: 'light', label: 'Claro', icon: Sun },
-  { value: 'system', label: 'Sistema', icon: Monitor },
+const options: { value: Theme; label: string; hint: string; icon: typeof Sun }[] = [
+  { value: 'dark', label: 'Escuro', hint: 'Tema escuro', icon: Moon },
+  { value: 'light', label: 'Claro', hint: 'Tema claro', icon: Sun },
+  { value: 'system', label: 'Sistema', hint: 'Acompanha o tema do sistema', icon: Monitor },
 ];
 
 /**
@@ -21,12 +21,13 @@ export function ThemeToggle({ className, touch }: { className?: string; touch?: 
       aria-label="Tema"
       className={cn('inline-flex items-center gap-1 rounded-xl border border-line p-1', className)}
     >
-      {options.map(({ value, label, icon: Icon }) => (
+      {options.map(({ value, label, hint, icon: Icon }) => (
         <button
           key={value}
           type="button"
           aria-label={label}
           aria-pressed={theme === value}
+          data-hint={hint}
           data-theme-option={value}
           onClick={() => {
             setTheme(value);

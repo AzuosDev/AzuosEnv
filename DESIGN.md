@@ -302,7 +302,13 @@ Cantos suaves e consistentes, com três raios e um só contorno.
 ### EmptyState (componente de assinatura)
 O palco do sistema: `.stage` + `.dot-grid` dentro de um bloco de 16 px de raio com borda `scene-line`, ícone em `accent`, título em `.heading` 16 px, apoio em 13 px `muted` e uma ação. É onde a identidade violeta aparece dentro da operação — e o único lugar.
 
+### Dica de hover (HintLayer)
+Uma camada só para todo o app, montada na raiz (`features/hints/hint-layer.tsx`). Ao passar o mouse — ou ao focar pelo teclado — em botão, link, campo ou ação, ela mostra o que aquilo faz: bolha em `surface-2` com borda `line`, raio 8 px, 12 px de texto em `ink`, 8 px de distância do alvo, `pointer-events-none` e `aria-hidden` (o rótulo já é anunciado pelo leitor de tela). Abre embaixo, vira de lado quando não cabe e fica presa a 8 px das bordas da janela. Atalho declarado em `aria-keyshortcuts` entra como tecla em `muted` ao lado do texto. Aparece depois de 420 ms parado (60 ms para trocar de alvo), não existe em aparelho sem mouse (`(hover: none)`) e some em clique, tecla, rolagem ou saída da janela.
+Texto, na ordem: `data-hint` (a frase que explica), `aria-label`, `title`. `data-hint-side` escolhe o lado (o rail usa `right`); `data-no-hint` isenta uma subárvore.
+
 ### Named Rules
+**A Regra da Dica Herdada.** Nenhuma tela monta tooltip à mão: a dica nasce do rótulo acessível que o controle já tem, e `data-hint` só entra quando a ação merece uma frase em vez do nome. Rótulo que já está escrito na tela não vira dica — repetiria a interface.
+
 **A Regra da Cena Contida.** `.stage` e `.dot-grid` só nas telas públicas e no `EmptyState`. Cena atrás de conteúdo de trabalho tira legibilidade e gasta o gesto.
 
 ## Do's and Don'ts

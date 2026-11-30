@@ -197,6 +197,7 @@ export function NewTaskButton({ wsId }: { wsId: string }) {
     <>
       <Button
         size="sm"
+        data-hint="Cria uma tarefa em qualquer List do workspace"
         className="shrink-0"
         onClick={() => {
           setOpen(true);

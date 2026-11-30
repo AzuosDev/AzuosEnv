@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Toaster } from '@/components/ui/toast';
 import { TooltipProvider } from '@/components/ui/tooltip';
+import { HintLayer } from '@/features/hints/hint-layer';
 import { ThemeProvider } from '@/lib/theme';
 
 interface RouterContext {
@@ -18,6 +19,7 @@ function Shell({ children }: { children: ReactNode }) {
     <ThemeProvider>
       <TooltipProvider delayDuration={200}>
         {children}
+        <HintLayer />
         <OfflineBanner />
         <Toaster />
       </TooltipProvider>

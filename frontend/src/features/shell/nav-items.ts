@@ -16,46 +16,107 @@ import {
 
 /**
  * Navegação global (rail de 64 px). `ready` marca o módulo já implementado; os
- * outros abrem a página "Em construção" até a etapa deles.
+ * outros abrem a página "Em construção" até a etapa deles. `hint` é a dica que
+ * aparece ao passar o mouse: diz o que o módulo guarda, não só o nome dele.
  */
 export const NAV_ITEMS = [
-  { id: 'tarefas', label: 'Tarefas', icon: CircleCheckBig, to: '/w/$wsId', ready: true },
-  { id: 'planner', label: 'Planner', icon: CalendarDays, to: '/w/$wsId/planner', ready: true },
-  { id: 'chat', label: 'Chat', icon: MessageSquare, to: '/w/$wsId/chat', ready: true },
-  { id: 'docs', label: 'Docs', icon: FileText, to: '/w/$wsId/docs', ready: true },
+  {
+    id: 'tarefas',
+    label: 'Tarefas',
+    hint: 'Tarefas — Spaces, Lists e as visões de Lista, Quadro, Calendário e Gantt',
+    icon: CircleCheckBig,
+    to: '/w/$wsId',
+    ready: true,
+  },
+  {
+    id: 'planner',
+    label: 'Planner',
+    hint: 'Planner — arraste as tarefas pelos dias e monte a semana',
+    icon: CalendarDays,
+    to: '/w/$wsId/planner',
+    ready: true,
+  },
+  {
+    id: 'chat',
+    label: 'Chat',
+    hint: 'Chat — canais, mensagens diretas e threads do time',
+    icon: MessageSquare,
+    to: '/w/$wsId/chat',
+    ready: true,
+  },
+  {
+    id: 'docs',
+    label: 'Docs',
+    hint: 'Docs — documentos e wiki do workspace',
+    icon: FileText,
+    to: '/w/$wsId/docs',
+    ready: true,
+  },
   {
     id: 'dashboards',
     label: 'Dashboards',
+    hint: 'Dashboards — cartões e gráficos do andamento',
     icon: ChartColumn,
     to: '/w/$wsId/dashboards',
     ready: true,
   },
-  { id: 'metas', label: 'Metas', icon: Target, to: '/w/$wsId/metas', ready: true },
+  {
+    id: 'metas',
+    label: 'Metas',
+    hint: 'Metas — objetivos com alvo e progresso',
+    icon: Target,
+    to: '/w/$wsId/metas',
+    ready: true,
+  },
   {
     id: 'whatsapp',
     label: 'WhatsApp',
+    hint: 'Central do WhatsApp — atendimento, bot e respostas rápidas',
     icon: MessagesSquare,
     to: '/w/$wsId/whatsapp',
     ready: true,
     /** Só aparece para quem tem nível no módulo do atendimento. */
     gated: true,
   },
-  { id: 'timesheets', label: 'Timesheets', icon: Clock, to: '/w/$wsId/timesheets', ready: true },
-  { id: 'automacoes', label: 'Automações', icon: Zap, to: '/w/$wsId/automacoes', ready: true },
+  {
+    id: 'timesheets',
+    label: 'Timesheets',
+    hint: 'Timesheets — horas apontadas por pessoa e período',
+    icon: Clock,
+    to: '/w/$wsId/timesheets',
+    ready: true,
+  },
+  {
+    id: 'automacoes',
+    label: 'Automações',
+    hint: 'Automações — gatilhos e ações automáticas das Lists',
+    icon: Zap,
+    to: '/w/$wsId/automacoes',
+    ready: true,
+  },
   {
     id: 'whiteboards',
     label: 'Whiteboards',
+    hint: 'Whiteboards — quadro livre para rascunhar junto',
     icon: Presentation,
     to: '/w/$wsId/whiteboards',
     ready: false,
   },
-  { id: 'ia', label: 'IA', icon: Sparkles, to: '/w/$wsId/ia', ready: false },
+  {
+    id: 'ia',
+    label: 'IA',
+    hint: 'IA — assistente e agentes do workspace',
+    icon: Sparkles,
+    to: '/w/$wsId/ia',
+    ready: false,
+  },
 ] as const;
 
 /** Configurações mora no rodapé do rail, separada dos módulos. */
 export const SETTINGS_ITEM = {
   id: 'configuracoes',
   label: 'Configurações',
+  hint: 'Configurações — conta, workspace, pessoas e integrações',
   icon: Settings,
   to: '/w/$wsId/configuracoes',
   ready: false,

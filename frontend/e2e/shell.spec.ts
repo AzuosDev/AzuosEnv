@@ -169,3 +169,35 @@ test('a sidebar muda de largura pelo arraste, lembra a medida e some pelo botão
   await handle.dblclick();
   await expect(handle).toHaveAttribute('aria-valuenow', '280');
 });
+
+test('a dica do mouse diz o que cada ação faz', async () => {
+  await page.goto('/');
+  await page.waitForURL(/\/w\/[0-9a-f]{24}$/);
+
+  const hint = page.locator('[data-hint-layer]');
+
+  await expect(hint).toHaveCount(0);
+
+  // Módulo do rail: a dica abre ao lado, nunca em cima do próprio rail.
+  await page
+    .getByRole('navigation', { name: 'Navegação global' })
+    .getByRole('link', { name: 'Chat' })
+    .hover();
+
+  await expect(hint).toHaveText(/Chat — canais/);
+  await expect(hint).toHaveAttribute('data-side', 'right');
+
+  // Mouse fora de qualquer controle: a dica sai de cena.
+  await page.getByRole('heading').first().hover();
+  await expect(hint).toHaveCount(0);
+
+  // Ação da topbar: dica explicativa e o atalho declarado no próprio botão.
+  await page
+    .getByRole('banner')
+    .getByRole('button', { name: /Buscar tarefas/ })
+    .hover();
+
+  await expect(hint).toContainText('Busca tarefas, Docs e pessoas');
+  await expect(hint).toContainText('Ctrl K');
+  await expectNoHorizontalScroll(page);
+});

@@ -116,6 +116,7 @@ export function CommandPalette({ wsId }: { wsId: string }) {
       <button
         type="button"
         aria-keyshortcuts="Control+K"
+        data-hint="Busca tarefas, Docs e pessoas, e abre as ações rápidas"
         onClick={() => {
           setOpen(true);
         }}

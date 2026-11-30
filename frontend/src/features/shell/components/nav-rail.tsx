@@ -1,5 +1,4 @@
 import { Link } from '@tanstack/react-router';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 import { useWaAccess } from '@/features/whatsapp/hooks/use-wa-access';
 import { NAV_ITEMS, SETTINGS_ITEM, allowedNavItems, type NavItem } from '../nav-items';
@@ -8,23 +7,21 @@ function RailLink({ item, wsId, active }: { item: NavItem; wsId: string; active:
   const Icon = item.icon;
 
   return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <Link
-          to={item.to}
-          params={{ wsId }}
-          aria-label={item.label}
-          aria-current={active ? 'page' : undefined}
-          className={cn(
-            'flex h-11 w-11 items-center justify-center rounded-lg text-body no-underline hover:bg-surface-2 hover:text-ink',
-            active && 'bg-accent/15 text-ink',
-          )}
-        >
-          <Icon className="h-5 w-5" aria-hidden="true" />
-        </Link>
-      </TooltipTrigger>
-      <TooltipContent side="right">{item.label}</TooltipContent>
-    </Tooltip>
+    <Link
+      to={item.to}
+      params={{ wsId }}
+      aria-label={item.label}
+      aria-current={active ? 'page' : undefined}
+      // A dica sai pela camada global (HintLayer), ao lado do rail.
+      data-hint={item.hint}
+      data-hint-side="right"
+      className={cn(
+        'flex h-11 w-11 items-center justify-center rounded-lg text-body no-underline hover:bg-surface-2 hover:text-ink',
+        active && 'bg-accent/15 text-ink',
+      )}
+    >
+      <Icon className="h-5 w-5" aria-hidden="true" />
+    </Link>
   );
 }
 
@@ -42,6 +39,8 @@ export function NavRail({ wsId, activeId }: { wsId: string; activeId: string | n
         to="/w/$wsId"
         params={{ wsId }}
         aria-label="Azuos Env — início"
+        data-hint="Início do workspace"
+        data-hint-side="right"
         className="btn-signal mb-2.5 flex h-10 w-10 items-center justify-center rounded-xl text-[13px] font-bold no-underline"
       >
         &lt;/&gt;

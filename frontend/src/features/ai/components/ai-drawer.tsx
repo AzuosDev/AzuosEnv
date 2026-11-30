@@ -16,7 +16,7 @@ export function AiDrawer({ wsId }: { wsId: string }) {
         variant="ghost"
         size="icon"
         aria-label="Abrir IA"
-        title="IA"
+        data-hint="Abre a IA do workspace: pergunte sobre as tarefas e peça ações"
         className="shrink-0"
         onClick={() => {
           setOpen(true);

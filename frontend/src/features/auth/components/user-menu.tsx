@@ -32,6 +32,7 @@ export function UserMenu({ user, wsId }: UserMenuProps) {
       <DropdownMenu>
         <DropdownMenuTrigger
           aria-label="Conta"
+          data-hint="Sua conta: perfil, tema, instalar o app e sair"
           className="flex h-11 w-11 items-center justify-center rounded-xl border border-line hover:bg-surface-2 md:h-10 md:w-10"
         >
           <Avatar name={user.name} {...(user.avatarUrl ? { src: user.avatarUrl } : {})} />
