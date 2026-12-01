@@ -203,6 +203,33 @@ test('criar tarefas a partir de texto confirma a lista editada', async () => {
   expect(body.tasks[0]?.name).toBe('Revisar o relatório do mês');
 });
 
+test('excluir tira a conversa do histórico e avisa o servidor', async () => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(`/w/${wsId}/ia`);
+
+  const item = page.getByRole('button', { name: 'O que está atrasado?', exact: true });
+
+  await expect(item).toBeVisible();
+
+  const removed = page.waitForRequest(
+    (request) => request.url().includes('/ai/conversations/') && request.method() === 'DELETE',
+  );
+
+  await page.getByRole('button', { name: 'Excluir a conversa O que está atrasado?' }).click();
+
+  const dialog = page.getByRole('dialog');
+
+  await expect(dialog.getByText('Excluir conversa')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Excluir', exact: true }).click();
+  await removed;
+
+  await expect(item).toHaveCount(0);
+
+  // Recarregar não traz a conversa de volta: ela saiu do navegador também.
+  await page.reload();
+  await expect(item).toHaveCount(0);
+});
+
 test('a gaveta de IA abre pela topbar em qualquer tela', async () => {
   await page.goto(`/w/${wsId}/minhas-tarefas`);
 

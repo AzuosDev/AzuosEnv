@@ -1,4 +1,4 @@
-import { Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
+import { HttpException, HttpStatus, Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
 import { AI_REQUEST_ATTEMPTS, AI_REQUEST_TIMEOUT_MS } from './ai-fields';
 import {
   AiCompletion,
@@ -38,8 +38,29 @@ interface WireCompletion {
   choices?: { message?: WireMessage; delta?: WireMessage }[];
 }
 
+/** Characters of the body of the provider kept in the log of a failure. */
+const MAX_PROVIDER_ERROR_CHARS = 400;
+
+/** Wait before the second attempt when the provider answers 429. */
+const DEFAULT_RETRY_WAIT_MS = 1_000;
+const MAX_RETRY_WAIT_MS = 5_000;
+
 /** A 4xx other than 429 is the request itself: trying again would fail the same way. */
 class PermanentProviderError extends Error {}
+
+/** A 429 says how long to wait; trying again right away only burns the quota. */
+class RateLimitedError extends Error {
+  constructor(
+    message: string,
+    readonly retryAfterMs: number,
+  ) {
+    super(message);
+  }
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
 
 /**
  * Grok over the OpenAI-compatible API of xAI: chat completions, tool calling and
@@ -193,10 +214,34 @@ export class GrokProvider implements AiProvider {
             error instanceof Error ? error.message : String(error)
           }`,
         );
+
+        if (error instanceof RateLimitedError) {
+          await sleep(error.retryAfterMs);
+        }
       }
     }
 
+    if (last instanceof RateLimitedError) {
+      throw this.rateLimited(last);
+    }
+
     throw this.unavailable(last);
+  }
+
+  /**
+   * The quota of the provider ran out for the moment. It is not a failure of the
+   * server, and the answer says to wait instead of "indisponível".
+   */
+  private rateLimited(error: RateLimitedError): HttpException {
+    this.logger.warn(`Limite de taxa do provedor: ${error.message}`);
+
+    return new HttpException(
+      {
+        code: 'AI_RATE_LIMITED',
+        message: 'Muitos pedidos à IA em pouco tempo. Tente de novo em instantes.',
+      },
+      HttpStatus.TOO_MANY_REQUESTS,
+    );
   }
 
   private async fetchOnce(body: Record<string, unknown>): Promise<Response> {
@@ -215,13 +260,28 @@ export class GrokProvider implements AiProvider {
       return response;
     }
 
-    const detail = `xAI respondeu ${response.status}.`;
+    // The body says what is wrong with the request (a schema the model refused, a
+    // message out of order); without it the log only ever says "400".
+    const detail = `xAI respondeu ${response.status}: ${(await response.text().catch(() => '')).slice(0, MAX_PROVIDER_ERROR_CHARS)}`;
 
-    if (response.status >= 500 || response.status === 429) {
+    if (response.status === 429) {
+      throw new RateLimitedError(detail, this.retryAfterMs(response));
+    }
+
+    if (response.status >= 500) {
       throw new Error(detail);
     }
 
     throw new PermanentProviderError(detail);
+  }
+
+  /** `retry-after` comes in seconds; the wait is capped so nobody holds the request. */
+  private retryAfterMs(response: Response): number {
+    const seconds = Number(response.headers.get('retry-after'));
+
+    return Number.isFinite(seconds) && seconds > 0
+      ? Math.min(seconds * 1000, MAX_RETRY_WAIT_MS)
+      : DEFAULT_RETRY_WAIT_MS;
   }
 
   private unavailable(error: unknown): ServiceUnavailableException {

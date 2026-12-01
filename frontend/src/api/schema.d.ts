@@ -3338,6 +3338,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspaces/{wsId}/ai/conversations/{conversationId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["AiController_removeConversation"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{wsId}/ai/usage": {
         parameters: {
             query?: never;
@@ -7694,6 +7710,12 @@ export interface components {
             /** Format: date-time */
             lastMessageAt: string | null;
             /**
+             * @description Última mensagem da thread. Denormalizada para a lista da Central buscar as
+             *     mensagens da página por `_id` (uma consulta indexada) em vez de agrupar o
+             *     histórico inteiro das conversas a cada abertura.
+             */
+            lastMessageId: components["schemas"]["ObjectId"] | null;
+            /**
              * Format: date-time
              * @description Opens the 24 h window of free text.
              */
@@ -7721,6 +7743,12 @@ export interface components {
             unreadCount: number;
             /** Format: date-time */
             lastMessageAt: string | null;
+            /**
+             * @description Última mensagem da thread. Denormalizada para a lista da Central buscar as
+             *     mensagens da página por `_id` (uma consulta indexada) em vez de agrupar o
+             *     histórico inteiro das conversas a cada abertura.
+             */
+            lastMessageId: components["schemas"]["ObjectId"] | null;
             /**
              * Format: date-time
              * @description Opens the 24 h window of free text.
@@ -15824,6 +15852,28 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["AiWriteResultDto"];
                 };
+            };
+        };
+    };
+    AiController_removeConversation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversationId: components["schemas"]["ObjectId"];
+                /** @description Workspace do recurso. */
+                wsId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Conversa apagada. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

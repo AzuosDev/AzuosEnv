@@ -225,6 +225,25 @@ describe('IA com Grok', () => {
       await chat(fixture, { message: 'Oi', conversationId }, fixture.member.session).expect(404);
     });
 
+    it('apaga a conversa do próprio usuário e não a de outro', async () => {
+      const fixture = await setup();
+      const first = await chat(fixture, { message: 'Olá' }, fixture.owner).expect(200);
+      const conversationId = sseEvents(first.text).find((event) => event.type === 'done')
+        ?.conversationId as string;
+      const path = `/api/v1/workspaces/${fixture.workspace.id}/ai/conversations/${conversationId}`;
+
+      await withAuth(http().delete(path), fixture.member.session).expect(404);
+      await withAuth(http().delete(path), fixture.owner).expect(204);
+
+      const stored = await ctx.connection
+        .collection('ai_conversations')
+        .findOne({ _id: new Types.ObjectId(conversationId) });
+
+      expect(stored).toBeNull();
+
+      await withAuth(http().delete(path), fixture.owner).expect(404);
+    });
+
     it('mantém a conversa se o provedor falhar durante o stream', async () => {
       const fixture = await setup();
       const failedStream = jest.spyOn(provider(), 'stream').mockImplementation(async function* () {
@@ -243,6 +262,42 @@ describe('IA com Grok', () => {
       await chat(fixture, { message: 'Tente novamente', conversationId }, fixture.owner).expect(
         200,
       );
+    });
+
+    it('não manda resultado de ferramenta sem o pedido que o gerou', async () => {
+      const fixture = await setup();
+      const first = await chat(fixture, { message: 'Olá' }, fixture.owner).expect(200);
+      const conversationId = sseEvents(first.text).find((event) => event.type === 'done')
+        ?.conversationId as string;
+
+      // O que sobra quando a janela de histórico corta entre a chamada da
+      // ferramenta e a resposta dela: o provedor recusa a conversa inteira.
+      await ctx.connection
+        .collection<{ messages: Record<string, unknown>[] }>('ai_conversations')
+        .updateOne(
+          { _id: new Types.ObjectId(conversationId) },
+          {
+            $push: {
+              messages: {
+                role: 'tool',
+                content: '{"total":1}',
+                toolCalls: [],
+                toolCallId: 'call_perdido',
+                at: new Date(),
+              },
+            },
+          },
+        );
+
+      const stream = jest.spyOn(provider(), 'stream');
+
+      await chat(fixture, { message: 'E agora?', conversationId }, fixture.owner).expect(200);
+
+      const sent = stream.mock.calls[0][0].messages;
+      stream.mockRestore();
+
+      expect(sent.some((message) => message.role === 'tool')).toBe(false);
+      expect(sent.some((message) => message.content === 'E agora?')).toBe(true);
     });
 
     it('valida o corpo', async () => {

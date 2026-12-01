@@ -1,13 +1,14 @@
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
-import { Bot, ListPlus, Plus } from 'lucide-react';
+import { Bot, ListPlus, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { PanelResizer, usePanelSize } from '@/components/ui/resizable-panel';
+import { ConfirmDialog } from '@/features/settings/components/confirm-dialog';
 import { workspaceQuery } from '@/features/settings/api';
 import { useMinWidth } from '@/lib/use-min-width';
 import { cn } from '@/lib/utils';
 import { aiUsageQuery } from '../api';
-import { DRAFT_ID } from '../conversations';
+import { DRAFT_ID, type AiConversation } from '../conversations';
 import { useAiChat } from '../hooks/use-ai-chat';
 import { AgentsDialog } from './agents-dialog';
 import { AiChatView } from './ai-chat';
@@ -43,6 +44,7 @@ export function AiPage({ wsId }: { wsId: string }) {
   });
   const [agents, setAgents] = useState(false);
   const [fromText, setFromText] = useState(false);
+  const [removing, setRemoving] = useState<AiConversation | null>(null);
 
   const canManage = workspace.role === 'owner' || workspace.role === 'admin';
   const history = chat.conversations.filter((item) => item.id !== DRAFT_ID);
@@ -73,21 +75,34 @@ export function AiPage({ wsId }: { wsId: string }) {
             ) : null}
 
             {history.map((item) => (
-              <li key={item.id}>
+              <li
+                key={item.id}
+                className={cn(
+                  'group flex items-center gap-1 rounded-lg pr-1',
+                  item.id === chat.conversation.id
+                    ? 'bg-accent/15 text-ink'
+                    : 'text-body hover:bg-surface-2 hover:text-ink',
+                )}
+              >
                 <button
                   type="button"
                   aria-current={item.id === chat.conversation.id ? 'page' : undefined}
-                  className={cn(
-                    'h-10 w-full truncate rounded-lg px-2.5 text-left text-[13px]',
-                    item.id === chat.conversation.id
-                      ? 'bg-accent/15 text-ink'
-                      : 'text-body hover:bg-surface-2 hover:text-ink',
-                  )}
+                  className="h-10 min-w-0 flex-1 truncate rounded-lg px-2.5 text-left text-[13px]"
                   onClick={() => {
                     chat.openConversation(item.id);
                   }}
                 >
                   {item.title}
+                </button>
+                <button
+                  type="button"
+                  aria-label={`Excluir a conversa ${item.title}`}
+                  className="grid h-8 w-8 shrink-0 place-items-center rounded-md text-muted opacity-0 hover:bg-danger/15 hover:text-danger focus-visible:opacity-100 group-hover:opacity-100"
+                  onClick={() => {
+                    setRemoving(item);
+                  }}
+                >
+                  <Trash2 className="h-4 w-4" aria-hidden="true" />
                 </button>
               </li>
             ))}
@@ -162,6 +177,26 @@ export function AiPage({ wsId }: { wsId: string }) {
 
       <AgentsDialog wsId={wsId} open={agents} onOpenChange={setAgents} canManage={canManage} />
       <TasksFromTextDialog wsId={wsId} open={fromText} onOpenChange={setFromText} />
+
+      <ConfirmDialog
+        open={removing !== null}
+        title="Excluir conversa"
+        description={`"${removing?.title ?? ''}" sai daqui e do servidor. Não dá para desfazer.`}
+        confirmLabel="Excluir"
+        danger
+        onOpenChange={(open) => {
+          if (!open) {
+            setRemoving(null);
+          }
+        }}
+        onConfirm={() => {
+          if (removing) {
+            chat.removeConversation(removing.id);
+          }
+
+          setRemoving(null);
+        }}
+      />
     </div>
   );
 }

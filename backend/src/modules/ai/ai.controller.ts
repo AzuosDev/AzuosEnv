@@ -3,6 +3,7 @@ import {
   Controller,
   Delete,
   Get,
+  HttpCode,
   HttpException,
   HttpStatus,
   Param,
@@ -12,7 +13,13 @@ import {
   Res,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiCreatedResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiCreatedResponse,
+  ApiNoContentResponse,
+  ApiOkResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import { ApiPagedResponse } from '../../common/swagger/api-paged-response.decorator';
 import { ApiWorkspaceParam } from '../../common/swagger/api-workspace-param.decorator';
 import { Response } from 'express';
@@ -152,6 +159,16 @@ export class AiController {
     @Body() dto: AiWriteDto,
   ): Promise<AiWriteResult> {
     return this.assist.write(permissionContextFrom(membership), dto);
+  }
+
+  @Delete('conversations/:conversationId')
+  @ApiNoContentResponse({ description: 'Conversa apagada.' })
+  @HttpCode(HttpStatus.NO_CONTENT)
+  removeConversation(
+    @CurrentMembership() membership: RequestMembership,
+    @Param('conversationId', ParseObjectIdPipe) conversationId: Types.ObjectId,
+  ): Promise<void> {
+    return this.chat.remove(permissionContextFrom(membership), String(conversationId));
   }
 
   @Get('usage')

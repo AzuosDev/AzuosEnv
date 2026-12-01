@@ -15068,6 +15068,44 @@
         ]
       }
     },
+    "/api/v1/workspaces/{wsId}/ai/conversations/{conversationId}": {
+      "delete": {
+        "operationId": "AiController_removeConversation",
+        "parameters": [
+          {
+            "name": "conversationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "$ref": "#/components/schemas/ObjectId"
+            }
+          },
+          {
+            "name": "wsId",
+            "required": true,
+            "in": "path",
+            "description": "Workspace do recurso.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-fA-F]{24}$"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Conversa apagada."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "ai"
+        ]
+      }
+    },
     "/api/v1/workspaces/{wsId}/ai/usage": {
       "get": {
         "operationId": "AiController_usageSummary",
@@ -30750,6 +30788,16 @@
             "type": "string",
             "nullable": true
           },
+          "lastMessageId": {
+            "nullable": true,
+            "description": "Última mensagem da thread. Denormalizada para a lista da Central buscar as\nmensagens da página por `_id` (uma consulta indexada) em vez de agrupar o\nhistórico inteiro das conversas a cada abertura.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ObjectId"
+              }
+            ]
+          },
           "lastInboundAt": {
             "format": "date-time",
             "type": "string",
@@ -30783,6 +30831,7 @@
           "botPausedUntil",
           "unreadCount",
           "lastMessageAt",
+          "lastMessageId",
           "lastInboundAt",
           "closedAt",
           "closedBy"
@@ -30844,6 +30893,16 @@
             "type": "string",
             "nullable": true
           },
+          "lastMessageId": {
+            "nullable": true,
+            "description": "Última mensagem da thread. Denormalizada para a lista da Central buscar as\nmensagens da página por `_id` (uma consulta indexada) em vez de agrupar o\nhistórico inteiro das conversas a cada abertura.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ObjectId"
+              }
+            ]
+          },
           "lastInboundAt": {
             "format": "date-time",
             "type": "string",
@@ -30875,6 +30934,7 @@
           "botPausedUntil",
           "unreadCount",
           "lastMessageAt",
+          "lastMessageId",
           "lastInboundAt",
           "closedAt",
           "closedBy"

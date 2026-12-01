@@ -9,6 +9,7 @@ import {
   MAX_TOOL_RESULT_CHARS,
   MAX_TOOL_ROUNDS,
 } from './ai-fields';
+import { usableHistory } from './ai-history';
 import { chatSystemPrompt } from './ai-prompts';
 import { AI_PROVIDER, AiMessage, AiProvider, AiToolCall, AiUsage } from './ai-provider';
 import { AI_TOOLS } from './ai-tools';
@@ -170,14 +171,41 @@ export class AiChatService {
     });
   }
 
-  /** Only the last turns travel to the model; the rest stays in the database. */
+  /**
+   * Only the last turns travel to the model; the rest stays in the database. The
+   * window is then cleaned up, because a cut between a tool call and its answer
+   * makes the provider reject the whole request.
+   */
   private history(conversation: AiConversationDocument): AiMessage[] {
-    return conversation.messages.slice(-MAX_HISTORY_MESSAGES).map((message) => ({
-      role: message.role,
-      content: message.content,
-      ...(message.toolCalls.length > 0 ? { toolCalls: message.toolCalls } : {}),
-      ...(message.toolCallId ? { toolCallId: message.toolCallId } : {}),
-    }));
+    return usableHistory(
+      conversation.messages.slice(-MAX_HISTORY_MESSAGES).map((message) => ({
+        role: message.role,
+        content: message.content,
+        ...(message.toolCalls.length > 0 ? { toolCalls: message.toolCalls } : {}),
+        ...(message.toolCallId ? { toolCallId: message.toolCallId } : {}),
+      })),
+    );
+  }
+
+  /**
+   * Erases a conversation of the requester. Only the owner of the conversation
+   * reaches it, so an id of somebody else answers like an id that never existed.
+   */
+  async remove(ctx: PermissionContext, conversationId: string): Promise<void> {
+    const deleted = await this.conversations
+      .deleteOne({
+        _id: new Types.ObjectId(conversationId),
+        workspaceId: ctx.workspaceId,
+        userId: ctx.userId,
+      })
+      .exec();
+
+    if (deleted.deletedCount === 0) {
+      throw new NotFoundException({
+        code: 'AI_CONVERSATION_NOT_FOUND',
+        message: 'Conversa não encontrada.',
+      });
+    }
   }
 
   private async conversation(

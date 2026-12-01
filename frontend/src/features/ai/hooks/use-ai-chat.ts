@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiRequestError, errorMessage } from '@/api/errors';
 import { citedTasks, parseSse, type TaskChip } from '../ai-events';
-import { openChatStream } from '../api';
+import { deleteAiConversation, openChatStream } from '../api';
 import {
   DRAFT_ID,
   loadConversations,
@@ -23,6 +23,7 @@ export interface AiChat {
   send: (text: string) => void;
   startNew: () => void;
   openConversation: (id: string) => void;
+  removeConversation: (id: string) => void;
   stop: () => void;
 }
 
@@ -263,6 +264,33 @@ export function useAiChat(wsId: string): AiChat {
     setError(null);
   }, []);
 
+  /** Apaga a conversa aqui e no servidor; a que estava aberta vira rascunho. */
+  const removeConversation = useCallback(
+    (id: string) => {
+      if (activeId.current === id) {
+        abort.current?.abort();
+        activeId.current = DRAFT_ID;
+        setCurrentId(DRAFT_ID);
+        setError(null);
+      }
+
+      setConversations((previous) => {
+        const next = previous.filter((item) => item.id !== id);
+
+        persist(next);
+
+        return next;
+      });
+
+      if (id !== DRAFT_ID) {
+        void deleteAiConversation(wsId, id).catch((failure: unknown) => {
+          setError(errorMessage(failure));
+        });
+      }
+    },
+    [persist, wsId],
+  );
+
   const stop = useCallback(() => {
     abort.current?.abort();
   }, []);
@@ -278,6 +306,7 @@ export function useAiChat(wsId: string): AiChat {
     send,
     startNew,
     openConversation,
+    removeConversation,
     stop,
   };
 }

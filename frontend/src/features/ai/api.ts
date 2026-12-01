@@ -113,6 +113,21 @@ export async function deleteAiAgent(wsId: string, agentId: string): Promise<void
 }
 
 /**
+ * Apaga a conversa no servidor. A conversa que nunca chegou a ser gravada
+ * responde 404, e aí basta sumir com ela daqui.
+ */
+export async function deleteAiConversation(wsId: string, conversationId: string): Promise<void> {
+  const { error } = await api.DELETE(
+    '/api/v1/workspaces/{wsId}/ai/conversations/{conversationId}',
+    { params: { path: { wsId, conversationId } } },
+  );
+
+  if (error && (error as ApiErrorBody).code !== 'AI_CONVERSATION_NOT_FOUND') {
+    throw new ApiRequestError(error as ApiErrorBody);
+  }
+}
+
+/**
  * Abre o stream SSE do chat. O pedido bloqueado (orçamento, limite ou IA
  * desligada) responde JSON antes do primeiro byte, e aí vira ApiRequestError.
  */
