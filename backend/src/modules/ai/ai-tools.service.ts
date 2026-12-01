@@ -1,4 +1,5 @@
 import { HttpException, Injectable, Logger } from '@nestjs/common';
+import { ListDocument } from '../hierarchy/schemas/list.schema';
 import { PermissionContext } from '../hierarchy/permission.service';
 import { TaskQueryDto } from '../tasks/dto/task-query.dto';
 import { TaskDocument } from '../tasks/schemas/task.schema';
@@ -10,6 +11,10 @@ import { AiLookupService } from './ai-lookup.service';
 import { AiToolCall } from './ai-provider';
 import { argLimit, argObject, argText, taskSummary } from './ai-tool-shapes';
 import { AiWriteToolsService } from './ai-write-tools.service';
+
+/** How much of the history of a member the count covers. */
+const TASK_SCOPES = ['open', 'overdue', 'all'] as const;
+type TaskScope = (typeof TASK_SCOPES)[number];
 
 /**
  * Runs the tools of the assistant with the permission context of the requester.
@@ -82,6 +87,10 @@ export class AiToolsService {
         return this.summarizeList(ctx, args);
       case 'my_tasks':
         return this.myTasks(ctx, timeZone);
+      case 'member_tasks':
+        return this.memberTasks(ctx, args);
+      case 'workload':
+        return this.workload(ctx, args);
       case 'list_members':
         return this.listMembers(ctx);
       case 'list_lists':
@@ -244,6 +253,163 @@ export class AiToolsService {
         ]),
       ),
     };
+  }
+
+  /**
+   * Tasks of one member across the whole workspace, which is the question the
+   * assistant could not answer before: there is no HTTP route that counts the
+   * tasks of somebody else, so the tool does the counting over what the requester
+   * is allowed to see.
+   */
+  private async memberTasks(
+    ctx: PermissionContext,
+    args: Record<string, unknown>,
+  ): Promise<Record<string, unknown>> {
+    const ref = argText(args.member) ?? argText(args.assignee) ?? argText(args.user);
+
+    if (!ref) {
+      return { error: 'MISSING_MEMBER' };
+    }
+
+    const resolved = await this.lookup.resolveUsers(ctx, [ref]);
+
+    if (resolved.userIds.length === 0) {
+      return {
+        error: 'MEMBER_NOT_FOUND',
+        message: `Nenhum membro ativo com o nome ou e-mail "${ref}".`,
+      };
+    }
+
+    const scope = this.scope(args.scope);
+    const list = await this.optionalList(ctx, args);
+    const tasks = await this.queries.queryAll(ctx, {
+      ...this.location(list),
+      assigneeIds: resolved.userIds,
+      includeSubtasks: true,
+      includeClosed: scope === 'all',
+      sortBy: 'dueAt',
+    } as TaskQueryDto);
+    const now = Date.now();
+    const selected = scope === 'overdue' ? tasks.filter((task) => this.overdue(task, now)) : tasks;
+    const byStatusGroup: Record<string, number> = {};
+    const byList = new Map<string, number>();
+
+    for (const task of selected) {
+      byStatusGroup[task.statusGroup] = (byStatusGroup[task.statusGroup] ?? 0) + 1;
+      byList.set(String(task.listId), (byList.get(String(task.listId)) ?? 0) + 1);
+    }
+
+    return {
+      member: await this.memberCard(ctx, resolved.userIds[0]),
+      scope,
+      ...(list ? { list: this.lookup.listSummary(list) } : {}),
+      total: selected.length,
+      overdue: selected.filter((task) => this.overdue(task, now)).length,
+      byStatusGroup,
+      byList: await this.namedCounts(ctx, byList),
+      items: selected.slice(0, argLimit(args.limit)).map((task) => taskSummary(task)),
+    };
+  }
+
+  /** Open tasks per member, so "quem está sobrecarregado" has an answer. */
+  private async workload(
+    ctx: PermissionContext,
+    args: Record<string, unknown>,
+  ): Promise<Record<string, unknown>> {
+    const list = await this.optionalList(ctx, args);
+    const tasks = await this.queries.queryAll(ctx, {
+      ...this.location(list),
+      includeSubtasks: true,
+      sortBy: 'dueAt',
+    } as TaskQueryDto);
+    const members = await this.lookup.memberList(ctx);
+    const rows = new Map(
+      members.map((member) => [
+        member.userId,
+        { userId: member.userId, name: member.name, open: 0, overdue: 0 },
+      ]),
+    );
+    const now = Date.now();
+    let unassigned = 0;
+
+    for (const task of tasks) {
+      if (task.assigneeIds.length === 0) {
+        unassigned += 1;
+        continue;
+      }
+
+      for (const assigneeId of task.assigneeIds.map(String)) {
+        const row = rows.get(assigneeId);
+
+        if (row) {
+          row.open += 1;
+          row.overdue += this.overdue(task, now) ? 1 : 0;
+        }
+      }
+    }
+
+    return {
+      ...(list ? { list: this.lookup.listSummary(list) } : {}),
+      openTotal: tasks.length,
+      unassigned,
+      members: [...rows.values()].sort((one, other) => other.open - one.open),
+    };
+  }
+
+  private async memberCard(
+    ctx: PermissionContext,
+    userId: string,
+  ): Promise<Record<string, unknown>> {
+    const found = (await this.lookup.memberList(ctx)).find((member) => member.userId === userId);
+
+    return { userId, name: found?.name ?? '', email: found?.email ?? '' };
+  }
+
+  /** Turns a count keyed by List id into something the model can read out loud. */
+  private async namedCounts(
+    ctx: PermissionContext,
+    counts: Map<string, number>,
+  ): Promise<Record<string, unknown>[]> {
+    if (counts.size === 0) {
+      return [];
+    }
+
+    const names = new Map(
+      (await this.lookup.listSummaries(ctx)).map((list) => [list.id, list.name]),
+    );
+
+    return [...counts.entries()]
+      .sort((one, other) => other[1] - one[1])
+      .map(([listId, total]) => ({ listId, name: names.get(listId) ?? '', total }));
+  }
+
+  private async optionalList(
+    ctx: PermissionContext,
+    args: Record<string, unknown>,
+  ): Promise<ListDocument | null> {
+    const ref = argText(args.list) ?? argText(args.listId);
+
+    return ref ? this.lookup.requireList(ctx, ref, 'view') : null;
+  }
+
+  private location(list: ListDocument | null): Partial<TaskQueryDto> {
+    return list
+      ? { location: 'list', locationId: String(list._id) }
+      : { location: 'everything', locationId: undefined };
+  }
+
+  private scope(value: unknown): TaskScope {
+    const text = argText(value);
+
+    return TASK_SCOPES.includes(text as TaskScope) ? (text as TaskScope) : 'open';
+  }
+
+  private overdue(task: TaskDocument, now: number): boolean {
+    return (
+      task.dueAt !== null &&
+      task.dueAt.getTime() < now &&
+      !['done', 'closed'].includes(task.statusGroup)
+    );
   }
 
   private async listMembers(ctx: PermissionContext): Promise<Record<string, unknown>> {

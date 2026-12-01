@@ -29,6 +29,8 @@ export const AI_READ_TOOL_NAMES = [
   'list_unassigned',
   'summarize_list',
   'my_tasks',
+  'member_tasks',
+  'workload',
   'list_members',
   'list_lists',
   'list_statuses',

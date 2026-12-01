@@ -81,6 +81,38 @@ export const AI_READ_TOOLS: AiToolDefinition[] = [
     parameters: { type: 'object', additionalProperties: false, properties: {} },
   },
   {
+    name: 'member_tasks',
+    description:
+      'Tarefas atribuídas a um membro, no workspace inteiro ou numa List, com o total, quantas estão atrasadas e a quebra por status e por List. Use para responder "quantas tarefas fulano tem".',
+    parameters: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['member'],
+      properties: {
+        member: { type: 'string', description: MEMBER_REF },
+        list: { type: 'string', description: `Opcional. ${LIST_REF}` },
+        scope: {
+          type: 'string',
+          enum: ['open', 'overdue', 'all'],
+          description: 'open (padrão) ignora concluídas; all inclui concluídas e fechadas.',
+        },
+        limit: { type: 'integer', minimum: 1, maximum: MAX_TOOL_ITEMS },
+      },
+    },
+  },
+  {
+    name: 'workload',
+    description:
+      'Carga do time: quantas tarefas abertas e atrasadas cada membro tem, mais o total sem responsável. Use para comparar membros ou ver quem está sobrecarregado. Tarefa com dois responsáveis conta para os dois.',
+    parameters: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        list: { type: 'string', description: `Opcional. ${LIST_REF}` },
+      },
+    },
+  },
+  {
     name: 'list_members',
     description:
       'Membros ativos do workspace com nome, e-mail e cargo. Use para achar o id de quem vai assumir uma tarefa.',

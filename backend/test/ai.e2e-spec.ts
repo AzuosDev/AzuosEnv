@@ -421,6 +421,95 @@ describe('IA com Grok', () => {
     });
   });
 
+  describe('Carga de trabalho', () => {
+    function scriptTool(name: string, args: Record<string, unknown>): void {
+      provider().script(
+        { content: '', toolCalls: [{ id: 'call_r', name, arguments: JSON.stringify(args) }] },
+        { content: 'Pronto.' },
+      );
+    }
+
+    function toolResult(body: string): Record<string, unknown> {
+      const event = sseEvents(body).find((item) => item.type === 'tool');
+
+      return (event?.result ?? {}) as Record<string, unknown>;
+    }
+
+    it('conta as tarefas de outro membro no workspace inteiro', async () => {
+      const fixture = await setup();
+
+      await createTask(fixture, fixture.list.id, {
+        name: 'Revisar NF-e',
+        assigneeIds: [fixture.member.userId],
+        dueAt: '2020-01-10T12:00:00.000Z',
+        dueHasTime: true,
+      });
+      await createTask(fixture, fixture.list.id, {
+        name: 'Revisar boletos',
+        assigneeIds: [fixture.member.userId],
+      });
+      await createTask(fixture, fixture.list.id, { name: 'Sem dono' });
+
+      scriptTool('member_tasks', { member: fixture.member.session.credentials.email });
+
+      const result = toolResult(
+        (await chat(fixture, { message: 'Quantas tarefas ele tem?' }, fixture.owner).expect(200))
+          .text,
+      );
+
+      expect(result.total).toBe(2);
+      expect(result.overdue).toBe(1);
+      expect((result.byList as unknown[]).length).toBe(1);
+      expect((result.items as TaskBody[]).map((item) => item.name).sort()).toEqual([
+        'Revisar NF-e',
+        'Revisar boletos',
+      ]);
+    });
+
+    it('avisa quando o nome não é de ninguém do workspace', async () => {
+      const fixture = await setup();
+
+      scriptTool('member_tasks', { member: 'Pessoa Que Não Existe' });
+
+      const result = toolResult(
+        (await chat(fixture, { message: 'Quantas tarefas ela tem?' }, fixture.owner).expect(200))
+          .text,
+      );
+
+      expect(result.error).toBe('MEMBER_NOT_FOUND');
+    });
+
+    it('mostra a carga do time sem contar a List que o usuário não enxerga', async () => {
+      const fixture = await setup();
+      const privateList = await createPrivateList(fixture);
+
+      await createTask(fixture, fixture.list.id, {
+        name: 'Revisar NF-e',
+        assigneeIds: [fixture.member.userId],
+      });
+      await createTask(fixture, fixture.list.id, { name: 'Sem dono' });
+      await createTask(fixture, privateList.id, {
+        name: 'Sigiloso',
+        assigneeIds: [fixture.ownerId],
+      });
+
+      scriptTool('workload', {});
+
+      const result = toolResult(
+        (await chat(fixture, { message: 'Como está a carga?' }, fixture.member.session).expect(200))
+          .text,
+      );
+
+      expect(result.openTotal).toBe(2);
+      expect(result.unassigned).toBe(1);
+
+      const rows = result.members as { userId: string; open: number }[];
+
+      expect(rows.find((row) => row.userId === fixture.member.userId)?.open).toBe(1);
+      expect(rows.find((row) => row.userId === fixture.ownerId)?.open).toBe(0);
+    });
+  });
+
   describe('Proteções', () => {
     it('responde 403 com o ClickApp de IA desligado', async () => {
       const fixture = await setup();
