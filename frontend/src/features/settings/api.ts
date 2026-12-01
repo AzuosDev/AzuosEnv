@@ -154,6 +154,14 @@ export async function transferOwnership(wsId: string, userId: string): Promise<v
 
 /* Pessoas --------------------------------------------------------------- */
 
+/**
+ * Conta apagada direto no banco deixa o vínculo sem usuário. O back já esconde esses
+ * vínculos; aqui fica a rede de segurança, porque toda tela lê `member.userId.id`.
+ */
+function hasUser(item: WorkspaceMemberItem): boolean {
+  return (item.userId as WorkspaceMemberItem['userId'] | null) !== null;
+}
+
 async function loadMembers(wsId: string): Promise<WorkspaceMemberItem[]> {
   const page = unwrap(
     await api.GET('/api/v1/workspaces/{wsId}/members', {
@@ -161,7 +169,7 @@ async function loadMembers(wsId: string): Promise<WorkspaceMemberItem[]> {
     }),
   );
 
-  return page.items;
+  return page.items.filter(hasUser);
 }
 
 export function membersQuery(wsId: string) {
