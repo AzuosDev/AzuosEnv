@@ -74,7 +74,10 @@ export class AiChatService {
       timeZone: input.timeZone,
       conversation,
       messages: [
-        { role: 'system', content: chatSystemPrompt(input.workspaceName, input.timeZone) },
+        {
+          role: 'system',
+          content: chatSystemPrompt(input.workspaceName, input.timeZone, input.ctx.role),
+        },
         ...this.history(conversation),
       ],
     };

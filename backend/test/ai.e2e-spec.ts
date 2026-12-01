@@ -253,6 +253,174 @@ describe('IA com Grok', () => {
     });
   });
 
+  describe('Ferramentas de escrita', () => {
+    /** Queues one tool call and the sentence the assistant says after running it. */
+    function scriptTool(name: string, args: Record<string, unknown>): void {
+      provider().script(
+        { content: '', toolCalls: [{ id: 'call_w', name, arguments: JSON.stringify(args) }] },
+        { content: 'Pronto.' },
+      );
+    }
+
+    function toolResult(body: string): Record<string, unknown> {
+      const event = sseEvents(body).find((item) => item.type === 'tool');
+
+      return (event?.result ?? {}) as Record<string, unknown>;
+    }
+
+    function taskOf(result: Record<string, unknown>): TaskBody {
+      return result.task as TaskBody;
+    }
+
+    it('cria a tarefa na List citada pelo nome, com responsável e prazo', async () => {
+      const fixture = await setup();
+
+      scriptTool('create_task', {
+        list: 'uSolutionsPDV',
+        name: 'Corrigir fechamento de caixa',
+        assignees: [fixture.member.session.credentials.email],
+        priority: 'high',
+        dueAt: '2026-12-10T12:00:00.000Z',
+      });
+
+      const response = await chat(
+        fixture,
+        { message: 'Crie a tarefa de corrigir o caixa' },
+        fixture.owner,
+      ).expect(200);
+      const result = toolResult(response.text);
+
+      expect(result.created).toBe(true);
+
+      const stored = await ctx.connection
+        .collection('tasks')
+        .findOne({ _id: new Types.ObjectId(taskOf(result).id) });
+
+      expect(stored?.name).toBe('Corrigir fechamento de caixa');
+      expect(stored?.priority).toBe('high');
+      expect((stored?.assigneeIds as Types.ObjectId[]).map(String)).toEqual([
+        fixture.member.userId,
+      ]);
+      expect(String(stored?.listId)).toBe(fixture.list.id);
+    });
+
+    it('distribui as tarefas que ainda não têm responsável', async () => {
+      const fixture = await setup();
+      const first = await createTask(fixture, fixture.list.id, { name: 'Revisar NF-e' });
+      const second = await createTask(fixture, fixture.list.id, { name: 'Revisar boletos' });
+
+      scriptTool('list_unassigned', { list: 'uSolutionsPDV' });
+
+      const queue = toolResult(
+        (await chat(fixture, { message: 'O que está sem dono?' }, fixture.owner).expect(200)).text,
+      );
+
+      expect(queue.total).toBe(2);
+
+      scriptTool('assign_task', {
+        tasks: [first.customId, second.customId],
+        assignees: [fixture.member.session.credentials.email],
+      });
+
+      const assigned = toolResult(
+        (await chat(fixture, { message: 'Passe as duas para ele' }, fixture.owner).expect(200))
+          .text,
+      );
+
+      expect(assigned.assigned).toBe(true);
+
+      const stored = await ctx.connection
+        .collection('tasks')
+        .find({ customId: { $in: [first.customId, second.customId] } })
+        .toArray();
+
+      expect(stored.map((task) => (task.assigneeIds as Types.ObjectId[]).map(String))).toEqual([
+        [fixture.member.userId],
+        [fixture.member.userId],
+      ]);
+    });
+
+    it('conclui a tarefa pelo grupo do status, comenta e move de List', async () => {
+      const fixture = await setup();
+      const task = await createTask(fixture, fixture.list.id, { name: 'Publicar release' });
+      const other = (
+        await withAuth(
+          http().post(`/api/v1/workspaces/${fixture.workspace.id}/lists`),
+          fixture.owner,
+        )
+          .send({ spaceId: fixture.space.id, name: 'Arquivo' })
+          .expect(201)
+      ).body as IdBody;
+
+      scriptTool('update_task', { idOrCustomId: task.customId, status: 'done' });
+      const updated = toolResult(
+        (await chat(fixture, { message: 'Conclua a AZD-1' }, fixture.owner).expect(200)).text,
+      );
+
+      expect((updated.task as { statusGroup: string }).statusGroup).toBe('done');
+
+      scriptTool('comment_task', { idOrCustomId: task.customId, text: 'Publicado na sexta.' });
+      const commented = toolResult(
+        (await chat(fixture, { message: 'Registre o aviso' }, fixture.owner).expect(200)).text,
+      );
+
+      expect(commented.commented).toBe(true);
+
+      scriptTool('move_task', { idOrCustomId: task.customId, list: 'Arquivo' });
+      const moved = toolResult(
+        (await chat(fixture, { message: 'Mande para o arquivo' }, fixture.owner).expect(200)).text,
+      );
+
+      expect(moved.moved).toBe(true);
+
+      const stored = await ctx.connection.collection('tasks').findOne({ customId: task.customId });
+
+      expect(String(stored?.listId)).toBe(other.id);
+    });
+
+    it('não escreve onde o usuário não tem permissão', async () => {
+      const fixture = await setup();
+      const privateList = await createPrivateList(fixture);
+
+      scriptTool('create_task', { list: privateList.id, name: 'Tarefa proibida' });
+
+      const result = toolResult(
+        (
+          await chat(
+            fixture,
+            { message: 'Crie uma tarefa na lista sigilosa' },
+            fixture.member.session,
+          ).expect(200)
+        ).text,
+      );
+
+      expect(result.error).toBe('LIST_NOT_FOUND');
+      expect(await ctx.connection.collection('tasks').countDocuments({})).toBe(0);
+    });
+
+    it('recusa o argumento inválido e o nome que casa com mais de um membro', async () => {
+      const fixture = await setup();
+
+      scriptTool('create_task', { list: 'uSolutionsPDV' });
+      expect(
+        toolResult((await chat(fixture, { message: 'Crie algo' }, fixture.owner).expect(200)).text)
+          .error,
+      ).toBe('INVALID_TASK');
+
+      scriptTool('create_task', {
+        list: 'uSolutionsPDV',
+        name: 'Tarefa ambígua',
+        assignees: ['Usuário Teste'],
+      });
+      expect(
+        toolResult(
+          (await chat(fixture, { message: 'Crie para o Usuário' }, fixture.owner).expect(200)).text,
+        ).error,
+      ).toBe('AI_AMBIGUOUS_REFERENCE');
+      expect(await ctx.connection.collection('tasks').countDocuments({})).toBe(0);
+    });
+  });
+
   describe('Proteções', () => {
     it('responde 403 com o ClickApp de IA desligado', async () => {
       const fixture = await setup();

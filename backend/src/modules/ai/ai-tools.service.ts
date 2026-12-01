@@ -1,30 +1,22 @@
 import { HttpException, Injectable, Logger } from '@nestjs/common';
-import { Types } from 'mongoose';
-import { HierarchyAccessService } from '../hierarchy/hierarchy-access.service';
 import { PermissionContext } from '../hierarchy/permission.service';
 import { TaskQueryDto } from '../tasks/dto/task-query.dto';
 import { TaskDocument } from '../tasks/schemas/task.schema';
 import { TaskQueryService } from '../tasks/task-query.service';
 import { TasksService } from '../tasks/tasks.service';
 import { contextText } from './ai-context';
-import { MAX_CONTEXT_MESSAGE_CHARS, MAX_TOOL_ITEMS, AiToolName } from './ai-fields';
+import { MAX_CONTEXT_MESSAGE_CHARS, AiToolName } from './ai-fields';
+import { AiLookupService } from './ai-lookup.service';
 import { AiToolCall } from './ai-provider';
-
-/** Shape of a task as the model sees it: no secrets, no internal ids beyond the keys. */
-interface TaskSummary {
-  id: string;
-  customId: string;
-  name: string;
-  statusGroup: string;
-  priority: string | null;
-  dueAt: string | null;
-  listId: string;
-}
+import { argLimit, argObject, argText, taskSummary } from './ai-tool-shapes';
+import { AiWriteToolsService } from './ai-write-tools.service';
 
 /**
  * Runs the tools of the assistant with the permission context of the requester.
  * A tool that cannot see the resource answers with an error code instead of
- * leaking its existence, exactly like the HTTP endpoints.
+ * leaking its existence, exactly like the HTTP endpoints; a tool that writes goes
+ * through the same service the HTTP route uses, so it also writes only where the
+ * requester could write by hand.
  */
 @Injectable()
 export class AiToolsService {
@@ -33,7 +25,8 @@ export class AiToolsService {
   constructor(
     private readonly tasks: TasksService,
     private readonly queries: TaskQueryService,
-    private readonly hierarchy: HierarchyAccessService,
+    private readonly lookup: AiLookupService,
+    private readonly writes: AiWriteToolsService,
   ) {}
 
   async run(
@@ -41,19 +34,24 @@ export class AiToolsService {
     timeZone: string,
     call: AiToolCall,
   ): Promise<Record<string, unknown>> {
-    const args = this.parseArguments(call.arguments);
+    const args = argObject(call.arguments);
 
     try {
       return await this.dispatch(ctx, timeZone, call.name as AiToolName, args);
     } catch (error) {
       if (error instanceof HttpException) {
         const payload = error.getResponse();
-        const code =
+        const record =
           typeof payload === 'object' && payload !== null
-            ? String((payload as Record<string, unknown>).code ?? 'ERROR')
-            : 'ERROR';
+            ? (payload as Record<string, unknown>)
+            : {};
 
-        return { error: code };
+        // The message explains what to fix (a name that matched nobody, a status
+        // that does not exist), so the model can try again instead of giving up.
+        return {
+          error: String(record.code ?? 'ERROR'),
+          ...(typeof record.message === 'string' ? { message: record.message } : {}),
+        };
       }
 
       this.logger.error(
@@ -78,10 +76,30 @@ export class AiToolsService {
         return this.getTask(ctx, args);
       case 'list_overdue':
         return this.listOverdue(ctx, timeZone, args);
+      case 'list_unassigned':
+        return this.listUnassigned(ctx, args);
       case 'summarize_list':
         return this.summarizeList(ctx, args);
       case 'my_tasks':
         return this.myTasks(ctx, timeZone);
+      case 'list_members':
+        return this.listMembers(ctx);
+      case 'list_lists':
+        return this.listLists(ctx, args);
+      case 'list_statuses':
+        return this.listStatuses(ctx, args);
+      case 'create_task':
+        return this.writes.createTask(ctx, args);
+      case 'update_task':
+        return this.writes.updateTask(ctx, args);
+      case 'assign_task':
+        return this.writes.assignTask(ctx, args);
+      case 'move_task':
+        return this.writes.moveTask(ctx, args);
+      case 'comment_task':
+        return this.writes.commentTask(ctx, args);
+      case 'create_list':
+        return this.writes.createList(ctx, args);
       default:
         return Promise.resolve({ error: 'UNKNOWN_TOOL' });
     }
@@ -92,7 +110,7 @@ export class AiToolsService {
     timeZone: string,
     args: Record<string, unknown>,
   ): Promise<Record<string, unknown>> {
-    const q = this.text(args.query);
+    const q = argText(args.query);
 
     if (!q) {
       return { error: 'MISSING_QUERY' };
@@ -102,17 +120,17 @@ export class AiToolsService {
       location: 'everything',
       q,
       includeSubtasks: true,
-      limit: this.limit(args.limit),
+      limit: argLimit(args.limit),
     });
 
-    return { items: tasks.map((task) => this.summary(task)) };
+    return { items: tasks.map((task) => taskSummary(task)) };
   }
 
   private async getTask(
     ctx: PermissionContext,
     args: Record<string, unknown>,
   ): Promise<Record<string, unknown>> {
-    const idOrCustomId = this.text(args.idOrCustomId);
+    const idOrCustomId = argText(args.idOrCustomId) ?? argText(args.task);
 
     if (!idOrCustomId) {
       return { error: 'MISSING_TASK' };
@@ -121,7 +139,7 @@ export class AiToolsService {
     const task = await this.tasks.get(ctx, idOrCustomId);
 
     return {
-      ...this.summary(task),
+      ...taskSummary(task),
       descriptionText: contextText(task.descriptionText ?? '', MAX_CONTEXT_MESSAGE_CHARS),
       estimateMinutes: task.estimateMinutes,
       points: task.points,
@@ -135,30 +153,52 @@ export class AiToolsService {
     timeZone: string,
     args: Record<string, unknown>,
   ): Promise<Record<string, unknown>> {
-    const listId = this.text(args.listId);
+    const listId = argText(args.listId);
     const tasks = await this.page(ctx, timeZone, {
       location: listId ? 'list' : 'everything',
       locationId: listId,
       dueTo: new Date().toISOString(),
       includeSubtasks: true,
       sortBy: 'dueAt',
-      limit: this.limit(args.limit),
+      limit: argLimit(args.limit),
     });
 
-    return { items: tasks.map((task) => this.summary(task)) };
+    return { items: tasks.map((task) => taskSummary(task)) };
+  }
+
+  /** Open tasks nobody owns: the queue the assistant is asked to distribute. */
+  private async listUnassigned(
+    ctx: PermissionContext,
+    args: Record<string, unknown>,
+  ): Promise<Record<string, unknown>> {
+    const listRef = argText(args.list) ?? argText(args.listId);
+    const list = listRef ? await this.lookup.requireList(ctx, listRef, 'view') : null;
+    const tasks = await this.queries.queryAll(ctx, {
+      location: list ? 'list' : 'everything',
+      locationId: list ? String(list._id) : undefined,
+      includeSubtasks: true,
+      sortBy: 'dueAt',
+    } as TaskQueryDto);
+    const open = tasks.filter((task) => task.assigneeIds.length === 0);
+    const limit = argLimit(args.limit);
+
+    return {
+      total: open.length,
+      items: open.slice(0, limit).map((task) => taskSummary(task)),
+    };
   }
 
   private async summarizeList(
     ctx: PermissionContext,
     args: Record<string, unknown>,
   ): Promise<Record<string, unknown>> {
-    const listId = this.text(args.listId);
+    const listRef = argText(args.listId) ?? argText(args.list);
 
-    if (!listId || !Types.ObjectId.isValid(listId)) {
+    if (!listRef) {
       return { error: 'LIST_NOT_FOUND' };
     }
 
-    const list = await this.hierarchy.requireList(ctx, new Types.ObjectId(listId), 'view');
+    const list = await this.lookup.requireList(ctx, listRef, 'view');
     const tasks = await this.queries.queryAll(ctx, {
       location: 'list',
       locationId: String(list._id),
@@ -179,12 +219,13 @@ export class AiToolsService {
       total: tasks.length,
       open: open.length,
       overdue: open.filter((task) => task.dueAt !== null && task.dueAt.getTime() < now).length,
+      unassigned: open.filter((task) => task.assigneeIds.length === 0).length,
       byStatusGroup,
       nextDue: open
         .filter((task) => task.dueAt !== null)
         .sort((one, other) => (one.dueAt?.getTime() ?? 0) - (other.dueAt?.getTime() ?? 0))
         .slice(0, 5)
-        .map((task) => this.summary(task)),
+        .map((task) => taskSummary(task)),
     };
   }
 
@@ -199,10 +240,36 @@ export class AiToolsService {
       sections: Object.fromEntries(
         Object.entries(result.sections).map(([section, tasks]) => [
           section,
-          { total: tasks.length, items: tasks.slice(0, 5).map((task) => this.summary(task)) },
+          { total: tasks.length, items: tasks.slice(0, 5).map((task) => taskSummary(task)) },
         ]),
       ),
     };
+  }
+
+  private async listMembers(ctx: PermissionContext): Promise<Record<string, unknown>> {
+    return { items: await this.lookup.memberList(ctx) };
+  }
+
+  private async listLists(
+    ctx: PermissionContext,
+    args: Record<string, unknown>,
+  ): Promise<Record<string, unknown>> {
+    return { items: await this.lookup.listSummaries(ctx, argText(args.query)) };
+  }
+
+  private async listStatuses(
+    ctx: PermissionContext,
+    args: Record<string, unknown>,
+  ): Promise<Record<string, unknown>> {
+    const listRef = argText(args.listId) ?? argText(args.list);
+
+    if (!listRef) {
+      return { error: 'LIST_NOT_FOUND' };
+    }
+
+    const list = await this.lookup.requireList(ctx, listRef, 'view');
+
+    return { listId: String(list._id), items: await this.lookup.statuses(list) };
   }
 
   /** The query service answers a page of documents when nothing is grouped. */
@@ -212,49 +279,5 @@ export class AiToolsService {
     query: Partial<TaskQueryDto>,
   ): Promise<TaskDocument[]> {
     return this.queries.pageDocuments(ctx, query as TaskQueryDto);
-  }
-
-  private summary(task: TaskDocument): TaskSummary {
-    return {
-      id: String(task._id),
-      customId: task.customId,
-      name: contextText(task.name, 300),
-      statusGroup: task.statusGroup,
-      priority: task.priority ?? null,
-      dueAt: task.dueAt?.toISOString() ?? null,
-      listId: String(task.listId),
-    };
-  }
-
-  private parseArguments(raw: string): Record<string, unknown> {
-    try {
-      const parsed: unknown = JSON.parse(raw || '{}');
-
-      return parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed)
-        ? (parsed as Record<string, unknown>)
-        : {};
-    } catch {
-      return {};
-    }
-  }
-
-  private text(value: unknown): string | undefined {
-    if (typeof value !== 'string') {
-      return undefined;
-    }
-
-    const clean = value.trim();
-
-    return clean.length === 0 ? undefined : clean;
-  }
-
-  private limit(value: unknown): number {
-    const parsed = Number(value);
-
-    if (!Number.isFinite(parsed) || parsed < 1) {
-      return MAX_TOOL_ITEMS;
-    }
-
-    return Math.min(Math.trunc(parsed), MAX_TOOL_ITEMS);
   }
 }

@@ -15,8 +15,10 @@ import { AiAgentsScheduler } from './ai-agents.scheduler';
 import { AiAgentsService } from './ai-agents.service';
 import { AiAssistService } from './ai-assist.service';
 import { AiChatService } from './ai-chat.service';
+import { AiLookupService } from './ai-lookup.service';
 import { AI_PROVIDER, AiProvider } from './ai-provider';
 import { AiToolsService } from './ai-tools.service';
+import { AiWriteToolsService } from './ai-write-tools.service';
 import { AiUsageService } from './ai-usage.service';
 import { AiAgentsController, AiController } from './ai.controller';
 import { GrokProvider } from './grok.provider';
@@ -66,6 +68,8 @@ function aiProviderFactory(config: ConfigService): AiProvider {
   providers: [
     { provide: AI_PROVIDER, inject: [ConfigService], useFactory: aiProviderFactory },
     AiUsageService,
+    AiLookupService,
+    AiWriteToolsService,
     AiToolsService,
     AiChatService,
     AiAssistService,
