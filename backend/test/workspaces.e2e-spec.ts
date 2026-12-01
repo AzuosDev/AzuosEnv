@@ -1,3 +1,4 @@
+import { Types } from 'mongoose';
 import request from 'supertest';
 import { createTestApp, TestApp } from './utils/e2e-app';
 import { Session, createSession, login, uniqueEmail } from './utils/auth-client';
@@ -390,6 +391,24 @@ describe('Workspaces', () => {
         ),
         owner,
       ).expect(404);
+    });
+
+    it('hides a membership whose user account was deleted', async () => {
+      const owner = await createSession(ctx);
+      const workspace = await createWorkspace(owner);
+      const member = await addMember(workspace, owner, 'member');
+
+      await ctx.connection
+        .collection('users')
+        .deleteOne({ _id: new Types.ObjectId(member.userId) });
+
+      const response = await withAuth(
+        http().get(`/api/v1/workspaces/${workspace.id}/members`),
+        owner,
+      ).expect(200);
+
+      expect(response.body.items).toHaveLength(1);
+      expect(response.body.items[0].role).toBe('owner');
     });
   });
 

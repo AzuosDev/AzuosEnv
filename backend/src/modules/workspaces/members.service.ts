@@ -12,6 +12,14 @@ import { AssignableRole } from './workspace-roles';
 
 const MEMBER_USER_FIELDS = 'name email avatarUrl timezone';
 
+/**
+ * A deleted user account leaves the membership orphaned: the populate resolves to null.
+ * Such rows are hidden from the listing instead of breaking every consumer.
+ */
+function hasUser(doc: WorkspaceMemberDocument): boolean {
+  return (doc.userId as Types.ObjectId | null) !== null;
+}
+
 @Injectable()
 export class MembersService {
   constructor(@InjectModel(WorkspaceMember.name) private readonly model: Model<WorkspaceMember>) {}
@@ -32,7 +40,9 @@ export class MembersService {
       .populate('userId', MEMBER_USER_FIELDS)
       .exec();
 
-    return buildCursorPage(docs, limit, (doc) => ({ id: String(doc._id) }));
+    const page = buildCursorPage(docs, limit, (doc) => ({ id: String(doc._id) }));
+
+    return { ...page, items: page.items.filter(hasUser) };
   }
 
   /** The owner role is only changed through transfer-ownership. */
