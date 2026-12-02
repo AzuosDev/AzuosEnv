@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { DateInput } from '@/components/ui/date-input';
 import {
   Dialog,
   DialogContent,
@@ -37,12 +38,11 @@ export function SnoozeDialog({ open, onOpenChange, onConfirm }: SnoozeDialogProp
         <div className="flex flex-col gap-3 md:flex-row">
           <div className="flex min-w-0 flex-1 flex-col gap-1.5">
             <Label htmlFor="snooze-day">Dia</Label>
-            <Input
+            <DateInput
               id="snooze-day"
-              type="date"
               value={day}
-              onChange={(event) => {
-                setDay(event.target.value);
+              onChange={(next) => {
+                setDay(next);
               }}
             />
           </div>

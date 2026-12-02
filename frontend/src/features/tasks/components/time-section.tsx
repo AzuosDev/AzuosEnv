@@ -5,6 +5,7 @@ import { errorMessage } from '@/api/errors';
 import { queryKeys } from '@/api/keys';
 import type { WorkspaceMemberItem } from '@/api/types';
 import { Button } from '@/components/ui/button';
+import { DateInput } from '@/components/ui/date-input';
 import { Input } from '@/components/ui/input';
 import { toast } from '@/components/ui/toast';
 import { formatDateField, fromDayTime, toDayTime } from '../task-fields';
@@ -140,14 +141,14 @@ export function TimeSection({
             className="flex min-w-0 flex-1 flex-col gap-1 text-[12px] text-muted"
           >
             Dia
-            <input
+            <DateInput
               id={dayId}
-              type="date"
+              clearable={false}
               value={day}
-              onChange={(event) => {
-                setDay(event.target.value);
+              onChange={(next) => {
+                setDay(next);
               }}
-              className="h-10 rounded-xl border border-line bg-surface px-3 text-[13px] text-ink outline-none focus-visible:border-accent"
+              className="h-10 text-[13px]"
             />
           </label>
 

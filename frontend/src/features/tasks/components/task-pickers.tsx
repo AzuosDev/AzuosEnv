@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import type { EffectiveStatus, TaskPriority, WorkspaceMemberItem } from '@/api/types';
 import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
+import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { PriorityFlag } from '@/components/ui/priority-flag';
 import { StatusPill } from '@/components/ui/status-pill';
@@ -201,22 +202,17 @@ export function DuePicker({
     <Picker
       disabled={disabled}
       align={align}
-      width="w-64"
+      width="w-[292px]"
       content={
         <div className="flex flex-col gap-3">
-          <label className="flex flex-col gap-1.5 text-[13px] font-medium text-body">
-            Prazo
-            <input
-              type="date"
-              value={isoToDay(value ?? undefined)}
-              onChange={(event) => {
-                const day = event.target.value;
+          <p className="text-[13px] font-medium text-body">Prazo</p>
 
-                onChange(day === '' ? null : new Date(`${day}T12:00:00`).toISOString());
-              }}
-              className="h-11 rounded-xl border border-line bg-surface px-3 text-ink outline-none md:h-10"
-            />
-          </label>
+          <Calendar
+            value={isoToDay(value ?? undefined)}
+            onSelect={(day) => {
+              onChange(new Date(`${day}T12:00:00`).toISOString());
+            }}
+          />
           <Button
             variant="ghost"
             size="sm"

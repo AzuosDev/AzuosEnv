@@ -4,6 +4,7 @@ import { format } from 'date-fns';
 import { useState } from 'react';
 import { errorMessage } from '@/api/errors';
 import { Button } from '@/components/ui/button';
+import { DateInput } from '@/components/ui/date-input';
 import {
   Dialog,
   DialogContent,
@@ -100,12 +101,12 @@ export function SprintFolderDialog({ wsId, spaceId, spaceName, onClose }: Sprint
 
           <div>
             <Label htmlFor="sprint-start">Começo da primeira sprint</Label>
-            <Input
+            <DateInput
               id="sprint-start"
-              type="date"
+              clearable={false}
               value={startDate}
-              onChange={(change) => {
-                setStartDate(change.target.value);
+              onChange={(day) => {
+                setStartDate(day);
               }}
             />
           </div>

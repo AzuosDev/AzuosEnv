@@ -9,6 +9,7 @@ import type {
 } from '@/api/types';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { DateInput } from '@/components/ui/date-input';
 import {
   Dialog,
   DialogContent,
@@ -176,23 +177,21 @@ export function CardDialog({ wsId, open, onOpenChange, initial, onConfirm }: Car
             <div className="flex flex-wrap gap-3">
               <div className="flex min-w-0 flex-1 basis-[140px] flex-col gap-1.5">
                 <Label htmlFor="card-from">De</Label>
-                <Input
+                <DateInput
                   id="card-from"
-                  type="date"
                   value={config.from ?? ''}
-                  onChange={(event) => {
-                    patch({ from: event.target.value || undefined });
+                  onChange={(day) => {
+                    patch({ from: day || undefined });
                   }}
                 />
               </div>
               <div className="flex min-w-0 flex-1 basis-[140px] flex-col gap-1.5">
                 <Label htmlFor="card-to">Até</Label>
-                <Input
+                <DateInput
                   id="card-to"
-                  type="date"
                   value={config.to ?? ''}
-                  onChange={(event) => {
-                    patch({ to: event.target.value || undefined });
+                  onChange={(day) => {
+                    patch({ to: day || undefined });
                   }}
                 />
               </div>

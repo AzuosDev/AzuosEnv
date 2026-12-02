@@ -8,6 +8,7 @@ import { errorMessage } from '@/api/errors';
 import { queryKeys } from '@/api/keys';
 import type { CreateTaskInput, TaskPriority } from '@/api/types';
 import { Button } from '@/components/ui/button';
+import { DateInput } from '@/components/ui/date-input';
 import {
   Dialog,
   DialogContent,
@@ -132,7 +133,13 @@ function NewTaskForm({ wsId, onClose }: { wsId: string; onClose: () => void }) {
 
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="task-due">Prazo</Label>
-        <Input id="task-due" type="date" {...form.register('dueDay')} />
+        <DateInput
+          id="task-due"
+          value={form.watch('dueDay')}
+          onChange={(day) => {
+            form.setValue('dueDay', day, { shouldDirty: true });
+          }}
+        />
       </div>
 
       <div className="flex flex-col gap-1.5">

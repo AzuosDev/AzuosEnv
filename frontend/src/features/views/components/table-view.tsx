@@ -14,6 +14,7 @@ import type { CustomField, Task } from '@/api/types';
 import { errorMessage } from '@/api/errors';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { DateInput } from '@/components/ui/date-input';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -100,14 +101,12 @@ function CommitInput({
   label,
   value,
   disabled,
-  type = 'text',
   title,
   onCommit,
 }: {
   label: string;
   value: string;
   disabled: boolean;
-  type?: 'text' | 'date';
   title?: string;
   onCommit: (next: string) => void;
 }) {
@@ -120,7 +119,7 @@ function CommitInput({
 
   return (
     <input
-      type={type}
+      type="text"
       value={draft}
       disabled={disabled}
       aria-label={label}
@@ -245,12 +244,13 @@ function DateCell({ task, field }: { task: Task; field: 'startAt' | 'dueAt' }) {
 
   return (
     <div className={cn(field === 'dueAt' && DUE_TONE_CLASS[dueTone(task.dueAt)])}>
-      <CommitInput
+      <DateInput
         label={`${field === 'startAt' ? 'Início' : 'Prazo'} de ${task.customId}`}
-        type="date"
         value={day}
         disabled={!surface.canEdit}
-        onCommit={(next) => {
+        placeholder="—"
+        className={cn(CELL_INPUT, 'md:h-9')}
+        onChange={(next) => {
           const iso = fromDayTime(next, task.dueHasTime ? time : undefined);
 
           surface.actions.patch.mutate({

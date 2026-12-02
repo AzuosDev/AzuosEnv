@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import type { CustomField, FieldFilter, FieldFilterOp, TaskFilters } from '@/api/types';
+import { DateInput } from '@/components/ui/date-input';
 import { Input } from '@/components/ui/input';
 import { SelectNative } from '@/components/ui/select-native';
 import {
@@ -90,13 +91,12 @@ function ValueInput({
 
   if (field.type === 'date') {
     return (
-      <Input
-        type="date"
-        aria-label={label}
+      <DateInput
+        label={label}
         className="h-11 text-[13px] md:h-9"
         value={isoToDay(typeof filter.value === 'string' ? filter.value : undefined)}
-        onChange={(event) => {
-          onValue(dayToIso(event.target.value, filter.op === 'lt' ? 'end' : 'start') ?? '');
+        onChange={(day) => {
+          onValue(dayToIso(day, filter.op === 'lt' ? 'end' : 'start') ?? '');
         }}
       />
     );

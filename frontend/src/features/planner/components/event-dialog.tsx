@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { CalendarEvent, CreateEventInput, UpdateEventInput } from '@/api/types';
 import { Button } from '@/components/ui/button';
+import { DateInput } from '@/components/ui/date-input';
 import {
   Dialog,
   DialogContent,
@@ -118,12 +119,12 @@ export function EventDialog({
 
           <div>
             <Label htmlFor="event-day">Dia</Label>
-            <Input
+            <DateInput
               id="event-day"
-              type="date"
+              clearable={false}
               value={draft.day}
-              onChange={(change) => {
-                setDraft((current) => ({ ...current, day: change.target.value }));
+              onChange={(day) => {
+                setDraft((current) => ({ ...current, day }));
               }}
             />
           </div>

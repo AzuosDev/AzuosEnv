@@ -4,6 +4,7 @@ import { useId, useState } from 'react';
 import type { Attachment, CustomField, WorkspaceMemberItem } from '@/api/types';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { DateInput } from '@/components/ui/date-input';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { SelectNative } from '@/components/ui/select-native';
@@ -533,14 +534,14 @@ export function CustomFieldInput({
   if (field.type === 'date') {
     return (
       <span className="flex items-center gap-1">
-        <Input
-          type="date"
-          aria-label={label}
+        <DateInput
+          label={label}
           value={fieldInputText(field, value)}
           disabled={disabled}
-          className={inputClass}
-          onChange={(event) => {
-            onChange(parseFieldInput(field, event.target.value));
+          className={cn(inputClass, 'rounded-lg border-transparent bg-transparent')}
+          placeholder="Escolher data"
+          onChange={(day) => {
+            onChange(parseFieldInput(field, day));
           }}
         />
         {isEmptyFieldValue(value) || disabled ? null : (

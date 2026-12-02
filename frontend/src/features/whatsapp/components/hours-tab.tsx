@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { errorMessage } from '@/api/errors';
 import { queryKeys } from '@/api/keys';
 import type { SaveWaBotSettingsInput, WaHoliday, WaHoursDay } from '@/api/types';
+import { DateInput } from '@/components/ui/date-input';
 import { Spinner } from '@/components/ui/spinner';
 import { toast } from '@/components/ui/toast';
 import { workspaceQuery } from '@/features/settings/api';
@@ -305,13 +306,14 @@ export function HoursTab({ wsId }: HoursTabProps) {
             {draft.holidays.map((holiday, index) => (
               <div key={index} className="flex flex-wrap items-end gap-2">
                 <WaField label="Data" className="w-40 shrink-0">
-                  <input
-                    type="date"
+                  <DateInput
+                    label="Data do feriado"
+                    clearable={false}
                     value={holiday.date}
-                    onChange={(event) => {
+                    onChange={(day) => {
                       patch({
                         holidays: draft.holidays.map((one, position) =>
-                          position === index ? { ...one, date: event.target.value } : one,
+                          position === index ? { ...one, date: day } : one,
                         ),
                       });
                     }}

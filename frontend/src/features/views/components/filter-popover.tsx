@@ -3,6 +3,7 @@ import type { CustomField, EffectiveStatus, Tag, TaskPriority, ViewConfig } from
 import type { WorkspaceMemberItem } from '@/api/types';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { DateInput } from '@/components/ui/date-input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { StatusPill } from '@/components/ui/status-pill';
 import { PRIORITY_OPTIONS, statusTone } from '@/features/tasks/task-fields';
@@ -157,32 +158,30 @@ export function FilterPopover({
             <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">
               Prazo
             </span>
-            <label className="flex flex-col gap-1 text-[13px] text-body">
-              De
-              <input
-                type="date"
+            <div className="flex flex-col gap-1 text-[13px] text-body">
+              <span>De</span>
+              <DateInput
+                label="Prazo de"
                 value={isoToDay(filters.dueFrom)}
-                onChange={(event) => {
-                  const iso = dayToIso(event.target.value, 'start');
+                onChange={(day) => {
+                  const iso = dayToIso(day, 'start');
 
                   patchFilters((current) => ({ ...current, dueFrom: iso }));
                 }}
-                className="h-11 rounded-xl border border-line bg-surface px-3 text-ink outline-none md:h-10"
               />
-            </label>
-            <label className="flex flex-col gap-1 text-[13px] text-body">
-              Até
-              <input
-                type="date"
+            </div>
+            <div className="flex flex-col gap-1 text-[13px] text-body">
+              <span>Até</span>
+              <DateInput
+                label="Prazo até"
                 value={isoToDay(filters.dueTo)}
-                onChange={(event) => {
-                  const iso = dayToIso(event.target.value, 'end');
+                onChange={(day) => {
+                  const iso = dayToIso(day, 'end');
 
                   patchFilters((current) => ({ ...current, dueTo: iso }));
                 }}
-                className="h-11 rounded-xl border border-line bg-surface px-3 text-ink outline-none md:h-10"
               />
-            </label>
+            </div>
           </div>
 
           <Button

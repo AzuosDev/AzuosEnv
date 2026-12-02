@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import type { CreateGoalInput, GoalFolder, GoalView, UpdateGoalInput } from '@/api/types';
 import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
+import { DateInput } from '@/components/ui/date-input';
 import {
   Dialog,
   DialogContent,
@@ -195,12 +196,11 @@ export function GoalDialog({
 
           <div>
             <Label htmlFor="goal-due">Prazo</Label>
-            <Input
+            <DateInput
               id="goal-due"
-              type="date"
               value={draft.dueDate}
-              onChange={(change) => {
-                setDraft((current) => ({ ...current, dueDate: change.target.value }));
+              onChange={(day) => {
+                setDraft((current) => ({ ...current, dueDate: day }));
               }}
             />
           </div>

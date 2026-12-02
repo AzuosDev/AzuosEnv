@@ -7,6 +7,7 @@ import { errorMessage } from '@/api/errors';
 import { queryKeys } from '@/api/keys';
 import type { ApiKey, ApiKeyScope } from '@/api/types';
 import { Button } from '@/components/ui/button';
+import { DateInput } from '@/components/ui/date-input';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -124,12 +125,11 @@ export function ApiKeysPanel() {
             </div>
             <div className="flex min-w-0 flex-1 flex-col gap-1.5">
               <Label htmlFor={expiresId}>Expira em (opcional)</Label>
-              <Input
+              <DateInput
                 id={expiresId}
-                type="date"
                 value={expiresAt}
-                onChange={(event) => {
-                  setExpiresAt(event.target.value);
+                onChange={(day) => {
+                  setExpiresAt(day);
                 }}
               />
             </div>
