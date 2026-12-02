@@ -1,3 +1,4 @@
+import { format, startOfToday } from 'date-fns';
 import { CalendarClock, CalendarPlus, Hash, Timer } from 'lucide-react';
 import { useId, useState, type ReactNode } from 'react';
 import type {
@@ -8,6 +9,7 @@ import type {
   WorkspaceMemberItem,
 } from '@/api/types';
 import { Button } from '@/components/ui/button';
+import { Calendar } from '@/components/ui/calendar';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { PriorityFlag } from '@/components/ui/priority-flag';
@@ -42,7 +44,12 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-/** Data (e hora, quando a tarefa usa hora) num popover com os campos nativos. */
+/** Dia de hoje no fuso do usuário, em yyyy-MM-dd. */
+function todayDay(): string {
+  return format(startOfToday(), 'yyyy-MM-dd');
+}
+
+/** Data (e hora, quando a tarefa usa hora) num popover com calendário próprio. */
 function DateField({
   label,
   value,
@@ -56,7 +63,6 @@ function DateField({
   onChange: (iso: string | null) => void;
   icon: ReactNode;
 }) {
-  const dayId = useId();
   const timeId = useId();
   const parts = toDayTime(value);
 
@@ -75,23 +81,16 @@ function DateField({
         </button>
       </PopoverTrigger>
 
-      <PopoverContent align="start" className="w-64">
+      <PopoverContent align="start" className="w-[292px]">
         <div className="flex flex-col gap-3">
-          <label
-            htmlFor={dayId}
-            className="flex flex-col gap-1.5 text-[12.5px] font-medium text-body"
-          >
-            {label}
-            <input
-              id={dayId}
-              type="date"
-              value={parts.day}
-              onChange={(event) => {
-                onChange(fromDayTime(event.target.value, withTime ? parts.time : ''));
-              }}
-              className="h-11 rounded-xl border border-line bg-surface px-3 text-ink outline-none focus-visible:border-accent md:h-10"
-            />
-          </label>
+          <p className="text-[12.5px] font-medium text-body">{label}</p>
+
+          <Calendar
+            value={parts.day}
+            onSelect={(day) => {
+              onChange(fromDayTime(day, withTime ? parts.time : ''));
+            }}
+          />
 
           {withTime ? (
             <label
@@ -112,15 +111,27 @@ function DateField({
             </label>
           ) : null}
 
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => {
-              onChange(null);
-            }}
-          >
-            Limpar
-          </Button>
+          <div className="flex items-center justify-between gap-2 border-t border-line pt-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                onChange(null);
+              }}
+            >
+              Limpar
+            </Button>
+
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                onChange(fromDayTime(todayDay(), withTime ? parts.time : ''));
+              }}
+            >
+              Hoje
+            </Button>
+          </div>
         </div>
       </PopoverContent>
     </Popover>
