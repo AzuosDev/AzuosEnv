@@ -207,7 +207,9 @@ test('excluir tira a conversa do histórico e avisa o servidor', async () => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(`/w/${wsId}/ia`);
 
-  const item = page.getByRole('button', { name: 'O que está atrasado?', exact: true });
+  const item = page
+    .getByRole('complementary', { name: 'Conversas da IA' })
+    .getByRole('button', { name: 'O que está atrasado?', exact: true });
 
   await expect(item).toBeVisible();
 

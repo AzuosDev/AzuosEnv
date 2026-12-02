@@ -87,6 +87,6 @@ import {
     WhatsappTasksService,
     WhatsappWebhookService,
   ],
-  exports: [WhatsappWebhookService],
+  exports: [WhatsappWebhookService, WhatsappConnectionMonitor],
 })
 export class WhatsappModule {}

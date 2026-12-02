@@ -62,6 +62,7 @@ import { TreeService } from './tree.service';
     FoldersService,
     ListsService,
     StatusSetsService,
+    TreeService,
   ],
 })
 export class HierarchyModule {}

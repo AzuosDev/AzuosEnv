@@ -8,6 +8,7 @@ import { ThrottlerModule } from '@nestjs/throttler';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 import { AppLoggerModule } from './common/logging/logger.module';
 import { MongoSanitizePipe } from './common/pipes/mongo-sanitize.pipe';
+import { DisableSchedulersService } from './common/scheduling/disable-schedulers.service';
 import { PerfInterceptor } from './common/logging/perf.interceptor';
 import { AuditInterceptor } from './modules/audit/audit.interceptor';
 import { AuditModule } from './modules/audit/audit.module';
@@ -15,6 +16,7 @@ import { ImportModule } from './modules/import/import.module';
 import { ApiKeyScopeGuard } from './modules/api-keys/guards/api-key-scope.guard';
 import { HttpThrottlerGuard } from './common/guards/http-throttler.guard';
 import { envValidationSchema } from './config/env.validation';
+import { isServerless } from './common/runtime';
 import { AiModule } from './modules/ai/ai.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { AutomationsModule } from './modules/automations/automations.module';
@@ -30,7 +32,9 @@ import { GoalsModule } from './modules/goals/goals.module';
 import { JwtAuthGuard } from './modules/auth/guards/jwt-auth.guard';
 import { HealthModule } from './modules/health/health.module';
 import { HierarchyModule } from './modules/hierarchy/hierarchy.module';
+import { HomeModule } from './modules/home/home.module';
 import { IntegrationsModule } from './modules/integrations/integrations.module';
+import { JobsModule } from './modules/jobs/jobs.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { PushModule } from './modules/push/push.module';
 import { RealtimeModule } from './modules/realtime/realtime.module';
@@ -61,6 +65,13 @@ import { WorkspacesModule } from './modules/workspaces/workspaces.module';
         // deploy/dev, nunca pela funcao.
         autoIndex: config.get<string>('NODE_ENV') !== 'production',
         maxPoolSize: 5,
+        // O driver pinga cada nó do cluster a cada 10 s (padrão). Numa
+        // instância serverless parada isso é a maior fatia da CPU cobrada sem
+        // requisição nenhuma: medido, 281 ms/min com 10 s contra 157 ms/min
+        // com 5 min. A troca de primário continua coberta, porque o driver
+        // refaz a varredura na hora em que uma operação falha, e retryWrites e
+        // retryReads repetem a operação.
+        ...(isServerless() ? { heartbeatFrequencyMS: 300_000 } : {}),
       }),
     }),
     ThrottlerModule.forRootAsync({
@@ -83,6 +94,7 @@ import { WorkspacesModule } from './modules/workspaces/workspaces.module';
     UsersModule,
     WorkspacesModule,
     HierarchyModule,
+    HomeModule,
     TasksModule,
     CollaborationModule,
     FieldsModule,
@@ -105,10 +117,12 @@ import { WorkspacesModule } from './modules/workspaces/workspaces.module';
     AiModule,
     WhiteboardsModule,
     IntegrationsModule,
+    JobsModule,
     WhatsappModule,
     ImportModule,
   ],
   providers: [
+    DisableSchedulersService,
     { provide: APP_FILTER, useClass: AllExceptionsFilter },
     { provide: APP_GUARD, useClass: HttpThrottlerGuard },
     { provide: APP_GUARD, useClass: JwtAuthGuard },

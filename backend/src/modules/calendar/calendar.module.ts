@@ -50,6 +50,6 @@ function calendarProviderFactory(
       useFactory: calendarProviderFactory,
     },
   ],
-  exports: [MongooseModule, CalendarService, CalendarSyncService],
+  exports: [MongooseModule, CalendarService, CalendarSyncService, PlannerService],
 })
 export class CalendarModule {}

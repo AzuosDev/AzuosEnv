@@ -1,4 +1,10 @@
-import { HttpException, HttpStatus, Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
+import {
+  HttpException,
+  HttpStatus,
+  Injectable,
+  Logger,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { AI_REQUEST_ATTEMPTS, AI_REQUEST_TIMEOUT_MS } from './ai-fields';
 import {
   AiCompletion,

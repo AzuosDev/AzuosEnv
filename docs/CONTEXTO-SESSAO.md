@@ -1018,3 +1018,40 @@ O mesmo vínculo órfão derrubava qualquer tela que usa a consulta de membros (
 - O campo de data do painel da tarefa (`task-panel-fields.tsx`) não usa mais `input[type=date]`; o popover traz o calendário, a hora (quando a tarefa usa hora) e os botões Limpar/Hoje.
 
 Depois, o calendário virou o padrão do app: `src/components/ui/date-input.tsx` (`DateInput`) abre o `Calendar` num popover sobre um botão com a pele do `Input` (data em dd/MM/yyyy, placeholder dd/mm/aaaa, `Limpar`/`Hoje`, `clearable={false}` onde a data é obrigatória). Nenhum `input[type=date]` sobrou no front: trocados em api-keys-panel, card-dialog (De/Até), goal-dialog, reminder-dialog, snooze-dialog, event-dialog, sprint-folder-dialog, custom-field-input (campo personalizado de data), new-task-dialog, time-section, field-filter-rows, filter-popover (De/Até), table-view (células Início/Prazo, que gravam na hora) e hours-tab (feriado da Central do WhatsApp). O `DueDatePicker` (`task-pickers.tsx`) mostra o `Calendar` direto no popover, sem popover dentro de popover.
+
+## Custo de CPU na Vercel — diagnóstico e correção (sessão de 2026-12-02)
+
+Sintoma: a API consumia 68% da Fluid Active CPU da conta (~1h37 em 9 dias, chegando a ~20 min/dia, com teto de 4h/mês no Hobby), Active CPU P75 de ~930 ms por requisição e 11% de cold start com volume baixo (~770 invocações/12h).
+
+### O que foi medido (scripts novos em `backend/scripts/`)
+- `measure-boot.mjs` — CPU do cold start por fase, uma medição por processo, média de N execuções. Modo `bundle` (o que a Vercel paga) e `split` (create/configure/init a partir de `dist/`).
+- `measure-routes.mjs` — Mongo em memória + seed, API de pé, cada rota chamada N vezes; o custo sai do `PerfInterceptor`, que já mede CPU de verdade dentro do handler.
+- `measure-idle.mjs` — CPU da instância **parada**, sem nenhuma requisição.
+- `smoke-bundle.mjs` — sobe o bundle de produção contra Mongo em memória e faz requisições reais (health, cadastro, login, criar workspace, validação, 401). A suíte e2e roda contra o código-fonte; o que vai para a Vercel é o bundle, que tem riscos próprios.
+
+Números de antes: cold start **2.363 ms de CPU** (1.697 ms só para carregar o bundle, 666 ms para `NestFactory.create` + `init`); rota quente **0–25 ms** (as 28 rotas principais somam 93 ms); instância parada **542 ms de CPU por minuto**.
+
+A conta fecha com o que a Vercel cobrava: 170 cold starts/dia × 2,36 s ≈ 6,7 min + 542 ms/min × 24 h ≈ 13 min + handlers ≈ 0,3 min ≈ **20 min/dia**. O P75 de 930 ms não vinha dos handlers: era CPU de fundo caindo dentro da janela de invocações concorrentes.
+
+### Causa 1 — a instância nunca ficava parada de verdade
+O `@Cron(EVERY_MINUTE)` da reentrega de webhooks (mais notificações, Agenda, monitor do WhatsApp, recorrência e lixeira) mantinha o event loop com trabalho pendente 24 h por dia. Só automações e agentes de IA tinham a trava `schedulersEnabled()`. Além disso o driver do Mongo pinga cada nó do cluster a cada 10 s: medido isolado, 281 ms/min com 10 s contra 157 ms/min com 5 min (sem conexão: 31 ms/min).
+
+### Causa 2 — o bundle carregava o que não precisava
+Perfil de CPU do cold start: 622 ms em `readFileUtf8` + 322 ms em `wrapSafe` + 145 ms em `internalModuleStat` — leitura e compilação de **arquivos soltos**, não do bundle. O `mongoose` estava marcado como `external`, então ~700 arquivos eram lidos e compilados em todo cold start.
+
+### Causa 3 — a rajada da Home
+Abrir o app disparava ~15 requisições em paralelo (a Home nova de 30/11 trouxe 7 delas, mais uma por List para os statuses). Em projeto que dorme, a rajada acorda várias instâncias ao mesmo tempo e **cada uma paga um cold start inteiro** — é a explicação do pico de 30/11 e dos 11%.
+
+### O que mudou
+**Boot** — `mongoose` saiu de `external` no `bundle-serverless.mjs`; `libphonenumber-js/max` (295 KB, só entra pelo decorator `IsPhoneNumber` do class-validator, que nenhum DTO usa) virou stub de build; o `argon2` (binding nativo) passou a ser carregado sob demanda em `users.service.ts`, só no login, cadastro e troca de senha — os parâmetros OWASP (argon2id, m=19 MiB, t=2, p=1) continuam iguais.
+
+**Tarefas de fundo** — `DisableSchedulersService` (`common/scheduling/`) remove os cron jobs do `SchedulerRegistry` no bootstrap quando o host é serverless; o `ScheduleModule` continua importado porque os schedulers dinâmicos injetam o registry, e `SCHEDULERS=on` força o comportamento antigo. O relógio passa a vir de fora: `POST /api/v1/jobs/tick` (módulo `jobs`), protegido por `JOBS_SECRET` (cabeçalho `x-jobs-secret` ou `Bearer`), fora do Swagger e do JWT. Cada job guarda o último ciclo em `job_runs` (sem `workspaceId`: é estado do servidor), com lease por `findOneAndUpdate` para dois tiques simultâneos não rodarem o mesmo job. Cadências: webhooks, notificações/lembretes, automações por data e monitor do WhatsApp a cada tique; Agenda e recorrência de hora em hora; lixeira uma vez por dia. Nada de regra nova — cada job chama o mesmo service que o `@Cron` chamava. `heartbeatFrequencyMS: 300_000` só em serverless.
+
+**Home** — `GET /api/v1/workspaces/:wsId/home` (módulo `home`) devolve `myTasks`, `statuses` (uma entrada por List das tarefas), `recent`, `members`, `planner`, `dayEntries` e `workload` (só para quem administra e só com o recorte da semana) num `Promise.all` sobre os services que já existiam, com as mesmas permissões. Ficam **de fora** de propósito: árvore e contagens do Inbox (quem pede é o layout do workspace, em toda tela), cronômetro e atividade do chat (mudam o tempo todo), e os feeds paginados (Inbox, "Ao vivo", fila do WhatsApp), que são `useInfiniteQuery`. No front, `homeQuery` (`features/home/api.ts`, `staleTime` de 5 min) substituiu `myTasksQuery`, `recentQuery`, `membersQuery`, `plannerQuery`, `dayEntriesQuery`, `workloadQuery` e o `useQueries` de statuses por List; a invalidação só acontece depois de concluir uma tarefa pela tela.
+
+**Cache** — `PublicCache` (`common/http/cache-control.decorator.ts`) no `GET /public/forms/:token`: `s-maxage=60, stale-while-revalidate=600`, a única rota de leitura sem sessão. Rota autenticada não ganha cache compartilhado.
+
+### O que não mudou
+Envio e recebimento de mensagem (WhatsApp e chat) não foi tocado: continua webhook da Evolution/Meta → service → evento de domínio → publicação no Ably → tela. O tempo real na Vercel é Ably (`ABLY_API_KEY`), não Socket.IO: o navegador segura a conexão com o Ably e a função só emite um `POST /realtime/token` por abertura e uma publicação curta por evento. O que ficou mais lento foi só a **detecção de queda** da conexão da Evolution (de 5 para 15 min, no tique).
+
+Validação final (2026-12-02): backend build, lint, unit, e2e, `build:vercel` e smoke do bundle verdes; frontend typecheck, lint e unit verdes. E2E do front: 214 passaram e 1 falhou em `whatsapp-bot` por seletor de texto ambíguo, fora do escopo alterado. Próximo: deploy da Evolution em produção conforme `docs/DEPLOY.md`.

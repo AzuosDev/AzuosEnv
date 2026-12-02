@@ -15,6 +15,9 @@ export const envValidationSchema = Joi.object({
   LOG_LEVEL: Joi.string()
     .valid('fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent')
     .default('info'),
+  // Segredo do tique das tarefas de fundo (POST /api/v1/jobs/tick). Vazio
+  // esconde a rota: em host de processo quem agenda é o @Cron.
+  JOBS_SECRET: Joi.string().allow('').default(''),
   // Origins allowed on the public form routes (site of Azuos Dev).
   PUBLIC_FORM_ORIGINS: Joi.string().allow('').default(''),
   APP_URL: Joi.string().uri().default('http://localhost:5173'),

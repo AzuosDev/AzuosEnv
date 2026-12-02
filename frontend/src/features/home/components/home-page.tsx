@@ -1,10 +1,4 @@
-import {
-  useInfiniteQuery,
-  useMutation,
-  useQueries,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { errorMessage } from '@/api/errors';
 import { queryKeys } from '@/api/keys';
@@ -12,21 +6,18 @@ import type { EffectiveStatus, MyTasksResult, UpdateTaskInput } from '@/api/type
 import { toast } from '@/components/ui/toast';
 import { FormAlert } from '@/features/auth/components/field';
 import { useSession } from '@/features/auth/session';
-import { inboxQuery, myTasksQuery } from '@/features/inbox/api';
-import { plannerQuery } from '@/features/planner/api';
-import { recentQuery } from '@/features/favorites/api';
+import { inboxQuery } from '@/features/inbox/api';
 import { canAdmin } from '@/features/settings/roles';
-import { membersQuery, workspaceQuery } from '@/features/settings/api';
+import { workspaceQuery } from '@/features/settings/api';
 import { inboxCountsQuery, treeQuery } from '@/features/shell/api';
 import { findLocation } from '@/features/shell/tree-path';
-import { listStatusesQuery, updateTask } from '@/features/tasks/api';
+import { updateTask } from '@/features/tasks/api';
 import { useTimer } from '@/features/tasks/hooks/use-timer';
-import { locationActivityQuery, workloadQuery } from '@/features/views/views-data-api';
+import { locationActivityQuery } from '@/features/views/views-data-api';
 import { waConversationsQuery } from '@/features/whatsapp/api';
 import { useWaAccess } from '@/features/whatsapp/hooks/use-wa-access';
-import { currentWeekStart, weekDayKeys } from '@/features/timesheets/week';
-import { dayEntriesQuery } from '../api';
-import { buildDayLine, dayRange, formatHourLabel } from '../day-line-model';
+import { homeQuery, type HomeData } from '../api';
+import { buildDayLine, formatHourLabel } from '../day-line-model';
 import {
   groupListIds,
   hiddenCount,
@@ -56,7 +47,7 @@ const RESUME_LIMIT = 4;
 /** Quantas linhas do feed "Ao vivo" cabem no painel do pulso. */
 const ACTIVITY_PREVIEW = 5;
 
-const NO_STATUSES: EffectiveStatus[] = [];
+const EMPTY_STATUSES = new Map<string, EffectiveStatus[]>();
 
 /**
  * Home do workspace: o painel de partida do dia. Cada bloco tem a própria
@@ -72,35 +63,23 @@ export function HomePage({ wsId }: { wsId: string }) {
 
   const workspace = useQuery(workspaceQuery(wsId));
   const tree = useQuery(treeQuery(wsId));
-  const mine = useQuery(myTasksQuery(wsId));
   const counts = useQuery(inboxCountsQuery(wsId));
-  const recent = useQuery(recentQuery(wsId));
-  const members = useQuery(membersQuery(wsId));
   const { running, start, stop } = useTimer(wsId);
 
-  const range = useMemo(() => dayRange(now), [now]);
-  const planner = useQuery(plannerQuery(wsId, range.from, range.to));
-  const entries = useQuery(dayEntriesQuery(wsId, now));
+  // Uma consulta para a tela inteira; ver o comentário de homeQuery.
+  const options = useMemo(() => homeQuery(wsId, now), [now, wsId]);
+  const homeKey = options.queryKey;
+  const home = useQuery(options);
+  const mine = home.data?.myTasks;
+  const recent = home.data?.recent;
+  const members = home.data?.members;
+  const planner = home.data?.planner;
+  const entries = home.data?.dayEntries;
+  const workload = home.data?.workload ?? null;
 
   const inbox = useInfiniteQuery(inboxQuery(wsId, 'primary'));
 
   const admin = workspace.data ? canAdmin(workspace.data.role) : false;
-  const week = useMemo(() => {
-    const start = currentWeekStart(now);
-    const days = weekDayKeys(start);
-
-    return { from: start, to: days[days.length - 1] ?? start };
-  }, [now]);
-  const workload = useQuery({
-    ...workloadQuery(wsId, {
-      from: week.from,
-      to: week.to,
-      metric: 'hours',
-      location: 'everything',
-      locationId: '',
-    }),
-    enabled: admin,
-  });
   const activity = useInfiniteQuery({
     ...locationActivityQuery(wsId, { location: 'everything', locationId: '' }),
     enabled: admin,
@@ -113,34 +92,21 @@ export function HomePage({ wsId }: { wsId: string }) {
   });
 
   const groups = useMemo(
-    () => homeGroups(mine.data?.sections, running?.taskId ?? null),
-    [mine.data, running],
+    () => homeGroups(mine?.sections, running?.taskId ?? null),
+    [mine, running],
   );
   const hidden = useMemo(
-    () => hiddenCount(mine.data?.sections, groups, running?.taskId ?? null),
-    [groups, mine.data, running],
+    () => hiddenCount(mine?.sections, groups, running?.taskId ?? null),
+    [groups, mine, running],
   );
-  const coming = useMemo(
-    () => nextTasks(mine.data?.sections, running?.taskId ?? null),
-    [mine.data, running],
-  );
+  const coming = useMemo(() => nextTasks(mine?.sections, running?.taskId ?? null), [mine, running]);
   const comingHidden = useMemo(
-    () => nextHidden(mine.data?.sections, coming, running?.taskId ?? null),
-    [coming, mine.data, running],
+    () => nextHidden(mine?.sections, coming, running?.taskId ?? null),
+    [coming, mine, running],
   );
   const listIds = useMemo(() => groupListIds(groups, coming), [coming, groups]);
-  const statusQueries = useQueries({
-    queries: listIds.map((listId) => listStatusesQuery(wsId, listId)),
-  });
-  const statusesByList = useMemo(() => {
-    const map = new Map<string, EffectiveStatus[]>();
-
-    listIds.forEach((listId, index) => {
-      map.set(listId, statusQueries[index]?.data?.statuses ?? NO_STATUSES);
-    });
-
-    return map;
-  }, [listIds, statusQueries]);
+  // Os statuses vêm no payload da Home: antes era uma requisição por List.
+  const statusesByList = home.data?.statusesByList ?? EMPTY_STATUSES;
   const listNames = useMemo(() => {
     const map = new Map<string, string>();
 
@@ -160,46 +126,36 @@ export function HomePage({ wsId }: { wsId: string }) {
       buildDayLine({
         day: now,
         now,
-        events: planner.data?.events ?? [],
-        dueTasks: planner.data?.dueTasks ?? [],
-        entries: entries.data ?? [],
+        events: planner?.events ?? [],
+        dueTasks: planner?.dueTasks ?? [],
+        entries: entries ?? [],
       }),
-    [entries.data, now, planner.data],
+    [entries, now, planner],
   );
 
   // Concluir é a única escrita da Home, e ela tira a linha do dia na hora: a
-  // tarefa fechada deixa de ser "hoje".
+  // tarefa fechada deixa de ser "hoje". Só uma ação do usuário invalida o
+  // payload da Home; fora disso ele vale os cinco minutos do staleTime.
   const patch = useMutation({
     mutationFn: ({ id, body }: { id: string; body: UpdateTaskInput }) => updateTask(wsId, id, body),
     onMutate: ({ id }) => {
-      const key = queryKeys.myTasks(wsId);
-      const snapshot = queryClient.getQueryData<MyTasksResult>(key);
+      const snapshot = queryClient.getQueryData<HomeData>(homeKey);
 
-      queryClient.setQueryData<MyTasksResult>(key, (current) =>
-        current
-          ? {
-              ...current,
-              sections: Object.fromEntries(
-                Object.entries(current.sections).map(([bucket, items]) => [
-                  bucket,
-                  items.filter((item) => item.id !== id),
-                ]),
-              ) as MyTasksResult['sections'],
-            }
-          : current,
+      queryClient.setQueryData<HomeData>(homeKey, (current) =>
+        current ? { ...current, myTasks: withoutTask(current.myTasks, id) } : current,
       );
 
       return snapshot;
     },
     onError: (error, _variables, snapshot) => {
       if (snapshot) {
-        queryClient.setQueryData(queryKeys.myTasks(wsId), snapshot);
+        queryClient.setQueryData(homeKey, snapshot);
       }
 
       toast.error(errorMessage(error));
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.myTasks(wsId) });
+      void queryClient.invalidateQueries({ queryKey: homeKey });
       void queryClient.invalidateQueries({ queryKey: ['workspaces', wsId, 'tasks'] });
       void queryClient.invalidateQueries({ queryKey: queryKeys.tree(wsId) });
       toast.success('Tarefa concluída.');
@@ -215,7 +171,7 @@ export function HomePage({ wsId }: { wsId: string }) {
         <FirstRun
           wsId={wsId}
           name={name}
-          hasTeam={(members.data?.length ?? 0) > 1}
+          hasTeam={(members?.length ?? 0) > 1}
           hasWhatsapp={wa.level !== null}
         />
       </div>
@@ -224,19 +180,19 @@ export function HomePage({ wsId }: { wsId: string }) {
 
   return (
     <div className="mx-auto flex w-full min-w-0 max-w-[1320px] flex-col gap-4 px-4 pb-10 pt-5 md:px-6">
-      {mine.isError ? <FormAlert>{errorMessage(mine.error)}</FormAlert> : null}
+      {home.isError ? <FormAlert>{errorMessage(home.error)}</FormAlert> : null}
 
       <HomeHeader
         wsId={wsId}
         name={name}
-        counts={homeCounts(mine.data?.sections, counts.data, running !== null)}
+        counts={homeCounts(mine?.sections, counts.data, running !== null)}
         now={now}
       />
 
       <DayLine
         wsId={wsId}
         data={dayLine}
-        loading={planner.isPending || entries.isPending}
+        loading={home.isPending}
         nowLabel={formatHourLabel(now)}
       />
 
@@ -245,7 +201,7 @@ export function HomePage({ wsId }: { wsId: string }) {
           <TodayPanel
             wsId={wsId}
             groups={groups}
-            loading={mine.isPending}
+            loading={home.isPending}
             statusesByList={statusesByList}
             listNames={listNames}
             runningTaskId={running?.taskId ?? null}
@@ -265,7 +221,7 @@ export function HomePage({ wsId }: { wsId: string }) {
           <NextPanel
             wsId={wsId}
             tasks={coming}
-            loading={mine.isPending}
+            loading={home.isPending}
             statusesByList={statusesByList}
             listNames={listNames}
             hidden={comingHidden}
@@ -285,14 +241,14 @@ export function HomePage({ wsId }: { wsId: string }) {
         <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-4 xl:max-w-[360px]">
           <ResumePanel
             wsId={wsId}
-            items={(recent.data ?? []).slice(0, RESUME_LIMIT)}
-            loading={recent.isPending}
+            items={(recent ?? []).slice(0, RESUME_LIMIT)}
+            loading={home.isPending}
           />
           <AgendaPanel
             wsId={wsId}
             events={dayLine.events}
             nowPct={dayLine.nowPct}
-            loading={planner.isPending}
+            loading={home.isPending}
           />
           <InboxPanel
             wsId={wsId}
@@ -310,12 +266,25 @@ export function HomePage({ wsId }: { wsId: string }) {
       {admin ? (
         <TeamPulse
           wsId={wsId}
-          workload={workload.data}
+          workload={workload ?? undefined}
           activity={(activity.data?.pages[0]?.items ?? []).slice(0, ACTIVITY_PREVIEW)}
-          members={members.data ?? []}
-          loading={workload.isPending || activity.isPending}
+          members={members ?? []}
+          loading={home.isPending || activity.isPending}
         />
       ) : null}
     </div>
   );
+}
+
+/** A seção de prazo sem a tarefa que acabou de ser concluída. */
+function withoutTask(myTasks: MyTasksResult, id: string): MyTasksResult {
+  return {
+    ...myTasks,
+    sections: Object.fromEntries(
+      Object.entries(myTasks.sections).map(([bucket, items]) => [
+        bucket,
+        items.filter((item) => item.id !== id),
+      ]),
+    ) as MyTasksResult['sections'],
+  };
 }

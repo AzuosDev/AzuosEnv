@@ -5,13 +5,21 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import * as argon2 from 'argon2';
 import { forgetCachedUser } from '../auth/user-cache';
 import { Model, Types } from 'mongoose';
 import { AuthenticatedUser } from '../../common/decorators/current-user.decorator';
 import { escapeRegex } from '../../common/utils/regex';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { AuthProvider, User, UserDocument } from './schemas/user.schema';
+
+/**
+ * O argon2 traz um binding nativo: carregá-lo no topo custa abrir o .node em
+ * todo cold start, mesmo nas requisições que nunca tocam em senha. Só o login,
+ * o cadastro e a troca de senha precisam dele.
+ */
+async function argon2Lib(): Promise<typeof import('argon2')> {
+  return import('argon2');
+}
 
 const DUPLICATE_KEY_ERROR = 11000;
 
@@ -316,7 +324,9 @@ export class UsersService {
    * CPU por login sem ganho prático de segurança aqui. Hash antigo continua
    * sendo verificado: os parâmetros vão dentro do próprio hash.
    */
-  hashPassword(password: string): Promise<string> {
+  async hashPassword(password: string): Promise<string> {
+    const argon2 = await argon2Lib();
+
     return argon2.hash(password, {
       type: argon2.argon2id,
       memoryCost: 19_456,
@@ -331,6 +341,8 @@ export class UsersService {
     }
 
     try {
+      const argon2 = await argon2Lib();
+
       return await argon2.verify(hash, password);
     } catch {
       return false;

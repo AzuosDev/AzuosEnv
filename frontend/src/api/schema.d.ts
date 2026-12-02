@@ -903,6 +903,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspaces/{wsId}/home": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["HomeController_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{wsId}/calendar/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CalendarEventsController_list"];
+        put?: never;
+        post: operations["CalendarEventsController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{wsId}/calendar/events/{eventId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CalendarEventsController_get"];
+        put?: never;
+        post?: never;
+        delete: operations["CalendarEventsController_remove"];
+        options?: never;
+        head?: never;
+        patch: operations["CalendarEventsController_update"];
+        trace?: never;
+    };
+    "/api/v1/workspaces/{wsId}/me/planner": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PlannerController_plan"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{wsId}/me/planner/blocks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PlannerController_block"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{wsId}/lists/{listId}/tasks": {
         parameters: {
             query?: never;
@@ -1169,6 +1249,547 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["CustomFieldsController_reorder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{wsId}/integrations/google": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GoogleIntegrationController_status"];
+        put?: never;
+        post?: never;
+        delete: operations["GoogleIntegrationController_disconnect"];
+        options?: never;
+        head?: never;
+        patch: operations["GoogleIntegrationController_chooseCalendar"];
+        trace?: never;
+    };
+    "/api/v1/workspaces/{wsId}/integrations/google/auth-url": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["GoogleIntegrationController_authUrl"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{wsId}/integrations/google/calendars": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GoogleIntegrationController_calendars"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/google/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GoogleCallbackController_callback"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{wsId}/favorites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FavoritesController_list"];
+        put?: never;
+        post: operations["FavoritesController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{wsId}/favorites/{favoriteId}/reorder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FavoritesController_reorder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{wsId}/favorites/{favoriteId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["FavoritesController_remove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{wsId}/me/recent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["RecentsController_recent"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{wsId}/inbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["InboxController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{wsId}/inbox/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["InboxController_counts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{wsId}/inbox/read-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["InboxController_readAll"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{wsId}/inbox/{notificationId}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["InboxController_read"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{wsId}/inbox/{notificationId}/unread": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["InboxController_unread"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{wsId}/inbox/{notificationId}/snooze": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["InboxController_snooze"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{wsId}/inbox/{notificationId}/clear": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["InboxController_clear"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/me/notification-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["NotificationSettingsController_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["NotificationSettingsController_update"];
+        trace?: never;
+    };
+    "/api/v1/workspaces/{wsId}/reminders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["RemindersController_list"];
+        put?: never;
+        post: operations["RemindersController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{wsId}/reminders/{reminderId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["RemindersController_get"];
+        put?: never;
+        post?: never;
+        delete: operations["RemindersController_remove"];
+        options?: never;
+        head?: never;
+        patch: operations["RemindersController_update"];
+        trace?: never;
+    };
+    "/api/v1/users/me/push-subscriptions/public-key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Chave pública VAPID
+         * @description Vazia quando o servidor não tem push configurado; o front esconde a opção.
+         */
+        get: operations["PushController_publicKey"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/me/push-subscriptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Registra este navegador para receber push
+         * @description O endpoint é a identidade da inscrição: reinscrever o mesmo não duplica.
+         */
+        post: operations["PushController_subscribe"];
+        /** Para de receber push neste navegador */
+        delete: operations["PushController_unsubscribe"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/me/push-subscriptions/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Manda um aviso de teste para os dispositivos deste usuário
+         * @description Devolve o resultado de cada dispositivo (status do serviço de push e motivo da falha), e remove a inscrição que o navegador descartou ou que nasceu com outra chave VAPID.
+         */
+        post: operations["PushController_test"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{wsId}/time/timer/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["TimerController_start"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{wsId}/time/timer/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["TimerController_stop"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{wsId}/time/timer/current": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["TimerController_current"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{wsId}/time/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["TimeEntriesController_list"];
+        put?: never;
+        post: operations["TimeEntriesController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{wsId}/time/entries/{entryId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["TimeEntriesController_remove"];
+        options?: never;
+        head?: never;
+        patch: operations["TimeEntriesController_update"];
+        trace?: never;
+    };
+    "/api/v1/workspaces/{wsId}/timesheets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["TimesheetsController_grid"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{wsId}/timesheets/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["TimesheetsController_export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{wsId}/timesheets/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["TimesheetsController_submit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{wsId}/timesheets/approvals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["TimesheetsController_approvals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{wsId}/timesheets/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["TimesheetsController_approve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{wsId}/timesheets/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["TimesheetsController_reject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{wsId}/workload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["WorkloadController_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1639,227 +2260,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/workspaces/{wsId}/inbox": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["InboxController_list"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/workspaces/{wsId}/inbox/counts": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["InboxController_counts"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/workspaces/{wsId}/inbox/read-all": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["InboxController_readAll"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/workspaces/{wsId}/inbox/{notificationId}/read": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["InboxController_read"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/workspaces/{wsId}/inbox/{notificationId}/unread": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["InboxController_unread"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/workspaces/{wsId}/inbox/{notificationId}/snooze": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["InboxController_snooze"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/workspaces/{wsId}/inbox/{notificationId}/clear": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["InboxController_clear"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/users/me/notification-settings": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["NotificationSettingsController_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch: operations["NotificationSettingsController_update"];
-        trace?: never;
-    };
-    "/api/v1/workspaces/{wsId}/reminders": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["RemindersController_list"];
-        put?: never;
-        post: operations["RemindersController_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/workspaces/{wsId}/reminders/{reminderId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["RemindersController_get"];
-        put?: never;
-        post?: never;
-        delete: operations["RemindersController_remove"];
-        options?: never;
-        head?: never;
-        patch: operations["RemindersController_update"];
-        trace?: never;
-    };
-    "/api/v1/users/me/push-subscriptions/public-key": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Chave pública VAPID
-         * @description Vazia quando o servidor não tem push configurado; o front esconde a opção.
-         */
-        get: operations["PushController_publicKey"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/users/me/push-subscriptions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Registra este navegador para receber push
-         * @description O endpoint é a identidade da inscrição: reinscrever o mesmo não duplica.
-         */
-        post: operations["PushController_subscribe"];
-        /** Para de receber push neste navegador */
-        delete: operations["PushController_unsubscribe"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/users/me/push-subscriptions/test": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Manda um aviso de teste para os dispositivos deste usuário
-         * @description Devolve o resultado de cada dispositivo (status do serviço de push e motivo da falha), e remove a inscrição que o navegador descartou ou que nasceu com outra chave VAPID.
-         */
-        post: operations["PushController_test"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/realtime/token": {
         parameters: {
             query?: never;
@@ -1888,70 +2288,6 @@ export interface paths {
             cookie?: never;
         };
         get: operations["SearchController_run"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/workspaces/{wsId}/favorites": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["FavoritesController_list"];
-        put?: never;
-        post: operations["FavoritesController_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/workspaces/{wsId}/favorites/{favoriteId}/reorder": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["FavoritesController_reorder"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/workspaces/{wsId}/favorites/{favoriteId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete: operations["FavoritesController_remove"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/workspaces/{wsId}/me/recent": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["RecentsController_recent"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2016,198 +2352,6 @@ export interface paths {
             cookie?: never;
         };
         get: operations["ArchivedController_list"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/workspaces/{wsId}/time/timer/start": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["TimerController_start"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/workspaces/{wsId}/time/timer/stop": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["TimerController_stop"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/workspaces/{wsId}/time/timer/current": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["TimerController_current"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/workspaces/{wsId}/time/entries": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["TimeEntriesController_list"];
-        put?: never;
-        post: operations["TimeEntriesController_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/workspaces/{wsId}/time/entries/{entryId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete: operations["TimeEntriesController_remove"];
-        options?: never;
-        head?: never;
-        patch: operations["TimeEntriesController_update"];
-        trace?: never;
-    };
-    "/api/v1/workspaces/{wsId}/timesheets": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["TimesheetsController_grid"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/workspaces/{wsId}/timesheets/export": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["TimesheetsController_export"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/workspaces/{wsId}/timesheets/submit": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["TimesheetsController_submit"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/workspaces/{wsId}/timesheets/approvals": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["TimesheetsController_approvals"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/workspaces/{wsId}/timesheets/approve": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["TimesheetsController_approve"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/workspaces/{wsId}/timesheets/reject": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["TimesheetsController_reject"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/workspaces/{wsId}/workload": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["WorkloadController_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2881,134 +3025,6 @@ export interface paths {
             cookie?: never;
         };
         get: operations["ChatActivityController_activity"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/workspaces/{wsId}/calendar/events": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["CalendarEventsController_list"];
-        put?: never;
-        post: operations["CalendarEventsController_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/workspaces/{wsId}/calendar/events/{eventId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["CalendarEventsController_get"];
-        put?: never;
-        post?: never;
-        delete: operations["CalendarEventsController_remove"];
-        options?: never;
-        head?: never;
-        patch: operations["CalendarEventsController_update"];
-        trace?: never;
-    };
-    "/api/v1/workspaces/{wsId}/me/planner": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["PlannerController_plan"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/workspaces/{wsId}/me/planner/blocks": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["PlannerController_block"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/workspaces/{wsId}/integrations/google": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["GoogleIntegrationController_status"];
-        put?: never;
-        post?: never;
-        delete: operations["GoogleIntegrationController_disconnect"];
-        options?: never;
-        head?: never;
-        patch: operations["GoogleIntegrationController_chooseCalendar"];
-        trace?: never;
-    };
-    "/api/v1/workspaces/{wsId}/integrations/google/auth-url": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["GoogleIntegrationController_authUrl"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/workspaces/{wsId}/integrations/google/calendars": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["GoogleIntegrationController_calendars"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/integrations/google/callback": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["GoogleCallbackController_callback"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4860,58 +4876,6 @@ export interface components {
         WorkspaceTreeDto: {
             spaces: components["schemas"]["TreeSpaceDto"][];
         };
-        TaskCustomFieldDto: {
-            fieldId: string;
-            /** @description Valor conforme o tipo do campo; null limpa. */
-            value?: Record<string, never>;
-        };
-        TaskRecurrenceDto: {
-            /** @example FREQ=WEEKLY;INTERVAL=1 */
-            rrule: string;
-            /** @enum {string} */
-            mode: "onComplete" | "onSchedule";
-            /** @description Padrão true; false reabre a própria tarefa. */
-            createNew?: boolean;
-        };
-        CreateTaskDto: {
-            /** @example Corrigir fechamento de caixa */
-            name: string;
-            /** @description Identificador estável importado do sistema de origem. */
-            externalId?: string | null;
-            /** @description JSON do editor. */
-            description?: {
-                [key: string]: unknown;
-            } | null;
-            /** @description Texto puro da descrição, usado na busca. */
-            descriptionText?: string;
-            /** @description Status do conjunto da List; ausente usa o primeiro. */
-            statusId?: string;
-            /** @enum {string|null} */
-            priority?: "urgent" | "high" | "normal" | "low" | null;
-            assigneeIds?: string[];
-            watcherIds?: string[];
-            tagIds?: string[];
-            /** @description UTC ISO 8601. */
-            startAt?: string | null;
-            /** @description UTC ISO 8601. */
-            dueAt?: string | null;
-            /** @description Padrão false: o prazo é só o dia. */
-            dueHasTime?: boolean;
-            estimateMinutes?: number | null;
-            points?: number | null;
-            /**
-             * @description Padrão task.
-             * @enum {string}
-             */
-            type?: "task" | "bug" | "milestone" | "meeting";
-            customFields?: components["schemas"]["TaskCustomFieldDto"][];
-            /** @description Permite completar campos obrigatórios depois da criação inline na List. */
-            allowIncompleteRequiredFields?: boolean;
-            /** @description null remove a recorrência. */
-            recurrence?: components["schemas"]["TaskRecurrenceDto"] | null;
-            /** @description Tarefa pai; a subtarefa fica na List do pai. */
-            parentTaskId?: string | null;
-        };
         TaskCustomFieldValue: {
             fieldId: components["schemas"]["ObjectId"];
             value: Record<string, never>;
@@ -4969,6 +4933,259 @@ export interface components {
             archivedAt: string | null;
             /** Format: date-time */
             deletedAt: string | null;
+        };
+        MyTasksSectionsDto: {
+            /** @description Prazo já passou. */
+            overdue: components["schemas"]["Task"][];
+            /** @description Prazo é hoje. */
+            today: components["schemas"]["Task"][];
+            /** @description Prazo nos próximos sete dias. */
+            next7: components["schemas"]["Task"][];
+            /** @description Prazo depois dos próximos sete dias. */
+            later: components["schemas"]["Task"][];
+            /** @description Tarefa sem prazo. */
+            noDate: components["schemas"]["Task"][];
+        };
+        MyTasksResultDto: {
+            /**
+             * @description Fuso usado para montar as seções.
+             * @example America/Sao_Paulo
+             */
+            timezone: string;
+            sections: components["schemas"]["MyTasksSectionsDto"];
+        };
+        HomeListStatusesDto: {
+            statusSetId: string;
+            /** @example Dev Azuos */
+            name: string;
+            /**
+             * @description De onde vêm os statuses.
+             * @enum {string}
+             */
+            source: "list" | "folder" | "space";
+            statuses: components["schemas"]["EffectiveStatusDto"][];
+            /** @description List a que estes statuses pertencem. */
+            listId: string;
+        };
+        FavoriteEntityDto: {
+            id: string;
+            name: string;
+            /** @example AZD-142 */
+            customId?: string;
+            spaceId?: string;
+            folderId?: string | null;
+            listId?: string;
+        };
+        RecentItemDto: {
+            /** @enum {string} */
+            entityType: "task" | "list" | "doc";
+            entityId: string;
+            /** Format: date-time */
+            openedAt: string;
+            entity: components["schemas"]["FavoriteEntityDto"];
+        };
+        RecentItemsDto: {
+            items: components["schemas"]["RecentItemDto"][];
+        };
+        HomeMembersDto: {
+            items: components["schemas"]["WorkspaceMemberWithUserDto"][];
+            /** @description Cursor da próxima página. */
+            nextCursor: string | null;
+        };
+        CalendarEvent: {
+            workspaceId: components["schemas"]["ObjectId"];
+            /** @description Owner of the event; the planner of this user is the one that shows it. */
+            userId: components["schemas"]["ObjectId"];
+            title: string;
+            /** Format: date-time */
+            start: string;
+            /** Format: date-time */
+            end: string;
+            allDay: boolean;
+            attendeeIds: components["schemas"]["ObjectId"][];
+            /** @description Set when the event is a time block of a task. */
+            taskId: components["schemas"]["ObjectId"] | null;
+            meetUrl: string | null;
+            /** @description RRULE of the series, as in the recurrence of a task. */
+            recurrence: string | null;
+            /** @enum {string} */
+            source: "google" | "local";
+            /** @description Id of the event in the external calendar, when it came from one. */
+            externalId: string | null;
+        };
+        PlannerResultDto: {
+            /** @description Começo do período em UTC ISO 8601. */
+            from: string;
+            /** @description Fim do período em UTC ISO 8601. */
+            to: string;
+            events: components["schemas"]["CalendarEvent"][];
+            /** @description Tarefas minhas com prazo no período. */
+            dueTasks: components["schemas"]["Task"][];
+            /** @description Tarefas minhas em aberto sem bloco de tempo. */
+            unscheduledTasks: components["schemas"]["Task"][];
+        };
+        TimeEntry: {
+            workspaceId: components["schemas"]["ObjectId"];
+            userId: components["schemas"]["ObjectId"];
+            taskId: components["schemas"]["ObjectId"];
+            /** Format: date-time */
+            start: string;
+            /**
+             * Format: date-time
+             * @description Null while the timer is running; a user has one running entry at a time.
+             */
+            end: string | null;
+            durationMinutes: number;
+            billable: boolean;
+            note: string;
+            /** @enum {string} */
+            source: "timer" | "manual";
+            /** @enum {string} */
+            approvalStatus: "draft" | "submitted" | "approved" | "rejected";
+            approvedBy: components["schemas"]["ObjectId"] | null;
+        };
+        HomeDayEntriesDto: {
+            items: components["schemas"]["TimeEntry"][];
+            /** @description Cursor da próxima página. */
+            nextCursor: string | null;
+        };
+        WorkloadMemberDto: {
+            userId: string;
+            name: string;
+            /** @description Capacidade diária do membro na métrica escolhida. */
+            capacityPerDay: number;
+            /** @description Capacidade somada do recorte (capacityPerDay × dias). */
+            capacity: number;
+            /** @description Valor somado do recorte. */
+            total: number;
+            /** @description Valor por dia (YYYY-MM-DD) do recorte; todo dia do recorte vem preenchido. */
+            byDay: {
+                [key: string]: number;
+            };
+        };
+        WorkloadResultDto: {
+            /** @description Primeiro dia do recorte (YYYY-MM-DD). */
+            from: string;
+            /** @description Último dia do recorte (YYYY-MM-DD). */
+            to: string;
+            /** @enum {string} */
+            metric: "tasks" | "hours" | "points";
+            /** @description Fuso do workspace usado para fechar cada dia. */
+            timezone: string;
+            /** @description Dias do recorte, em ordem. */
+            days: string[];
+            /** @description Membros ativos do workspace. */
+            members: components["schemas"]["WorkloadMemberDto"][];
+        };
+        HomePayloadDto: {
+            myTasks: components["schemas"]["MyTasksResultDto"];
+            /** @description Statuses das Lists das tarefas, para o círculo de concluir. */
+            statuses: components["schemas"]["HomeListStatusesDto"][];
+            recent: components["schemas"]["RecentItemsDto"];
+            members: components["schemas"]["HomeMembersDto"];
+            planner: components["schemas"]["PlannerResultDto"];
+            dayEntries: components["schemas"]["HomeDayEntriesDto"];
+            /** @description Carga da semana; null para quem não administra ou sem o recorte. */
+            workload: components["schemas"]["WorkloadResultDto"] | null;
+        };
+        CreateCalendarEventDto: {
+            /** @example Daily uSolutionsPDV */
+            title: string;
+            /** @description Início em UTC ISO 8601. */
+            start: string;
+            /** @description Fim em UTC ISO 8601; precisa ser depois do início. */
+            end: string;
+            /** @description Padrao: false. */
+            allDay?: boolean;
+            /** @description Membros ativos do workspace. */
+            attendeeIds?: string[];
+            /** @description Tarefa do bloco de tempo. */
+            taskId?: string | null;
+            /**
+             * Format: uri
+             * @example https://meet.google.com/abc-defg-hij
+             */
+            meetUrl?: string | null;
+            /** @example FREQ=WEEKLY;BYDAY=MO,WE */
+            recurrence?: string | null;
+        };
+        CalendarEventsDto: {
+            items: components["schemas"]["CalendarEvent"][];
+        };
+        UpdateCalendarEventDto: {
+            title?: string;
+            start?: string;
+            end?: string;
+            allDay?: boolean;
+            attendeeIds?: string[];
+            /** @description null desfaz o bloco de tempo. */
+            taskId?: string | null;
+            /**
+             * Format: uri
+             * @description null remove o link da reunião.
+             */
+            meetUrl?: string | null;
+            /** @description null encerra a recorrência. */
+            recurrence?: string | null;
+        };
+        CreateTimeBlockDto: {
+            taskId: string;
+            /** @description Início do bloco em UTC ISO 8601. */
+            start: string;
+            /** @description Fim do bloco em UTC ISO 8601. */
+            end: string;
+        };
+        TaskCustomFieldDto: {
+            fieldId: string;
+            /** @description Valor conforme o tipo do campo; null limpa. */
+            value?: Record<string, never>;
+        };
+        TaskRecurrenceDto: {
+            /** @example FREQ=WEEKLY;INTERVAL=1 */
+            rrule: string;
+            /** @enum {string} */
+            mode: "onComplete" | "onSchedule";
+            /** @description Padrão true; false reabre a própria tarefa. */
+            createNew?: boolean;
+        };
+        CreateTaskDto: {
+            /** @example Corrigir fechamento de caixa */
+            name: string;
+            /** @description Identificador estável importado do sistema de origem. */
+            externalId?: string | null;
+            /** @description JSON do editor. */
+            description?: {
+                [key: string]: unknown;
+            } | null;
+            /** @description Texto puro da descrição, usado na busca. */
+            descriptionText?: string;
+            /** @description Status do conjunto da List; ausente usa o primeiro. */
+            statusId?: string;
+            /** @enum {string|null} */
+            priority?: "urgent" | "high" | "normal" | "low" | null;
+            assigneeIds?: string[];
+            watcherIds?: string[];
+            tagIds?: string[];
+            /** @description UTC ISO 8601. */
+            startAt?: string | null;
+            /** @description UTC ISO 8601. */
+            dueAt?: string | null;
+            /** @description Padrão false: o prazo é só o dia. */
+            dueHasTime?: boolean;
+            estimateMinutes?: number | null;
+            points?: number | null;
+            /**
+             * @description Padrão task.
+             * @enum {string}
+             */
+            type?: "task" | "bug" | "milestone" | "meeting";
+            customFields?: components["schemas"]["TaskCustomFieldDto"][];
+            /** @description Permite completar campos obrigatórios depois da criação inline na List. */
+            allowIncompleteRequiredFields?: boolean;
+            /** @description null remove a recorrência. */
+            recurrence?: components["schemas"]["TaskRecurrenceDto"] | null;
+            /** @description Tarefa pai; a subtarefa fica na List do pai. */
+            parentTaskId?: string | null;
         };
         FieldFilterDto: {
             fieldId: string;
@@ -5226,26 +5443,6 @@ export interface components {
         SecondaryListDto: {
             listId: string;
         };
-        MyTasksSectionsDto: {
-            /** @description Prazo já passou. */
-            overdue: components["schemas"]["Task"][];
-            /** @description Prazo é hoje. */
-            today: components["schemas"]["Task"][];
-            /** @description Prazo nos próximos sete dias. */
-            next7: components["schemas"]["Task"][];
-            /** @description Prazo depois dos próximos sete dias. */
-            later: components["schemas"]["Task"][];
-            /** @description Tarefa sem prazo. */
-            noDate: components["schemas"]["Task"][];
-        };
-        MyTasksResultDto: {
-            /**
-             * @description Fuso usado para montar as seções.
-             * @example America/Sao_Paulo
-             */
-            timezone: string;
-            sections: components["schemas"]["MyTasksSectionsDto"];
-        };
         CreateTagDto: {
             spaceId: string;
             /** @example backend */
@@ -5303,6 +5500,364 @@ export interface components {
             config?: components["schemas"]["CustomFieldConfigDto"];
             /** @description Padrão false. */
             required?: boolean;
+        };
+        GoogleStatusResultDto: {
+            /** @description Conta do Google conectada neste workspace. */
+            connected: boolean;
+            /** @example pessoa@azuos.dev */
+            email: string | null;
+            /**
+             * @description Agenda escolhida.
+             * @example primary
+             */
+            calendarId: string | null;
+            /** Format: date-time */
+            syncedAt: string | null;
+            /** @description False quando o servidor não tem credencial do Google. */
+            available: boolean;
+        };
+        GoogleAuthUrlResultDto: {
+            /** @description URL da tela de consentimento. */
+            url: string;
+        };
+        GoogleCalendarDto: {
+            id: string;
+            name: string;
+            /** @description Agenda principal da conta. */
+            primary: boolean;
+            /** @description A conta pode gravar eventos nela. */
+            writable: boolean;
+        };
+        GoogleCalendarsResultDto: {
+            /** @description Agendas da conta conectada. */
+            items: components["schemas"]["GoogleCalendarDto"][];
+        };
+        ChooseCalendarDto: {
+            /**
+             * @description Agenda do Google que a sincronização usa.
+             * @example primary
+             */
+            calendarId: string;
+        };
+        GoogleCallbackResultDto: {
+            /** @example true */
+            connected: boolean;
+            /** @example pessoa@azuos.dev */
+            email: string | null;
+            workspaceId: string;
+        };
+        CreateFavoriteDto: {
+            /** @enum {string} */
+            entityType: "space" | "folder" | "list" | "task" | "doc";
+            entityId: string;
+        };
+        FavoriteItemDto: {
+            id: string;
+            /** @enum {string} */
+            entityType: "space" | "folder" | "list" | "task" | "doc";
+            entityId: string;
+            /** @description Ordem manual (fractional indexing). */
+            position: string;
+            entity: components["schemas"]["FavoriteEntityDto"] | null;
+        };
+        Notification: {
+            workspaceId: components["schemas"]["ObjectId"];
+            /** @description Who receives the entry; never the actor. */
+            userId: components["schemas"]["ObjectId"];
+            /** @enum {string} */
+            type: "invited" | "overdue" | "assigned" | "mentioned" | "commented" | "statusChanged" | "dueSoon" | "reminder" | "commentAssigned" | "automation" | "chatMention" | "chatMessage" | "formSubmitted" | "aiSummary" | "whatsappMessage" | "whatsappAssigned" | "whatsappConnection";
+            /** @enum {string} */
+            entityType: "message" | "comment" | "workspace" | "task" | "reminder" | "whatsappConversation";
+            entityId: components["schemas"]["ObjectId"];
+            /** @description Null on entries the system generated by itself (cron, reminders). */
+            actorId: components["schemas"]["ObjectId"] | null;
+            /** @description Everything the inbox card needs to render without another read. */
+            data: {
+                [key: string]: unknown;
+            };
+            /** @enum {string} */
+            bucket: "primary" | "other";
+            /** Format: date-time */
+            readAt: string | null;
+            /**
+             * Format: date-time
+             * @description While in the future the entry only shows up on the `later` tab.
+             */
+            snoozedUntil: string | null;
+            /** Format: date-time */
+            clearedAt: string | null;
+        };
+        InboxCountsDto: {
+            /**
+             * @description Não lidas da aba principal.
+             * @example 2
+             */
+            primary: number;
+            /**
+             * @description Não lidas da aba Outros.
+             * @example 0
+             */
+            other: number;
+            /**
+             * @description Total da aba Depois (adiadas).
+             * @example 0
+             */
+            later: number;
+            /**
+             * @description Total da aba Limpas.
+             * @example 0
+             */
+            cleared: number;
+            /**
+             * @description Não lidas somando principal e Outros.
+             * @example 2
+             */
+            unread: number;
+        };
+        ReadAllResultDto: {
+            /**
+             * @description Quantas notificações saíram de não lidas.
+             * @example 7
+             */
+            updated: number;
+        };
+        SnoozeNotificationDto: {
+            /** @description Momento em que a notificação volta para a caixa de entrada. */
+            until: string;
+        };
+        NotificationChannelsStateDto: {
+            inbox: boolean;
+            email: boolean;
+            push: boolean;
+        };
+        NotificationPreferencesDto: {
+            assigned: components["schemas"]["NotificationChannelsStateDto"];
+            mentioned: components["schemas"]["NotificationChannelsStateDto"];
+            commented: components["schemas"]["NotificationChannelsStateDto"];
+            statusChanged: components["schemas"]["NotificationChannelsStateDto"];
+            dueSoon: components["schemas"]["NotificationChannelsStateDto"];
+            overdue: components["schemas"]["NotificationChannelsStateDto"];
+            reminder: components["schemas"]["NotificationChannelsStateDto"];
+            invited: components["schemas"]["NotificationChannelsStateDto"];
+            commentAssigned: components["schemas"]["NotificationChannelsStateDto"];
+            automation: components["schemas"]["NotificationChannelsStateDto"];
+            chatMention: components["schemas"]["NotificationChannelsStateDto"];
+            chatMessage: components["schemas"]["NotificationChannelsStateDto"];
+            formSubmitted: components["schemas"]["NotificationChannelsStateDto"];
+            aiSummary: components["schemas"]["NotificationChannelsStateDto"];
+            whatsappMessage: components["schemas"]["NotificationChannelsStateDto"];
+            whatsappAssigned: components["schemas"]["NotificationChannelsStateDto"];
+            whatsappConnection: components["schemas"]["NotificationChannelsStateDto"];
+        };
+        NotificationChannelsDto: {
+            inbox?: boolean;
+            email?: boolean;
+            /** @description Notificação do sistema por Web Push. */
+            push?: boolean;
+        };
+        NotificationTypeSettingsDto: {
+            assigned?: components["schemas"]["NotificationChannelsDto"];
+            mentioned?: components["schemas"]["NotificationChannelsDto"];
+            commented?: components["schemas"]["NotificationChannelsDto"];
+            statusChanged?: components["schemas"]["NotificationChannelsDto"];
+            dueSoon?: components["schemas"]["NotificationChannelsDto"];
+            overdue?: components["schemas"]["NotificationChannelsDto"];
+            reminder?: components["schemas"]["NotificationChannelsDto"];
+            invited?: components["schemas"]["NotificationChannelsDto"];
+            commentAssigned?: components["schemas"]["NotificationChannelsDto"];
+            automation?: components["schemas"]["NotificationChannelsDto"];
+            chatMention?: components["schemas"]["NotificationChannelsDto"];
+            chatMessage?: components["schemas"]["NotificationChannelsDto"];
+            formSubmitted?: components["schemas"]["NotificationChannelsDto"];
+            aiSummary?: components["schemas"]["NotificationChannelsDto"];
+            whatsappMessage?: components["schemas"]["NotificationChannelsDto"];
+            whatsappAssigned?: components["schemas"]["NotificationChannelsDto"];
+            whatsappConnection?: components["schemas"]["NotificationChannelsDto"];
+        };
+        UpdateNotificationSettingsDto: {
+            /** @description Tipos: assigned, mentioned, commented, statusChanged, dueSoon, overdue, reminder, invited, commentAssigned, automation, chatMention, chatMessage, formSubmitted, aiSummary, whatsappMessage, whatsappAssigned, whatsappConnection. */
+            types: components["schemas"]["NotificationTypeSettingsDto"];
+        };
+        CreateReminderDto: {
+            text: string;
+            /** @description Data/hora em UTC ISO 8601. */
+            remindAt: string;
+            /**
+             * @default none
+             * @enum {string}
+             */
+            recurrence: "none" | "daily" | "weekly" | "monthly";
+            /** @description Tarefa relacionada; precisa ser visível para você. */
+            taskId?: string | null;
+        };
+        Reminder: {
+            userId: components["schemas"]["ObjectId"];
+            workspaceId: components["schemas"]["ObjectId"];
+            text: string;
+            /** Format: date-time */
+            remindAt: string;
+            /** @enum {string} */
+            recurrence: "none" | "daily" | "weekly" | "monthly";
+            taskId: components["schemas"]["ObjectId"] | null;
+            /**
+             * Format: date-time
+             * @description Set when the reminder was delivered and does not repeat.
+             */
+            doneAt: string | null;
+        };
+        UpdateReminderDto: {
+            text?: string;
+            remindAt?: string;
+            /** @enum {string} */
+            recurrence?: "none" | "daily" | "weekly" | "monthly";
+            /** @description null remove a tarefa relacionada. */
+            taskId?: string | null;
+            /** @description true conclui o lembrete; false reabre. */
+            done?: boolean;
+        };
+        PushPublicKeyDto: {
+            /** @description Chave pública VAPID; vazia quando o push não está configurado no servidor. */
+            publicKey: string;
+        };
+        PushSubscriptionKeysDto: {
+            /** @description Chave pública do navegador (p256dh). */
+            p256dh: string;
+            /** @description Segredo de autenticação do navegador. */
+            auth: string;
+        };
+        CreatePushSubscriptionDto: {
+            /**
+             * Format: uri
+             * @description Endpoint do serviço de push do navegador.
+             */
+            endpoint: string;
+            keys: components["schemas"]["PushSubscriptionKeysDto"];
+            /** @description Identificação do dispositivo, para a tela de ajustes. */
+            userAgent?: string;
+        };
+        PushSubscriptionResultDto: {
+            /** @description Id da inscrição guardada. */
+            id: string;
+        };
+        PushDeliveryResultDto: {
+            /** @description Serviço de push do navegador (fcm.googleapis.com, wns2-…). */
+            host: string;
+            /** @description O serviço de push aceitou o aviso. */
+            ok: boolean;
+            /** @description Status devolvido pelo serviço de push; nulo quando a falha foi antes do envio. */
+            statusCode: number | null;
+            /** @description Motivo da falha; vazio quando deu certo. */
+            message: string;
+        };
+        PushTestResultDto: {
+            /** @description O servidor tem chaves VAPID configuradas. */
+            configured: boolean;
+            /** @description Um resultado por dispositivo. */
+            results: components["schemas"]["PushDeliveryResultDto"][];
+        };
+        StartTimerDto: {
+            /** @description Tarefa cronometrada. */
+            taskId: string;
+        };
+        TimerResultDto: {
+            /** @description Cronômetro iniciado. */
+            entry: components["schemas"]["TimeEntry"];
+            /** @description Cronômetro anterior, que este start parou; null quando não havia nenhum. */
+            stopped: components["schemas"]["TimeEntry"] | null;
+        };
+        TimerStateDto: {
+            /** @description Lançamento em andamento do usuário; null quando não há cronômetro. */
+            entry: components["schemas"]["TimeEntry"] | null;
+        };
+        CreateTimeEntryDto: {
+            taskId: string;
+            /** @description Início em UTC ISO 8601. */
+            start: string;
+            /** @description Fim; dispensável quando vem durationMinutes. */
+            end?: string;
+            durationMinutes?: number;
+            billable?: boolean;
+            note?: string;
+        };
+        UpdateTimeEntryDto: {
+            start?: string;
+            end?: string;
+            durationMinutes?: number;
+            billable?: boolean;
+            note?: string;
+        };
+        TimesheetRowDto: {
+            taskId: string;
+            customId: string;
+            name: string;
+            listId: string;
+            listName: string;
+            /** @description Cliente da List; vazio quando não há. */
+            client: string;
+            /** @description Minutos por dia, com a data YYYY-MM-DD na chave. */
+            minutes: {
+                [key: string]: number;
+            };
+            total: number;
+            billableMinutes: number;
+        };
+        TimesheetTotalsDto: {
+            byDay: {
+                [key: string]: number;
+            };
+            total: number;
+            billableMinutes: number;
+        };
+        TimesheetDto: {
+            userId: string;
+            /** @example America/Sao_Paulo */
+            timezone: string;
+            /** @description Segunda-feira da semana (YYYY-MM-DD). */
+            weekStart: string;
+            /** @description Domingo da semana (YYYY-MM-DD). */
+            weekEnd: string;
+            /** @description Os sete dias da semana, de segunda a domingo. */
+            days: string[];
+            rows: components["schemas"]["TimesheetRowDto"][];
+            totals: components["schemas"]["TimesheetTotalsDto"];
+            /** @enum {string} */
+            approvalStatus: "draft" | "submitted" | "approved" | "rejected";
+            /** @description Lançamentos da semana. */
+            entries: number;
+        };
+        SubmitTimesheetDto: {
+            /** @description Qualquer dia da semana enviada. */
+            weekStart: string;
+        };
+        TimesheetSubmitResultDto: {
+            weekStart: string;
+            /** @enum {string} */
+            approvalStatus: "draft" | "submitted" | "approved" | "rejected";
+            /** @description Lançamentos que mudaram de status. */
+            updated: number;
+        };
+        TimesheetApprovalDto: {
+            userId: string;
+            name: string;
+            weekStart: string;
+            totalMinutes: number;
+            billableMinutes: number;
+            entries: number;
+        };
+        TimesheetApprovalsDto: {
+            items: components["schemas"]["TimesheetApprovalDto"][];
+        };
+        ReviewTimesheetDto: {
+            userId: string;
+            weekStart: string;
+        };
+        TimesheetReviewResultDto: {
+            weekStart: string;
+            /** @enum {string} */
+            approvalStatus: "draft" | "submitted" | "approved" | "rejected";
+            /** @description Lançamentos que mudaram de status. */
+            updated: number;
+            userId: string;
         };
         CreateChecklistDto: {
             /** @example Critérios de aceite */
@@ -5537,201 +6092,6 @@ export interface components {
             /** @description Padrão false. */
             pinned?: boolean;
         };
-        Notification: {
-            workspaceId: components["schemas"]["ObjectId"];
-            /** @description Who receives the entry; never the actor. */
-            userId: components["schemas"]["ObjectId"];
-            /** @enum {string} */
-            type: "invited" | "overdue" | "assigned" | "mentioned" | "commented" | "statusChanged" | "dueSoon" | "reminder" | "commentAssigned" | "automation" | "chatMention" | "chatMessage" | "formSubmitted" | "aiSummary" | "whatsappMessage" | "whatsappAssigned" | "whatsappConnection";
-            /** @enum {string} */
-            entityType: "message" | "comment" | "workspace" | "task" | "reminder" | "whatsappConversation";
-            entityId: components["schemas"]["ObjectId"];
-            /** @description Null on entries the system generated by itself (cron, reminders). */
-            actorId: components["schemas"]["ObjectId"] | null;
-            /** @description Everything the inbox card needs to render without another read. */
-            data: {
-                [key: string]: unknown;
-            };
-            /** @enum {string} */
-            bucket: "primary" | "other";
-            /** Format: date-time */
-            readAt: string | null;
-            /**
-             * Format: date-time
-             * @description While in the future the entry only shows up on the `later` tab.
-             */
-            snoozedUntil: string | null;
-            /** Format: date-time */
-            clearedAt: string | null;
-        };
-        InboxCountsDto: {
-            /**
-             * @description Não lidas da aba principal.
-             * @example 2
-             */
-            primary: number;
-            /**
-             * @description Não lidas da aba Outros.
-             * @example 0
-             */
-            other: number;
-            /**
-             * @description Total da aba Depois (adiadas).
-             * @example 0
-             */
-            later: number;
-            /**
-             * @description Total da aba Limpas.
-             * @example 0
-             */
-            cleared: number;
-            /**
-             * @description Não lidas somando principal e Outros.
-             * @example 2
-             */
-            unread: number;
-        };
-        ReadAllResultDto: {
-            /**
-             * @description Quantas notificações saíram de não lidas.
-             * @example 7
-             */
-            updated: number;
-        };
-        SnoozeNotificationDto: {
-            /** @description Momento em que a notificação volta para a caixa de entrada. */
-            until: string;
-        };
-        NotificationChannelsStateDto: {
-            inbox: boolean;
-            email: boolean;
-            push: boolean;
-        };
-        NotificationPreferencesDto: {
-            assigned: components["schemas"]["NotificationChannelsStateDto"];
-            mentioned: components["schemas"]["NotificationChannelsStateDto"];
-            commented: components["schemas"]["NotificationChannelsStateDto"];
-            statusChanged: components["schemas"]["NotificationChannelsStateDto"];
-            dueSoon: components["schemas"]["NotificationChannelsStateDto"];
-            overdue: components["schemas"]["NotificationChannelsStateDto"];
-            reminder: components["schemas"]["NotificationChannelsStateDto"];
-            invited: components["schemas"]["NotificationChannelsStateDto"];
-            commentAssigned: components["schemas"]["NotificationChannelsStateDto"];
-            automation: components["schemas"]["NotificationChannelsStateDto"];
-            chatMention: components["schemas"]["NotificationChannelsStateDto"];
-            chatMessage: components["schemas"]["NotificationChannelsStateDto"];
-            formSubmitted: components["schemas"]["NotificationChannelsStateDto"];
-            aiSummary: components["schemas"]["NotificationChannelsStateDto"];
-            whatsappMessage: components["schemas"]["NotificationChannelsStateDto"];
-            whatsappAssigned: components["schemas"]["NotificationChannelsStateDto"];
-            whatsappConnection: components["schemas"]["NotificationChannelsStateDto"];
-        };
-        NotificationChannelsDto: {
-            inbox?: boolean;
-            email?: boolean;
-            /** @description Notificação do sistema por Web Push. */
-            push?: boolean;
-        };
-        NotificationTypeSettingsDto: {
-            assigned?: components["schemas"]["NotificationChannelsDto"];
-            mentioned?: components["schemas"]["NotificationChannelsDto"];
-            commented?: components["schemas"]["NotificationChannelsDto"];
-            statusChanged?: components["schemas"]["NotificationChannelsDto"];
-            dueSoon?: components["schemas"]["NotificationChannelsDto"];
-            overdue?: components["schemas"]["NotificationChannelsDto"];
-            reminder?: components["schemas"]["NotificationChannelsDto"];
-            invited?: components["schemas"]["NotificationChannelsDto"];
-            commentAssigned?: components["schemas"]["NotificationChannelsDto"];
-            automation?: components["schemas"]["NotificationChannelsDto"];
-            chatMention?: components["schemas"]["NotificationChannelsDto"];
-            chatMessage?: components["schemas"]["NotificationChannelsDto"];
-            formSubmitted?: components["schemas"]["NotificationChannelsDto"];
-            aiSummary?: components["schemas"]["NotificationChannelsDto"];
-            whatsappMessage?: components["schemas"]["NotificationChannelsDto"];
-            whatsappAssigned?: components["schemas"]["NotificationChannelsDto"];
-            whatsappConnection?: components["schemas"]["NotificationChannelsDto"];
-        };
-        UpdateNotificationSettingsDto: {
-            /** @description Tipos: assigned, mentioned, commented, statusChanged, dueSoon, overdue, reminder, invited, commentAssigned, automation, chatMention, chatMessage, formSubmitted, aiSummary, whatsappMessage, whatsappAssigned, whatsappConnection. */
-            types: components["schemas"]["NotificationTypeSettingsDto"];
-        };
-        CreateReminderDto: {
-            text: string;
-            /** @description Data/hora em UTC ISO 8601. */
-            remindAt: string;
-            /**
-             * @default none
-             * @enum {string}
-             */
-            recurrence: "none" | "daily" | "weekly" | "monthly";
-            /** @description Tarefa relacionada; precisa ser visível para você. */
-            taskId?: string | null;
-        };
-        Reminder: {
-            userId: components["schemas"]["ObjectId"];
-            workspaceId: components["schemas"]["ObjectId"];
-            text: string;
-            /** Format: date-time */
-            remindAt: string;
-            /** @enum {string} */
-            recurrence: "none" | "daily" | "weekly" | "monthly";
-            taskId: components["schemas"]["ObjectId"] | null;
-            /**
-             * Format: date-time
-             * @description Set when the reminder was delivered and does not repeat.
-             */
-            doneAt: string | null;
-        };
-        UpdateReminderDto: {
-            text?: string;
-            remindAt?: string;
-            /** @enum {string} */
-            recurrence?: "none" | "daily" | "weekly" | "monthly";
-            /** @description null remove a tarefa relacionada. */
-            taskId?: string | null;
-            /** @description true conclui o lembrete; false reabre. */
-            done?: boolean;
-        };
-        PushPublicKeyDto: {
-            /** @description Chave pública VAPID; vazia quando o push não está configurado no servidor. */
-            publicKey: string;
-        };
-        PushSubscriptionKeysDto: {
-            /** @description Chave pública do navegador (p256dh). */
-            p256dh: string;
-            /** @description Segredo de autenticação do navegador. */
-            auth: string;
-        };
-        CreatePushSubscriptionDto: {
-            /**
-             * Format: uri
-             * @description Endpoint do serviço de push do navegador.
-             */
-            endpoint: string;
-            keys: components["schemas"]["PushSubscriptionKeysDto"];
-            /** @description Identificação do dispositivo, para a tela de ajustes. */
-            userAgent?: string;
-        };
-        PushSubscriptionResultDto: {
-            /** @description Id da inscrição guardada. */
-            id: string;
-        };
-        PushDeliveryResultDto: {
-            /** @description Serviço de push do navegador (fcm.googleapis.com, wns2-…). */
-            host: string;
-            /** @description O serviço de push aceitou o aviso. */
-            ok: boolean;
-            /** @description Status devolvido pelo serviço de push; nulo quando a falha foi antes do envio. */
-            statusCode: number | null;
-            /** @description Motivo da falha; vazio quando deu certo. */
-            message: string;
-        };
-        PushTestResultDto: {
-            /** @description O servidor tem chaves VAPID configuradas. */
-            configured: boolean;
-            /** @description Um resultado por dispositivo. */
-            results: components["schemas"]["PushDeliveryResultDto"][];
-        };
         RealtimeTokenDto: {
             /**
              * @description Transporte deste deploy: `ably` quando o servidor é serverless, `socket.io` em processo longo.
@@ -5849,40 +6209,6 @@ export interface components {
             types: ("task" | "list" | "space" | "folder" | "comment" | "page" | "message" | "user")[];
             results: components["schemas"]["SearchResultsDto"];
         };
-        CreateFavoriteDto: {
-            /** @enum {string} */
-            entityType: "space" | "folder" | "list" | "task" | "doc";
-            entityId: string;
-        };
-        FavoriteEntityDto: {
-            id: string;
-            name: string;
-            /** @example AZD-142 */
-            customId?: string;
-            spaceId?: string;
-            folderId?: string | null;
-            listId?: string;
-        };
-        FavoriteItemDto: {
-            id: string;
-            /** @enum {string} */
-            entityType: "space" | "folder" | "list" | "task" | "doc";
-            entityId: string;
-            /** @description Ordem manual (fractional indexing). */
-            position: string;
-            entity: components["schemas"]["FavoriteEntityDto"] | null;
-        };
-        RecentItemDto: {
-            /** @enum {string} */
-            entityType: "task" | "list" | "doc";
-            entityId: string;
-            /** Format: date-time */
-            openedAt: string;
-            entity: components["schemas"]["FavoriteEntityDto"];
-        };
-        RecentItemsDto: {
-            items: components["schemas"]["RecentItemDto"][];
-        };
         TrashItemDto: {
             /** @enum {string} */
             entityType: "space" | "folder" | "list" | "task";
@@ -5905,158 +6231,6 @@ export interface components {
         RestoredEntityDto: {
             id: string;
             name: string;
-        };
-        StartTimerDto: {
-            /** @description Tarefa cronometrada. */
-            taskId: string;
-        };
-        TimeEntry: {
-            workspaceId: components["schemas"]["ObjectId"];
-            userId: components["schemas"]["ObjectId"];
-            taskId: components["schemas"]["ObjectId"];
-            /** Format: date-time */
-            start: string;
-            /**
-             * Format: date-time
-             * @description Null while the timer is running; a user has one running entry at a time.
-             */
-            end: string | null;
-            durationMinutes: number;
-            billable: boolean;
-            note: string;
-            /** @enum {string} */
-            source: "timer" | "manual";
-            /** @enum {string} */
-            approvalStatus: "draft" | "submitted" | "approved" | "rejected";
-            approvedBy: components["schemas"]["ObjectId"] | null;
-        };
-        TimerResultDto: {
-            /** @description Cronômetro iniciado. */
-            entry: components["schemas"]["TimeEntry"];
-            /** @description Cronômetro anterior, que este start parou; null quando não havia nenhum. */
-            stopped: components["schemas"]["TimeEntry"] | null;
-        };
-        TimerStateDto: {
-            /** @description Lançamento em andamento do usuário; null quando não há cronômetro. */
-            entry: components["schemas"]["TimeEntry"] | null;
-        };
-        CreateTimeEntryDto: {
-            taskId: string;
-            /** @description Início em UTC ISO 8601. */
-            start: string;
-            /** @description Fim; dispensável quando vem durationMinutes. */
-            end?: string;
-            durationMinutes?: number;
-            billable?: boolean;
-            note?: string;
-        };
-        UpdateTimeEntryDto: {
-            start?: string;
-            end?: string;
-            durationMinutes?: number;
-            billable?: boolean;
-            note?: string;
-        };
-        TimesheetRowDto: {
-            taskId: string;
-            customId: string;
-            name: string;
-            listId: string;
-            listName: string;
-            /** @description Cliente da List; vazio quando não há. */
-            client: string;
-            /** @description Minutos por dia, com a data YYYY-MM-DD na chave. */
-            minutes: {
-                [key: string]: number;
-            };
-            total: number;
-            billableMinutes: number;
-        };
-        TimesheetTotalsDto: {
-            byDay: {
-                [key: string]: number;
-            };
-            total: number;
-            billableMinutes: number;
-        };
-        TimesheetDto: {
-            userId: string;
-            /** @example America/Sao_Paulo */
-            timezone: string;
-            /** @description Segunda-feira da semana (YYYY-MM-DD). */
-            weekStart: string;
-            /** @description Domingo da semana (YYYY-MM-DD). */
-            weekEnd: string;
-            /** @description Os sete dias da semana, de segunda a domingo. */
-            days: string[];
-            rows: components["schemas"]["TimesheetRowDto"][];
-            totals: components["schemas"]["TimesheetTotalsDto"];
-            /** @enum {string} */
-            approvalStatus: "draft" | "submitted" | "approved" | "rejected";
-            /** @description Lançamentos da semana. */
-            entries: number;
-        };
-        SubmitTimesheetDto: {
-            /** @description Qualquer dia da semana enviada. */
-            weekStart: string;
-        };
-        TimesheetSubmitResultDto: {
-            weekStart: string;
-            /** @enum {string} */
-            approvalStatus: "draft" | "submitted" | "approved" | "rejected";
-            /** @description Lançamentos que mudaram de status. */
-            updated: number;
-        };
-        TimesheetApprovalDto: {
-            userId: string;
-            name: string;
-            weekStart: string;
-            totalMinutes: number;
-            billableMinutes: number;
-            entries: number;
-        };
-        TimesheetApprovalsDto: {
-            items: components["schemas"]["TimesheetApprovalDto"][];
-        };
-        ReviewTimesheetDto: {
-            userId: string;
-            weekStart: string;
-        };
-        TimesheetReviewResultDto: {
-            weekStart: string;
-            /** @enum {string} */
-            approvalStatus: "draft" | "submitted" | "approved" | "rejected";
-            /** @description Lançamentos que mudaram de status. */
-            updated: number;
-            userId: string;
-        };
-        WorkloadMemberDto: {
-            userId: string;
-            name: string;
-            /** @description Capacidade diária do membro na métrica escolhida. */
-            capacityPerDay: number;
-            /** @description Capacidade somada do recorte (capacityPerDay × dias). */
-            capacity: number;
-            /** @description Valor somado do recorte. */
-            total: number;
-            /** @description Valor por dia (YYYY-MM-DD) do recorte; todo dia do recorte vem preenchido. */
-            byDay: {
-                [key: string]: number;
-            };
-        };
-        WorkloadResultDto: {
-            /** @description Primeiro dia do recorte (YYYY-MM-DD). */
-            from: string;
-            /** @description Último dia do recorte (YYYY-MM-DD). */
-            to: string;
-            /** @enum {string} */
-            metric: "tasks" | "hours" | "points";
-            /** @description Fuso do workspace usado para fechar cada dia. */
-            timezone: string;
-            /** @description Dias do recorte, em ordem. */
-            days: string[];
-            /** @description Membros ativos do workspace. */
-            members: components["schemas"]["WorkloadMemberDto"][];
         };
         CardStatusSliceDto: {
             statusId: string;
@@ -6773,130 +6947,6 @@ export interface components {
             items: components["schemas"]["ChannelActivityDto"][];
             /** @description Soma das não lidas de todos os canais visíveis. */
             unread: number;
-        };
-        CreateCalendarEventDto: {
-            /** @example Daily uSolutionsPDV */
-            title: string;
-            /** @description Início em UTC ISO 8601. */
-            start: string;
-            /** @description Fim em UTC ISO 8601; precisa ser depois do início. */
-            end: string;
-            /** @description Padrao: false. */
-            allDay?: boolean;
-            /** @description Membros ativos do workspace. */
-            attendeeIds?: string[];
-            /** @description Tarefa do bloco de tempo. */
-            taskId?: string | null;
-            /**
-             * Format: uri
-             * @example https://meet.google.com/abc-defg-hij
-             */
-            meetUrl?: string | null;
-            /** @example FREQ=WEEKLY;BYDAY=MO,WE */
-            recurrence?: string | null;
-        };
-        CalendarEvent: {
-            workspaceId: components["schemas"]["ObjectId"];
-            /** @description Owner of the event; the planner of this user is the one that shows it. */
-            userId: components["schemas"]["ObjectId"];
-            title: string;
-            /** Format: date-time */
-            start: string;
-            /** Format: date-time */
-            end: string;
-            allDay: boolean;
-            attendeeIds: components["schemas"]["ObjectId"][];
-            /** @description Set when the event is a time block of a task. */
-            taskId: components["schemas"]["ObjectId"] | null;
-            meetUrl: string | null;
-            /** @description RRULE of the series, as in the recurrence of a task. */
-            recurrence: string | null;
-            /** @enum {string} */
-            source: "google" | "local";
-            /** @description Id of the event in the external calendar, when it came from one. */
-            externalId: string | null;
-        };
-        CalendarEventsDto: {
-            items: components["schemas"]["CalendarEvent"][];
-        };
-        UpdateCalendarEventDto: {
-            title?: string;
-            start?: string;
-            end?: string;
-            allDay?: boolean;
-            attendeeIds?: string[];
-            /** @description null desfaz o bloco de tempo. */
-            taskId?: string | null;
-            /**
-             * Format: uri
-             * @description null remove o link da reunião.
-             */
-            meetUrl?: string | null;
-            /** @description null encerra a recorrência. */
-            recurrence?: string | null;
-        };
-        PlannerResultDto: {
-            /** @description Começo do período em UTC ISO 8601. */
-            from: string;
-            /** @description Fim do período em UTC ISO 8601. */
-            to: string;
-            events: components["schemas"]["CalendarEvent"][];
-            /** @description Tarefas minhas com prazo no período. */
-            dueTasks: components["schemas"]["Task"][];
-            /** @description Tarefas minhas em aberto sem bloco de tempo. */
-            unscheduledTasks: components["schemas"]["Task"][];
-        };
-        CreateTimeBlockDto: {
-            taskId: string;
-            /** @description Início do bloco em UTC ISO 8601. */
-            start: string;
-            /** @description Fim do bloco em UTC ISO 8601. */
-            end: string;
-        };
-        GoogleStatusResultDto: {
-            /** @description Conta do Google conectada neste workspace. */
-            connected: boolean;
-            /** @example pessoa@azuos.dev */
-            email: string | null;
-            /**
-             * @description Agenda escolhida.
-             * @example primary
-             */
-            calendarId: string | null;
-            /** Format: date-time */
-            syncedAt: string | null;
-            /** @description False quando o servidor não tem credencial do Google. */
-            available: boolean;
-        };
-        GoogleAuthUrlResultDto: {
-            /** @description URL da tela de consentimento. */
-            url: string;
-        };
-        GoogleCalendarDto: {
-            id: string;
-            name: string;
-            /** @description Agenda principal da conta. */
-            primary: boolean;
-            /** @description A conta pode gravar eventos nela. */
-            writable: boolean;
-        };
-        GoogleCalendarsResultDto: {
-            /** @description Agendas da conta conectada. */
-            items: components["schemas"]["GoogleCalendarDto"][];
-        };
-        ChooseCalendarDto: {
-            /**
-             * @description Agenda do Google que a sincronização usa.
-             * @example primary
-             */
-            calendarId: string;
-        };
-        GoogleCallbackResultDto: {
-            /** @example true */
-            connected: boolean;
-            /** @example pessoa@azuos.dev */
-            email: string | null;
-            workspaceId: string;
         };
         CreateGoalFolderDto: {
             /** @example Metas 2026 */
@@ -10124,6 +10174,224 @@ export interface operations {
             };
         };
     };
+    HomeController_get: {
+        parameters: {
+            query: {
+                /** @description Começo do dia do usuário em UTC ISO 8601. */
+                from: string;
+                /** @description Fim do dia do usuário em UTC ISO 8601. */
+                to: string;
+                /** @description Primeiro dia da semana da carga (YYYY-MM-DD). */
+                weekFrom?: string;
+                /** @description Último dia da semana da carga (YYYY-MM-DD). */
+                weekTo?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Workspace do recurso. */
+                wsId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Tudo que a Home mostra na primeira pintura. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HomePayloadDto"];
+                };
+            };
+        };
+    };
+    CalendarEventsController_list: {
+        parameters: {
+            query: {
+                /** @description Começo do período em UTC ISO 8601. */
+                from: string;
+                /** @description Fim do período em UTC ISO 8601. */
+                to: string;
+            };
+            header?: never;
+            path: {
+                /** @description Workspace do recurso. */
+                wsId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Eventos do período, meus e os que fui convidado. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarEventsDto"];
+                };
+            };
+        };
+    };
+    CalendarEventsController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace do recurso. */
+                wsId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCalendarEventDto"];
+            };
+        };
+        responses: {
+            /** @description Evento criado no calendário do usuário. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarEvent"];
+                };
+            };
+        };
+    };
+    CalendarEventsController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: components["schemas"]["ObjectId"];
+                /** @description Workspace do recurso. */
+                wsId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Evento. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarEvent"];
+                };
+            };
+        };
+    };
+    CalendarEventsController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: components["schemas"]["ObjectId"];
+                /** @description Workspace do recurso. */
+                wsId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Evento excluído. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuccessDto"];
+                };
+            };
+        };
+    };
+    CalendarEventsController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: components["schemas"]["ObjectId"];
+                /** @description Workspace do recurso. */
+                wsId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCalendarEventDto"];
+            };
+        };
+        responses: {
+            /** @description Evento atualizado. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarEvent"];
+                };
+            };
+        };
+    };
+    PlannerController_plan: {
+        parameters: {
+            query: {
+                /** @description Começo do período em UTC ISO 8601. */
+                from: string;
+                /** @description Fim do período em UTC ISO 8601. */
+                to: string;
+            };
+            header?: never;
+            path: {
+                /** @description Workspace do recurso. */
+                wsId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Agenda, tarefas com prazo no período e tarefas sem bloco. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlannerResultDto"];
+                };
+            };
+        };
+    };
+    PlannerController_block: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace do recurso. */
+                wsId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateTimeBlockDto"];
+            };
+        };
+        responses: {
+            /** @description Bloco de tempo da tarefa criado no calendário. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarEvent"];
+                };
+            };
+        };
+    };
     ListTasksController_create: {
         parameters: {
             query?: never;
@@ -10785,6 +11053,1101 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CustomField"];
+                };
+            };
+        };
+    };
+    GoogleIntegrationController_status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace do recurso. */
+                wsId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Situação da conta do Google deste usuário. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoogleStatusResultDto"];
+                };
+            };
+        };
+    };
+    GoogleIntegrationController_disconnect: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace do recurso. */
+                wsId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Conta desconectada. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuccessDto"];
+                };
+            };
+        };
+    };
+    GoogleIntegrationController_chooseCalendar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace do recurso. */
+                wsId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChooseCalendarDto"];
+            };
+        };
+        responses: {
+            /** @description Agenda escolhida. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoogleStatusResultDto"];
+                };
+            };
+        };
+    };
+    GoogleIntegrationController_authUrl: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace do recurso. */
+                wsId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description URL de consentimento do Google. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoogleAuthUrlResultDto"];
+                };
+            };
+        };
+    };
+    GoogleIntegrationController_calendars: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace do recurso. */
+                wsId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Agendas da conta conectada. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoogleCalendarsResultDto"];
+                };
+            };
+        };
+    };
+    GoogleCallbackController_callback: {
+        parameters: {
+            query?: {
+                code?: string;
+                state?: string;
+                error?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Conta conectada. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoogleCallbackResultDto"];
+                };
+            };
+        };
+    };
+    FavoritesController_list: {
+        parameters: {
+            query?: {
+                limit?: number;
+                /** @description Cursor retornado em nextCursor. */
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Workspace do recurso. */
+                wsId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Favoritos do usuário na ordem manual. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["FavoriteItemDto"][];
+                        /** @description Cursor da próxima página; null na última. */
+                        nextCursor: string | null;
+                    };
+                };
+            };
+        };
+    };
+    FavoritesController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace do recurso. */
+                wsId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateFavoriteDto"];
+            };
+        };
+        responses: {
+            /** @description Entidade favoritada para quem chamou. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FavoriteItemDto"];
+                };
+            };
+        };
+    };
+    FavoritesController_reorder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                favoriteId: components["schemas"]["ObjectId"];
+                /** @description Workspace do recurso. */
+                wsId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReorderDto"];
+            };
+        };
+        responses: {
+            /** @description Favorito reposicionado. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FavoriteItemDto"];
+                };
+            };
+        };
+    };
+    FavoritesController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                favoriteId: components["schemas"]["ObjectId"];
+                /** @description Workspace do recurso. */
+                wsId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Favorito removido. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuccessDto"];
+                };
+            };
+        };
+    };
+    RecentsController_recent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace do recurso. */
+                wsId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Últimas tarefas, Lists e Docs abertas pelo usuário. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecentItemsDto"];
+                };
+            };
+        };
+    };
+    InboxController_list: {
+        parameters: {
+            query?: {
+                limit?: number;
+                /** @description Cursor retornado em nextCursor. */
+                cursor?: string;
+                tab?: "primary" | "other" | "later" | "cleared";
+            };
+            header?: never;
+            path: {
+                /** @description Workspace do recurso. */
+                wsId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Notificações da aba pedida, da mais recente à mais antiga. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["Notification"][];
+                        /** @description Cursor da próxima página; null na última. */
+                        nextCursor: string | null;
+                    };
+                };
+            };
+        };
+    };
+    InboxController_counts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace do recurso. */
+                wsId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Não lidas por aba, mais os totais de adiadas e limpas. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxCountsDto"];
+                };
+            };
+        };
+    };
+    InboxController_readAll: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace do recurso. */
+                wsId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Quantas notificações foram marcadas. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadAllResultDto"];
+                };
+            };
+        };
+    };
+    InboxController_read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                notificationId: components["schemas"]["ObjectId"];
+                /** @description Workspace do recurso. */
+                wsId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Notificação marcada como lida. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notification"];
+                };
+            };
+        };
+    };
+    InboxController_unread: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                notificationId: components["schemas"]["ObjectId"];
+                /** @description Workspace do recurso. */
+                wsId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Notificação marcada como não lida. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notification"];
+                };
+            };
+        };
+    };
+    InboxController_snooze: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                notificationId: components["schemas"]["ObjectId"];
+                /** @description Workspace do recurso. */
+                wsId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SnoozeNotificationDto"];
+            };
+        };
+        responses: {
+            /** @description Notificação adiada até a data pedida. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notification"];
+                };
+            };
+        };
+    };
+    InboxController_clear: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                notificationId: components["schemas"]["ObjectId"];
+                /** @description Workspace do recurso. */
+                wsId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Notificação limpa da caixa de entrada. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notification"];
+                };
+            };
+        };
+    };
+    NotificationSettingsController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Canais por tipo de notificação. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationPreferencesDto"];
+                };
+            };
+        };
+    };
+    NotificationSettingsController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateNotificationSettingsDto"];
+            };
+        };
+        responses: {
+            /** @description Preferências atualizadas. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationPreferencesDto"];
+                };
+            };
+        };
+    };
+    RemindersController_list: {
+        parameters: {
+            query?: {
+                limit?: number;
+                /** @description Cursor retornado em nextCursor. */
+                cursor?: string;
+                status?: "pending" | "done";
+            };
+            header?: never;
+            path: {
+                /** @description Workspace do recurso. */
+                wsId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Lembretes do usuário, do mais recente ao mais antigo. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["Reminder"][];
+                        /** @description Cursor da próxima página; null na última. */
+                        nextCursor: string | null;
+                    };
+                };
+            };
+        };
+    };
+    RemindersController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace do recurso. */
+                wsId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateReminderDto"];
+            };
+        };
+        responses: {
+            /** @description Lembrete criado para quem chamou. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Reminder"];
+                };
+            };
+        };
+    };
+    RemindersController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reminderId: components["schemas"]["ObjectId"];
+                /** @description Workspace do recurso. */
+                wsId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Um lembrete do usuário. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Reminder"];
+                };
+            };
+        };
+    };
+    RemindersController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reminderId: components["schemas"]["ObjectId"];
+                /** @description Workspace do recurso. */
+                wsId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Lembrete removido. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuccessDto"];
+                };
+            };
+        };
+    };
+    RemindersController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reminderId: components["schemas"]["ObjectId"];
+                /** @description Workspace do recurso. */
+                wsId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateReminderDto"];
+            };
+        };
+        responses: {
+            /** @description Lembrete atualizado. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Reminder"];
+                };
+            };
+        };
+    };
+    PushController_publicKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushPublicKeyDto"];
+                };
+            };
+        };
+    };
+    PushController_subscribe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePushSubscriptionDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushSubscriptionResultDto"];
+                };
+            };
+        };
+    };
+    PushController_unsubscribe: {
+        parameters: {
+            query: {
+                endpoint: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PushController_test: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushTestResultDto"];
+                };
+            };
+        };
+    };
+    TimerController_start: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace do recurso. */
+                wsId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartTimerDto"];
+            };
+        };
+        responses: {
+            /** @description Cronômetro iniciado; o anterior é parado. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimerResultDto"];
+                };
+            };
+        };
+    };
+    TimerController_stop: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace do recurso. */
+                wsId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cronômetro parado. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimeEntry"];
+                };
+            };
+        };
+    };
+    TimerController_current: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace do recurso. */
+                wsId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cronômetro em andamento do usuário, se houver. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimerStateDto"];
+                };
+            };
+        };
+    };
+    TimeEntriesController_list: {
+        parameters: {
+            query?: {
+                limit?: number;
+                /** @description Cursor retornado em nextCursor. */
+                cursor?: string;
+                /** @description Outra pessoa exige papel admin. */
+                userId?: string;
+                taskId?: string;
+                /** @description Início do recorte em UTC ISO 8601. */
+                from?: string;
+                /** @description Fim do recorte em UTC ISO 8601. */
+                to?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Workspace do recurso. */
+                wsId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Lançamentos do usuário, mais recentes primeiro. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["TimeEntry"][];
+                        /** @description Cursor da próxima página; null na última. */
+                        nextCursor: string | null;
+                    };
+                };
+            };
+        };
+    };
+    TimeEntriesController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace do recurso. */
+                wsId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateTimeEntryDto"];
+            };
+        };
+        responses: {
+            /** @description Lançamento manual criado. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimeEntry"];
+                };
+            };
+        };
+    };
+    TimeEntriesController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entryId: components["schemas"]["ObjectId"];
+                /** @description Workspace do recurso. */
+                wsId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Lançamento removido. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuccessDto"];
+                };
+            };
+        };
+    };
+    TimeEntriesController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entryId: components["schemas"]["ObjectId"];
+                /** @description Workspace do recurso. */
+                wsId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateTimeEntryDto"];
+            };
+        };
+        responses: {
+            /** @description Lançamento atualizado. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimeEntry"];
+                };
+            };
+        };
+    };
+    TimesheetsController_grid: {
+        parameters: {
+            query?: {
+                /** @description Outra pessoa exige papel admin. */
+                userId?: string;
+                /** @description Qualquer dia da semana; cai na segunda-feira. */
+                weekStart?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Workspace do recurso. */
+                wsId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Grade tarefa × dia da semana, com cliente e totais. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimesheetDto"];
+                };
+            };
+        };
+    };
+    TimesheetsController_export: {
+        parameters: {
+            query?: {
+                /** @description Outra pessoa exige papel admin. */
+                userId?: string;
+                /** @description Qualquer dia da semana; cai na segunda-feira. */
+                weekStart?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Workspace do recurso. */
+                wsId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Timesheet da semana em CSV. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    TimesheetsController_submit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace do recurso. */
+                wsId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubmitTimesheetDto"];
+            };
+        };
+        responses: {
+            /** @description Semana enviada para aprovação. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimesheetSubmitResultDto"];
+                };
+            };
+        };
+    };
+    TimesheetsController_approvals: {
+        parameters: {
+            query?: {
+                weekStart?: string;
+                userId?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Workspace do recurso. */
+                wsId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Semanas aguardando aprovação. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimesheetApprovalsDto"];
+                };
+            };
+        };
+    };
+    TimesheetsController_approve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace do recurso. */
+                wsId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewTimesheetDto"];
+            };
+        };
+        responses: {
+            /** @description Semana aprovada. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimesheetReviewResultDto"];
+                };
+            };
+        };
+    };
+    TimesheetsController_reject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace do recurso. */
+                wsId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewTimesheetDto"];
+            };
+        };
+        responses: {
+            /** @description Semana rejeitada. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimesheetReviewResultDto"];
+                };
+            };
+        };
+    };
+    WorkloadController_get: {
+        parameters: {
+            query: {
+                /** @description Primeiro dia do recorte (YYYY-MM-DD). */
+                from: string;
+                /** @description Último dia do recorte (YYYY-MM-DD). */
+                to: string;
+                metric?: "tasks" | "hours" | "points";
+                location?: "space" | "folder" | "list" | "everything";
+                locationId?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Workspace do recurso. */
+                wsId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Valor por pessoa e dia, com a capacidade de cada membro. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkloadResultDto"];
                 };
             };
         };
@@ -11878,443 +13241,6 @@ export interface operations {
             };
         };
     };
-    InboxController_list: {
-        parameters: {
-            query?: {
-                limit?: number;
-                /** @description Cursor retornado em nextCursor. */
-                cursor?: string;
-                tab?: "primary" | "other" | "later" | "cleared";
-            };
-            header?: never;
-            path: {
-                /** @description Workspace do recurso. */
-                wsId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Notificações da aba pedida, da mais recente à mais antiga. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        items: components["schemas"]["Notification"][];
-                        /** @description Cursor da próxima página; null na última. */
-                        nextCursor: string | null;
-                    };
-                };
-            };
-        };
-    };
-    InboxController_counts: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Workspace do recurso. */
-                wsId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Não lidas por aba, mais os totais de adiadas e limpas. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["InboxCountsDto"];
-                };
-            };
-        };
-    };
-    InboxController_readAll: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Workspace do recurso. */
-                wsId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Quantas notificações foram marcadas. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ReadAllResultDto"];
-                };
-            };
-        };
-    };
-    InboxController_read: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                notificationId: components["schemas"]["ObjectId"];
-                /** @description Workspace do recurso. */
-                wsId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Notificação marcada como lida. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Notification"];
-                };
-            };
-        };
-    };
-    InboxController_unread: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                notificationId: components["schemas"]["ObjectId"];
-                /** @description Workspace do recurso. */
-                wsId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Notificação marcada como não lida. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Notification"];
-                };
-            };
-        };
-    };
-    InboxController_snooze: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                notificationId: components["schemas"]["ObjectId"];
-                /** @description Workspace do recurso. */
-                wsId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SnoozeNotificationDto"];
-            };
-        };
-        responses: {
-            /** @description Notificação adiada até a data pedida. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Notification"];
-                };
-            };
-        };
-    };
-    InboxController_clear: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                notificationId: components["schemas"]["ObjectId"];
-                /** @description Workspace do recurso. */
-                wsId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Notificação limpa da caixa de entrada. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Notification"];
-                };
-            };
-        };
-    };
-    NotificationSettingsController_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Canais por tipo de notificação. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["NotificationPreferencesDto"];
-                };
-            };
-        };
-    };
-    NotificationSettingsController_update: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateNotificationSettingsDto"];
-            };
-        };
-        responses: {
-            /** @description Preferências atualizadas. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["NotificationPreferencesDto"];
-                };
-            };
-        };
-    };
-    RemindersController_list: {
-        parameters: {
-            query?: {
-                limit?: number;
-                /** @description Cursor retornado em nextCursor. */
-                cursor?: string;
-                status?: "pending" | "done";
-            };
-            header?: never;
-            path: {
-                /** @description Workspace do recurso. */
-                wsId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Lembretes do usuário, do mais recente ao mais antigo. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        items: components["schemas"]["Reminder"][];
-                        /** @description Cursor da próxima página; null na última. */
-                        nextCursor: string | null;
-                    };
-                };
-            };
-        };
-    };
-    RemindersController_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Workspace do recurso. */
-                wsId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateReminderDto"];
-            };
-        };
-        responses: {
-            /** @description Lembrete criado para quem chamou. */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Reminder"];
-                };
-            };
-        };
-    };
-    RemindersController_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                reminderId: components["schemas"]["ObjectId"];
-                /** @description Workspace do recurso. */
-                wsId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Um lembrete do usuário. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Reminder"];
-                };
-            };
-        };
-    };
-    RemindersController_remove: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                reminderId: components["schemas"]["ObjectId"];
-                /** @description Workspace do recurso. */
-                wsId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Lembrete removido. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SuccessDto"];
-                };
-            };
-        };
-    };
-    RemindersController_update: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                reminderId: components["schemas"]["ObjectId"];
-                /** @description Workspace do recurso. */
-                wsId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateReminderDto"];
-            };
-        };
-        responses: {
-            /** @description Lembrete atualizado. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Reminder"];
-                };
-            };
-        };
-    };
-    PushController_publicKey: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PushPublicKeyDto"];
-                };
-            };
-        };
-    };
-    PushController_subscribe: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreatePushSubscriptionDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PushSubscriptionResultDto"];
-                };
-            };
-        };
-    };
-    PushController_unsubscribe: {
-        parameters: {
-            query: {
-                endpoint: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    PushController_test: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PushTestResultDto"];
-                };
-            };
-        };
-    };
     RealtimeController_token: {
         parameters: {
             query?: never;
@@ -12359,139 +13285,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SearchResultDto"];
-                };
-            };
-        };
-    };
-    FavoritesController_list: {
-        parameters: {
-            query?: {
-                limit?: number;
-                /** @description Cursor retornado em nextCursor. */
-                cursor?: string;
-            };
-            header?: never;
-            path: {
-                /** @description Workspace do recurso. */
-                wsId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Favoritos do usuário na ordem manual. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        items: components["schemas"]["FavoriteItemDto"][];
-                        /** @description Cursor da próxima página; null na última. */
-                        nextCursor: string | null;
-                    };
-                };
-            };
-        };
-    };
-    FavoritesController_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Workspace do recurso. */
-                wsId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateFavoriteDto"];
-            };
-        };
-        responses: {
-            /** @description Entidade favoritada para quem chamou. */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FavoriteItemDto"];
-                };
-            };
-        };
-    };
-    FavoritesController_reorder: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                favoriteId: components["schemas"]["ObjectId"];
-                /** @description Workspace do recurso. */
-                wsId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ReorderDto"];
-            };
-        };
-        responses: {
-            /** @description Favorito reposicionado. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FavoriteItemDto"];
-                };
-            };
-        };
-    };
-    FavoritesController_remove: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                favoriteId: components["schemas"]["ObjectId"];
-                /** @description Workspace do recurso. */
-                wsId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Favorito removido. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SuccessDto"];
-                };
-            };
-        };
-    };
-    RecentsController_recent: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Workspace do recurso. */
-                wsId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Últimas tarefas, Lists e Docs abertas pelo usuário. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RecentItemsDto"];
                 };
             };
         };
@@ -12604,388 +13397,6 @@ export interface operations {
                         /** @description Cursor da próxima página; null na última. */
                         nextCursor: string | null;
                     };
-                };
-            };
-        };
-    };
-    TimerController_start: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Workspace do recurso. */
-                wsId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["StartTimerDto"];
-            };
-        };
-        responses: {
-            /** @description Cronômetro iniciado; o anterior é parado. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TimerResultDto"];
-                };
-            };
-        };
-    };
-    TimerController_stop: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Workspace do recurso. */
-                wsId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Cronômetro parado. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TimeEntry"];
-                };
-            };
-        };
-    };
-    TimerController_current: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Workspace do recurso. */
-                wsId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Cronômetro em andamento do usuário, se houver. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TimerStateDto"];
-                };
-            };
-        };
-    };
-    TimeEntriesController_list: {
-        parameters: {
-            query?: {
-                limit?: number;
-                /** @description Cursor retornado em nextCursor. */
-                cursor?: string;
-                /** @description Outra pessoa exige papel admin. */
-                userId?: string;
-                taskId?: string;
-                /** @description Início do recorte em UTC ISO 8601. */
-                from?: string;
-                /** @description Fim do recorte em UTC ISO 8601. */
-                to?: string;
-            };
-            header?: never;
-            path: {
-                /** @description Workspace do recurso. */
-                wsId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Lançamentos do usuário, mais recentes primeiro. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        items: components["schemas"]["TimeEntry"][];
-                        /** @description Cursor da próxima página; null na última. */
-                        nextCursor: string | null;
-                    };
-                };
-            };
-        };
-    };
-    TimeEntriesController_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Workspace do recurso. */
-                wsId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateTimeEntryDto"];
-            };
-        };
-        responses: {
-            /** @description Lançamento manual criado. */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TimeEntry"];
-                };
-            };
-        };
-    };
-    TimeEntriesController_remove: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                entryId: components["schemas"]["ObjectId"];
-                /** @description Workspace do recurso. */
-                wsId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Lançamento removido. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SuccessDto"];
-                };
-            };
-        };
-    };
-    TimeEntriesController_update: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                entryId: components["schemas"]["ObjectId"];
-                /** @description Workspace do recurso. */
-                wsId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateTimeEntryDto"];
-            };
-        };
-        responses: {
-            /** @description Lançamento atualizado. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TimeEntry"];
-                };
-            };
-        };
-    };
-    TimesheetsController_grid: {
-        parameters: {
-            query?: {
-                /** @description Outra pessoa exige papel admin. */
-                userId?: string;
-                /** @description Qualquer dia da semana; cai na segunda-feira. */
-                weekStart?: string;
-            };
-            header?: never;
-            path: {
-                /** @description Workspace do recurso. */
-                wsId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Grade tarefa × dia da semana, com cliente e totais. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TimesheetDto"];
-                };
-            };
-        };
-    };
-    TimesheetsController_export: {
-        parameters: {
-            query?: {
-                /** @description Outra pessoa exige papel admin. */
-                userId?: string;
-                /** @description Qualquer dia da semana; cai na segunda-feira. */
-                weekStart?: string;
-            };
-            header?: never;
-            path: {
-                /** @description Workspace do recurso. */
-                wsId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Timesheet da semana em CSV. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    TimesheetsController_submit: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Workspace do recurso. */
-                wsId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SubmitTimesheetDto"];
-            };
-        };
-        responses: {
-            /** @description Semana enviada para aprovação. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TimesheetSubmitResultDto"];
-                };
-            };
-        };
-    };
-    TimesheetsController_approvals: {
-        parameters: {
-            query?: {
-                weekStart?: string;
-                userId?: string;
-            };
-            header?: never;
-            path: {
-                /** @description Workspace do recurso. */
-                wsId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Semanas aguardando aprovação. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TimesheetApprovalsDto"];
-                };
-            };
-        };
-    };
-    TimesheetsController_approve: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Workspace do recurso. */
-                wsId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ReviewTimesheetDto"];
-            };
-        };
-        responses: {
-            /** @description Semana aprovada. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TimesheetReviewResultDto"];
-                };
-            };
-        };
-    };
-    TimesheetsController_reject: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Workspace do recurso. */
-                wsId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ReviewTimesheetDto"];
-            };
-        };
-        responses: {
-            /** @description Semana rejeitada. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TimesheetReviewResultDto"];
-                };
-            };
-        };
-    };
-    WorkloadController_get: {
-        parameters: {
-            query: {
-                /** @description Primeiro dia do recorte (YYYY-MM-DD). */
-                from: string;
-                /** @description Último dia do recorte (YYYY-MM-DD). */
-                to: string;
-                metric?: "tasks" | "hours" | "points";
-                location?: "space" | "folder" | "list" | "everything";
-                locationId?: string;
-            };
-            header?: never;
-            path: {
-                /** @description Workspace do recurso. */
-                wsId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Valor por pessoa e dia, com a capacidade de cada membro. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WorkloadResultDto"];
                 };
             };
         };
@@ -14641,335 +15052,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ChatActivityDto"];
-                };
-            };
-        };
-    };
-    CalendarEventsController_list: {
-        parameters: {
-            query: {
-                /** @description Começo do período em UTC ISO 8601. */
-                from: string;
-                /** @description Fim do período em UTC ISO 8601. */
-                to: string;
-            };
-            header?: never;
-            path: {
-                /** @description Workspace do recurso. */
-                wsId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Eventos do período, meus e os que fui convidado. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CalendarEventsDto"];
-                };
-            };
-        };
-    };
-    CalendarEventsController_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Workspace do recurso. */
-                wsId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateCalendarEventDto"];
-            };
-        };
-        responses: {
-            /** @description Evento criado no calendário do usuário. */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CalendarEvent"];
-                };
-            };
-        };
-    };
-    CalendarEventsController_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                eventId: components["schemas"]["ObjectId"];
-                /** @description Workspace do recurso. */
-                wsId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Evento. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CalendarEvent"];
-                };
-            };
-        };
-    };
-    CalendarEventsController_remove: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                eventId: components["schemas"]["ObjectId"];
-                /** @description Workspace do recurso. */
-                wsId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Evento excluído. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SuccessDto"];
-                };
-            };
-        };
-    };
-    CalendarEventsController_update: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                eventId: components["schemas"]["ObjectId"];
-                /** @description Workspace do recurso. */
-                wsId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateCalendarEventDto"];
-            };
-        };
-        responses: {
-            /** @description Evento atualizado. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CalendarEvent"];
-                };
-            };
-        };
-    };
-    PlannerController_plan: {
-        parameters: {
-            query: {
-                /** @description Começo do período em UTC ISO 8601. */
-                from: string;
-                /** @description Fim do período em UTC ISO 8601. */
-                to: string;
-            };
-            header?: never;
-            path: {
-                /** @description Workspace do recurso. */
-                wsId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Agenda, tarefas com prazo no período e tarefas sem bloco. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PlannerResultDto"];
-                };
-            };
-        };
-    };
-    PlannerController_block: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Workspace do recurso. */
-                wsId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateTimeBlockDto"];
-            };
-        };
-        responses: {
-            /** @description Bloco de tempo da tarefa criado no calendário. */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CalendarEvent"];
-                };
-            };
-        };
-    };
-    GoogleIntegrationController_status: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Workspace do recurso. */
-                wsId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Situação da conta do Google deste usuário. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["GoogleStatusResultDto"];
-                };
-            };
-        };
-    };
-    GoogleIntegrationController_disconnect: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Workspace do recurso. */
-                wsId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Conta desconectada. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SuccessDto"];
-                };
-            };
-        };
-    };
-    GoogleIntegrationController_chooseCalendar: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Workspace do recurso. */
-                wsId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ChooseCalendarDto"];
-            };
-        };
-        responses: {
-            /** @description Agenda escolhida. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["GoogleStatusResultDto"];
-                };
-            };
-        };
-    };
-    GoogleIntegrationController_authUrl: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Workspace do recurso. */
-                wsId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description URL de consentimento do Google. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["GoogleAuthUrlResultDto"];
-                };
-            };
-        };
-    };
-    GoogleIntegrationController_calendars: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Workspace do recurso. */
-                wsId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Agendas da conta conectada. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["GoogleCalendarsResultDto"];
-                };
-            };
-        };
-    };
-    GoogleCallbackController_callback: {
-        parameters: {
-            query?: {
-                code?: string;
-                state?: string;
-                error?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Conta conectada. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["GoogleCallbackResultDto"];
                 };
             };
         };

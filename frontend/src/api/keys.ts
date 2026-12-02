@@ -66,6 +66,8 @@ export const queryKeys = {
   reminders: (workspaceId: string, status: string) =>
     ['workspaces', workspaceId, 'reminders', status] as const,
   myTasks: (workspaceId: string) => ['workspaces', workspaceId, 'my-tasks'] as const,
+  /** Payload único da Home; o dia entra na chave porque o recorte é dele. */
+  home: (workspaceId: string, day: string) => ['workspaces', workspaceId, 'home', day] as const,
   favorites: (workspaceId: string) => ['workspaces', workspaceId, 'favorites'] as const,
   recent: (workspaceId: string) => ['workspaces', workspaceId, 'recent'] as const,
   search: (workspaceId: string, term: string) =>

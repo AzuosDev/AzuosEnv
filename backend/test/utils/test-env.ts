@@ -40,6 +40,8 @@ export const TEST_ENV: Record<string, string> = {
   XAI_API_KEY: '',
   GROK_MODEL: 'grok-test',
   AI_MONTHLY_TOKEN_BUDGET: '100000',
+  // Segredo do tique das tarefas de fundo; a suíte exercita a rota com ele.
+  JOBS_SECRET: 'test-jobs-secret',
 };
 
 export const TEST_DB_NAME = 'azuos-env-test';

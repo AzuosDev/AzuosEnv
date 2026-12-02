@@ -97,11 +97,47 @@ const inlineMappedTypesRequire = {
   },
 };
 
+/**
+ * Stub para pacote que entra no bundle so por um caminho de codigo que este
+ * projeto nao usa. O `libphonenumber-js` (295 KB) vem do decorator
+ * `IsPhoneNumber` do class-validator, que carrega todos os decorators de uma
+ * vez; nenhum DTO daqui usa esse decorator, entao o pacote so custaria parse no
+ * cold start. A checagem abaixo quebra o build se algum DTO passar a usa-lo.
+ */
+const stubPackages = ['libphonenumber-js/max'];
+
+const STUB_SOURCE = [
+  'const fora = (name) => () => {',
+  '  throw new Error(`pacote fora do bundle serverless: ${name}`);',
+  '};',
+  'module.exports = {',
+  '  parsePhoneNumber: fora("libphonenumber-js"),',
+  '};',
+].join(String.fromCharCode(10));
+
+const stubUnusedPackages = {
+  name: 'stub-unused-packages',
+  setup(build) {
+    for (const pkg of stubPackages) {
+      build.onResolve({ filter: new RegExp(`^${pkg}$`) }, (args) => ({
+        path: args.path,
+        namespace: 'stub-package',
+      }));
+    }
+
+    build.onLoad({ filter: /.*/, namespace: 'stub-package' }, () => ({
+      contents: STUB_SOURCE,
+      loader: 'js',
+    }));
+  },
+};
+
 // Dependencias nativas ou opcionais: ficam fora do bundle e sao carregadas (ou
 // nao) em runtime. Todas sao CJS, entao require() nelas funciona normalmente.
+// O mongoose NAO esta aqui: fora do bundle ele custa ~700 arquivos lidos e
+// compilados em todo cold start (~0,7 s de CPU).
 const external = [
   'argon2',
-  'mongoose',
   '@mongodb-js/zstd',
   'kerberos',
   'mongodb-client-encryption',
@@ -129,7 +165,7 @@ const result = await build({
   target: 'node22',
   format: 'cjs',
   external,
-  plugins: [bindCjsSingletons, inlineMappedTypesRequire],
+  plugins: [bindCjsSingletons, inlineMappedTypesRequire, stubUnusedPackages],
   // Pacotes ESM (o @nestjs/swagger, entre outros) usam createRequire(import.meta.url),
   // que num bundle CJS viraria undefined.
   define: { 'import.meta.url': '__bundleFileUrl' },
@@ -145,5 +181,6 @@ const result = await build({
   metafile: true,
 });
 
+await (await import("node:fs/promises")).writeFile("dist-vercel/metafile.json", JSON.stringify(result.metafile));
 const bytes = Object.values(result.metafile.outputs)[0].bytes;
 console.log(`bundle: ${(bytes / 1024 / 1024).toFixed(1)} MB`);

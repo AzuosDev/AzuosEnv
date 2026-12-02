@@ -2,6 +2,7 @@ import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post } from '@nestj
 import { ApiCreatedResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { Public } from '../../common/decorators/public.decorator';
+import { PublicCache } from '../../common/http/cache-control.decorator';
 import { PublicFormDto, SubmitFormResultDto } from './dto/form-result.dto';
 import { SubmitFormDto } from './dto/form-submission.dto';
 import { SUBMIT_THROTTLE } from './form-fields';
@@ -19,6 +20,9 @@ export class PublicFormsController {
 
   @Public()
   @Get(':token')
+  // O formulário muda quando alguém edita o campo, não a cada visita: um minuto
+  // de CDN tira a função do caminho de quem abre o link do site.
+  @PublicCache(60, 600)
   @ApiOkResponse({ description: 'Formulário público, somente leitura.', type: PublicFormDto })
   read(@Param('token') token: string): Promise<PublicFormView> {
     return this.submissions.publicForm(token);
