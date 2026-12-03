@@ -67,31 +67,49 @@ export function moveStatus(draft: StatusDraft[], key: string, offset: number): S
   return next;
 }
 
-/** Reordena um status sem alterar a ordem dos demais grupos. */
-export function reorderStatusInGroup(
-  draft: StatusDraft[],
-  group: StatusGroup,
-  activeKey: string,
-  overKey: string,
-): StatusDraft[] {
-  const grouped = draft.filter((status) => status.group === group);
-  const from = grouped.findIndex((status) => status.key === activeKey);
-  const to = grouped.findIndex((status) => status.key === overKey);
+/** Alvo do arrasto: a linha de outro status ou o espaço de um grupo. */
+export type StatusDropTarget = { key: string } | { group: StatusGroup };
 
-  if (from < 0 || to < 0 || from === to) {
+/**
+ * Leva o status para o lugar do alvo. Soltar sobre outro status assume o grupo
+ * dele; soltar no espaço de um grupo joga o status para o fim desse grupo.
+ */
+export function moveStatusTo(
+  draft: StatusDraft[],
+  activeKey: string,
+  target: StatusDropTarget,
+): StatusDraft[] {
+  const from = draft.findIndex((status) => status.key === activeKey);
+
+  if (from < 0) {
     return draft;
   }
 
-  const reordered = [...grouped];
-  const [moved] = reordered.splice(from, 1);
+  const next = [...draft];
+  const [moved] = next.splice(from, 1);
 
-  if (moved) {
-    reordered.splice(to, 0, moved);
+  if (!moved) {
+    return draft;
   }
 
-  let index = 0;
+  if ('key' in target) {
+    const to = next.findIndex((status) => status.key === target.key);
+    const over = next[to];
 
-  return draft.map((status) => (status.group === group ? (reordered[index++] ?? status) : status));
+    if (!over) {
+      return draft;
+    }
+
+    next.splice(to, 0, { ...moved, group: over.group });
+
+    return next;
+  }
+
+  const last = next.map((status) => status.group).lastIndexOf(target.group);
+
+  next.splice(last < 0 ? next.length : last + 1, 0, { ...moved, group: target.group });
+
+  return next;
 }
 
 /** Mensagem do primeiro problema do rascunho; null quando pode salvar. */

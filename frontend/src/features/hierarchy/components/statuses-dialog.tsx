@@ -3,8 +3,11 @@ import {
   KeyboardSensor,
   PointerSensor,
   closestCenter,
+  pointerWithin,
+  useDroppable,
   useSensor,
   useSensors,
+  type CollisionDetection,
   type DragEndEvent,
 } from '@dnd-kit/core';
 import {
@@ -16,7 +19,7 @@ import {
 import { CSS } from '@dnd-kit/utilities';
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, GripVertical, MoreHorizontal, Plus, Trash2 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { errorMessage } from '@/api/errors';
 import { queryKeys } from '@/api/keys';
 import type { StatusGroup } from '@/api/types';
@@ -62,9 +65,9 @@ import { NODE_COLORS, NODE_LABEL, STATUS_GROUP_LABEL, STATUS_GROUP_ORDER } from 
 import {
   addStatus,
   draftFromStatuses,
+  moveStatusTo,
   patchStatus,
   removeStatus,
-  reorderStatusInGroup,
   toStatusInputs,
   validateDraft,
   type StatusDraft,
@@ -116,7 +119,7 @@ function StatusRow({
     >
       <button
         type="button"
-        className="flex h-8 w-6 shrink-0 cursor-grab items-center justify-center text-muted hover:text-ink"
+        className="flex h-8 w-6 shrink-0 touch-none cursor-grab items-center justify-center text-muted hover:text-ink"
         aria-label={`Reordenar ${status.name || 'status'}`}
         {...sortable.attributes}
         {...sortable.listeners}
@@ -192,6 +195,34 @@ function StatusRow({
   );
 }
 
+const GROUP_DROP = 'grupo:';
+
+/** Entre a linha e o grupo que a contém, vence a linha sob o ponteiro. */
+const collision: CollisionDetection = (args) => {
+  const found = pointerWithin(args);
+  const hits = found.length > 0 ? found : closestCenter(args);
+  const rows = hits.filter((hit) => !String(hit.id).startsWith(GROUP_DROP));
+
+  return rows.length > 0 ? rows : hits;
+};
+
+/** Área do grupo: recebe o status arrastado mesmo quando o grupo está vazio. */
+function GroupDropZone({ group, children }: { group: StatusGroup; children: ReactNode }) {
+  const droppable = useDroppable({ id: `${GROUP_DROP}${group}` });
+
+  return (
+    <ul
+      ref={droppable.setNodeRef}
+      className={cn(
+        'flex min-h-10 flex-col gap-1.5 rounded-lg border border-dashed border-transparent p-0.5',
+        droppable.isOver && 'border-accent bg-surface-2',
+      )}
+    >
+      {children}
+    </ul>
+  );
+}
+
 function orderStatusesByGroup(statuses: StatusDraft[]): StatusDraft[] {
   return STATUS_GROUP_ORDER.flatMap((group) => statuses.filter((status) => status.group === group));
 }
@@ -243,12 +274,10 @@ export function StatusesDialog({
   useEffect(() => {
     if (statusSet.data) {
       const next = orderStatusesByGroup(draftFromStatuses(statusSet.data.statuses));
-      const shouldAdd = addStatusOnOpen && !inherited;
-
-      setDraft(shouldAdd ? orderStatusesByGroup(addStatus(next)) : next);
-      setTouched(shouldAdd);
+      setDraft(addStatusOnOpen ? orderStatusesByGroup(addStatus(next)) : next);
+      setTouched(addStatusOnOpen);
     }
-  }, [addStatusOnOpen, inherited, statusSet.data]);
+  }, [addStatusOnOpen, statusSet.data]);
 
   useEffect(() => {
     if (focusStatusId && draft && !focused.current) {
@@ -262,9 +291,41 @@ export function StatusesDialog({
 
   const error = draft ? validateDraft(draft) : null;
 
+  /** Dá ao nó um conjunto próprio com o rascunho atual. */
+  const attachOwnSet = async (next: StatusDraft[]): Promise<void> => {
+    const created = await createStatusSet(wsId, {
+      name: `${node.name} — ${boardMode ? 'colunas' : 'statuses'}`,
+      statuses: toStatusInputs(next),
+    });
+
+    if (node.kind === 'space') {
+      await updateSpace(wsId, node.id, { statusSetId: created.id });
+    } else if (node.kind === 'folder') {
+      await updateFolder(wsId, node.id, { statusSetId: created.id });
+    } else {
+      await updateList(wsId, node.id, { statusSetId: created.id });
+    }
+  };
+
+  // O local guarda o statusSetId e a chave dos statuses da List tem a chave da
+  // List como prefixo, então invalidar os três atualiza árvore, Quadro e Lista.
+  const invalidateLocation = (): void => {
+    void queryClient.invalidateQueries({ queryKey: queryKeys.space(wsId, node.id) });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.folder(wsId, node.id) });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.list(wsId, node.id) });
+  };
+
   const save = useMutation({
     mutationFn: async () => {
-      if (!draft || !statusSetId) {
+      if (!draft) {
+        return;
+      }
+
+      // Herdando do pai: aplicar dá um conjunto só deste local em vez de mexer
+      // nos statuses de todos os locais que herdam o mesmo conjunto.
+      if (inherited || !statusSetId) {
+        await attachOwnSet(draft);
+
         return;
       }
 
@@ -274,6 +335,7 @@ export function StatusesDialog({
       void queryClient.invalidateQueries({
         queryKey: queryKeys.statusSet(wsId, statusSetId ?? ''),
       });
+      invalidateLocation();
       refresh();
       toast.success(boardMode ? 'Colunas salvas.' : 'Statuses salvos.');
       onClose();
@@ -286,24 +348,11 @@ export function StatusesDialog({
         return;
       }
 
-      const created = await createStatusSet(wsId, {
-        name: `${node.name} — ${boardMode ? 'colunas' : 'statuses'}`,
-        statuses: toStatusInputs(draft),
-      });
-
-      if (node.kind === 'space') {
-        await updateSpace(wsId, node.id, { statusSetId: created.id });
-      } else if (node.kind === 'folder') {
-        await updateFolder(wsId, node.id, { statusSetId: created.id });
-      } else {
-        await updateList(wsId, node.id, { statusSetId: created.id });
-      }
+      await attachOwnSet(draft);
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.tree(wsId) });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.space(wsId, node.id) });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.folder(wsId, node.id) });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.list(wsId, node.id) });
+      refresh();
+      invalidateLocation();
       toast.success(
         boardMode
           ? `${NODE_LABEL[node.kind]} com colunas próprias.`
@@ -344,7 +393,7 @@ export function StatusesDialog({
             {inherited && owner
               ? `Herdando as colunas do ${NODE_LABEL[owner.kind]} “${owner.name}”.`
               : boardMode
-                ? 'Cada status vira uma coluna. Edite o nome ou use as setas para mudar a ordem.'
+                ? 'Cada status vira uma coluna. Edite o nome ou arraste pela alça para mudar a ordem.'
                 : 'Estes statuses valem para este local e para tudo que está dentro dele.'}
           </DialogDescription>
         </DialogHeader>
@@ -416,76 +465,77 @@ export function StatusesDialog({
               <div className="min-w-0">
                 {inherited ? (
                   <p className="mb-3 rounded-lg bg-surface-2 px-3 py-2 text-[12px] text-muted">
-                    Crie um conjunto próprio para editar os status somente neste local.
+                    {boardMode
+                      ? 'Ao aplicar, este local ganha colunas próprias e o pai não muda.'
+                      : 'Ao aplicar, este local ganha status próprios e o pai não muda.'}
                   </p>
                 ) : null}
 
-                <div
-                  className={cn(
-                    'flex flex-col gap-4',
-                    inherited && 'pointer-events-none opacity-60',
-                  )}
+                <DndContext
+                  sensors={sensors}
+                  collisionDetection={collision}
+                  onDragEnd={(event: DragEndEvent) => {
+                    const over = event.over;
+
+                    if (!over || event.active.id === over.id) {
+                      return;
+                    }
+
+                    const overId = String(over.id);
+
+                    update(
+                      moveStatusTo(
+                        draft,
+                        String(event.active.id),
+                        overId.startsWith(GROUP_DROP)
+                          ? { group: overId.slice(GROUP_DROP.length) as StatusGroup }
+                          : { key: overId },
+                      ),
+                    );
+                  }}
                 >
-                  {STATUS_GROUP_ORDER.map((group) => {
-                    const groupStatuses = draft.filter((status) => status.group === group);
+                  <div className="flex flex-col gap-4">
+                    {STATUS_GROUP_ORDER.map((group) => {
+                      const groupStatuses = draft.filter((status) => status.group === group);
 
-                    return (
-                      <section key={group} className="flex flex-col gap-2">
-                        <header className="flex items-center gap-2 px-1">
-                          <span
-                            className={cn(
-                              'h-2.5 w-2.5 rounded-full',
-                              group === 'done' || group === 'closed'
-                                ? 'bg-success'
-                                : group === 'active'
-                                  ? 'bg-info'
-                                  : 'bg-muted',
-                            )}
-                            aria-hidden="true"
-                          />
-                          <h3 className="flex-1 text-[13px] font-semibold text-body">
-                            {STATUS_GROUP_LABEL[group]}
-                          </h3>
-                          <span className="text-[12px] text-muted">
-                            {String(groupStatuses.length)}
-                          </span>
-                          <Button
-                            variant="nav"
-                            size="icon"
-                            className="h-8 w-8"
-                            aria-label={`Adicionar status em ${STATUS_GROUP_LABEL[group]}`}
-                            disabled={inherited}
-                            onClick={() => {
-                              update(addStatus(draft, group));
-                            }}
-                          >
-                            <Plus className="h-4 w-4" aria-hidden="true" />
-                          </Button>
-                        </header>
+                      return (
+                        <section key={group} className="flex flex-col gap-2">
+                          <header className="flex items-center gap-2 px-1">
+                            <span
+                              className={cn(
+                                'h-2.5 w-2.5 rounded-full',
+                                group === 'done' || group === 'closed'
+                                  ? 'bg-success'
+                                  : group === 'active'
+                                    ? 'bg-info'
+                                    : 'bg-muted',
+                              )}
+                              aria-hidden="true"
+                            />
+                            <h3 className="flex-1 text-[13px] font-semibold text-body">
+                              {STATUS_GROUP_LABEL[group]}
+                            </h3>
+                            <span className="text-[12px] text-muted">
+                              {String(groupStatuses.length)}
+                            </span>
+                            <Button
+                              variant="nav"
+                              size="icon"
+                              className="h-8 w-8"
+                              aria-label={`Adicionar status em ${STATUS_GROUP_LABEL[group]}`}
+                              onClick={() => {
+                                update(addStatus(draft, group));
+                              }}
+                            >
+                              <Plus className="h-4 w-4" aria-hidden="true" />
+                            </Button>
+                          </header>
 
-                        <DndContext
-                          sensors={sensors}
-                          collisionDetection={closestCenter}
-                          onDragEnd={(event: DragEndEvent) => {
-                            if (!event.over || event.active.id === event.over.id) {
-                              return;
-                            }
-
-                            update(
-                              reorderStatusInGroup(
-                                draft,
-                                group,
-                                String(event.active.id),
-                                String(event.over.id),
-                              ),
-                            );
-                          }}
-                        >
                           <SortableContext
                             items={groupStatuses.map((status) => status.key)}
                             strategy={verticalListSortingStrategy}
                           >
-                            <ul className="flex flex-col gap-1.5">
+                            <GroupDropZone group={group}>
                               {groupStatuses.map((status) => (
                                 <StatusRow
                                   key={status.key}
@@ -501,25 +551,24 @@ export function StatusesDialog({
                                   }}
                                 />
                               ))}
-                            </ul>
+                            </GroupDropZone>
                           </SortableContext>
-                        </DndContext>
 
-                        <button
-                          type="button"
-                          disabled={inherited}
-                          className="flex min-h-9 items-center gap-2 rounded-lg border border-dashed border-line px-3 text-left text-[12.5px] text-muted hover:border-accent hover:text-ink disabled:pointer-events-none disabled:opacity-45"
-                          onClick={() => {
-                            update(addStatus(draft, group));
-                          }}
-                        >
-                          <Plus className="h-4 w-4" aria-hidden="true" />
-                          {boardMode ? 'Adicionar coluna' : 'Adicionar status'}
-                        </button>
-                      </section>
-                    );
-                  })}
-                </div>
+                          <button
+                            type="button"
+                            className="flex min-h-9 items-center gap-2 rounded-lg border border-dashed border-line px-3 text-left text-[12.5px] text-muted hover:border-accent hover:text-ink"
+                            onClick={() => {
+                              update(addStatus(draft, group));
+                            }}
+                          >
+                            <Plus className="h-4 w-4" aria-hidden="true" />
+                            {boardMode ? 'Adicionar coluna' : 'Adicionar status'}
+                          </button>
+                        </section>
+                      );
+                    })}
+                  </div>
+                </DndContext>
               </div>
             </div>
 
@@ -527,18 +576,16 @@ export function StatusesDialog({
 
             <DialogFooter>
               <Button variant="ghost" onClick={onClose}>
-                {inherited ? 'Fechar' : 'Cancelar'}
+                Cancelar
               </Button>
-              {inherited ? null : (
-                <Button
-                  disabled={save.isPending || error !== null || !touched}
-                  onClick={() => {
-                    save.mutate();
-                  }}
-                >
-                  {save.isPending ? <Spinner label="Salvando" /> : 'Aplicar alterações'}
-                </Button>
-              )}
+              <Button
+                disabled={save.isPending || error !== null || !touched}
+                onClick={() => {
+                  save.mutate();
+                }}
+              >
+                {save.isPending ? <Spinner label="Salvando" /> : 'Aplicar alterações'}
+              </Button>
             </DialogFooter>
           </>
         )}
