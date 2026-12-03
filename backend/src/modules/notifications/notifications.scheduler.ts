@@ -77,8 +77,8 @@ export class NotificationsScheduler {
         // The same due date is announced once per task and user.
         dedupe: { 'data.dueAt': iso },
         mail: {
-          subject: `${type === 'overdue' ? 'Tarefa atrasada' : 'Tarefa vence em breve'}: ${task.customId}`,
-          text: `${task.customId} — ${task.name}`,
+          subject: `${type === 'overdue' ? 'Tarefa atrasada' : 'Tarefa vence em breve'}: ${task.name}`,
+          text: task.name,
         },
       });
     }

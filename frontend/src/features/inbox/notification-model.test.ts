@@ -4,6 +4,7 @@ import {
   describeNotification,
   isUnread,
   mergeNotificationPages,
+  notificationNotice,
   snoozeChoices,
   titleWithBadge,
 } from './notification-model';
@@ -70,6 +71,39 @@ describe('describeNotification', () => {
 
     expect(card.task).toBeNull();
     expect(card.detail).toBe('Azuos Dev');
+  });
+});
+
+describe('notificationNotice', () => {
+  it('cita a tarefa pelo título e deixa o código no corpo', () => {
+    const notice = notificationNotice(entry(), 'Felipe Souza');
+
+    expect(notice.title).toBe('Felipe Souza atribuiu você a Subir o PDV');
+    expect(notice.body).toBe('AZD-142');
+  });
+
+  it('põe o nome de quem escreveu na frente da mensagem de chat', () => {
+    const notice = notificationNotice(
+      entry({
+        type: 'chatMessage',
+        entityType: 'message',
+        data: { channelId: 'c1', channelType: 'dm', preview: 'bom dia' },
+      }),
+      'Ana Lima',
+    );
+
+    expect(notice.title).toBe('Ana Lima mandou mensagem no chat');
+    expect(notice.body).toBe('bom dia');
+  });
+
+  it('usa um sujeito genérico quando o nome do ator não está no cache', () => {
+    expect(notificationNotice(entry(), null).title).toBe('Alguém atribuiu você a Subir o PDV');
+  });
+
+  it('põe a tarefa na frente na entrada do sistema', () => {
+    const notice = notificationNotice(entry({ type: 'overdue', actorId: null }), null);
+
+    expect(notice.title).toBe('Subir o PDV passou do prazo');
   });
 });
 

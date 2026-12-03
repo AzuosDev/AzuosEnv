@@ -1055,3 +1055,12 @@ Abrir o app disparava ~15 requisições em paralelo (a Home nova de 30/11 trouxe
 Envio e recebimento de mensagem (WhatsApp e chat) não foi tocado: continua webhook da Evolution/Meta → service → evento de domínio → publicação no Ably → tela. O tempo real na Vercel é Ably (`ABLY_API_KEY`), não Socket.IO: o navegador segura a conexão com o Ably e a função só emite um `POST /realtime/token` por abertura e uma publicação curta por evento. O que ficou mais lento foi só a **detecção de queda** da conexão da Evolution (de 5 para 15 min, no tique).
 
 Validação final (2026-12-02): backend build, lint, unit, e2e, `build:vercel` e smoke do bundle verdes; frontend typecheck, lint e unit verdes. E2E do front: 214 passaram e 1 falhou em `whatsapp-bot` por seletor de texto ambíguo, fora do escopo alterado. Próximo: deploy da Evolution em produção conforme `docs/DEPLOY.md`.
+
+## Texto das notificações: título da tarefa e autor da mensagem (sessão de 2026-12-03)
+
+Pedido: o aviso citava a tarefa só pelo código (`AZD-978`) e a mensagem de chat não dizia quem escreveu.
+
+- Backend `notifications.listener.ts`: `taskMail` passou a usar `task.name` no assunto e no corpo (o código sai do push e do e-mail); `chatMail` recebe `'mention' | 'message'` e o nome do autor — assunto `"<Autor> mencionou você no chat"` ou `"Nova mensagem de <Autor>"`, corpo com a prévia (prefixada por `canal <nome>` fora de DM). O nome vem de `UsersService.namesByIds`, com `'Alguém'` como reserva, e também vai no `data.authorName` da notificação.
+- `notifications.scheduler.ts`: assunto e corpo de `dueSoon`/`overdue` usam o título da tarefa.
+- Front `notification-model.ts`: novo `notificationNotice(notification, actorName)` monta o texto do toast e do aviso do sistema — `"<Ator> <verbo> <título>"`, `"<título> <verbo>"` nas entradas do sistema, e o código da tarefa fica no corpo; tipos de prévia (chat e WhatsApp) levam a mensagem no corpo.
+- `use-workspace-realtime.ts`: o aviso de `notification.new` usa esse texto e tira o nome do ator do cache dos membros (`membersQuery`), no lugar de `"AZD-978: atribuiu você a"` / `"Nova notificação"`.

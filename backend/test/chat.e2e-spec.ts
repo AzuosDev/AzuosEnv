@@ -845,12 +845,19 @@ describe('Chat (canais, DMs e threads)', () => {
         http().get(`/api/v1/workspaces/${fixture.workspace.id}/inbox?tab=primary`),
         fixture.member,
       ).expect(200);
-      const types = (inbox.body.items as { type: string; entityType: string }[]).map(
-        (one) => one.type,
-      );
+      const items = inbox.body.items as {
+        type: string;
+        entityType: string;
+        data: { authorName?: string };
+      }[];
+      const types = items.map((one) => one.type);
 
       expect(types).toContain('chatMention');
       expect(types).toContain('chatMessage');
+      // O aviso cita quem escreveu, então o nome vai no data da notificação.
+      expect(items.find((one) => one.type === 'chatMessage')?.data.authorName).toBe(
+        'Usuário Teste',
+      );
     });
   });
 

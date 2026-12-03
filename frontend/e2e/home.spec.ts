@@ -118,8 +118,9 @@ test('atribuir em um navegador cai no Inbox do outro com toast', async ({ browse
     await page.getByRole('button', { name: new RegExp(`Pessoa f10-${stamp}`) }).click();
     await page.keyboard.press('Escape');
 
-    // O toast do notification.new chega antes de a lista ser refeita.
-    await expect(other.getByText(`${assigned.customId}: atribuiu você a`).first()).toBeVisible({
+    // O toast do notification.new chega antes de a lista ser refeita, e cita a
+    // tarefa pelo título, não pelo código.
+    await expect(other.getByText(`atribuiu você a ${ASSIGNED}`).first()).toBeVisible({
       timeout: 25_000,
     });
     await expect(

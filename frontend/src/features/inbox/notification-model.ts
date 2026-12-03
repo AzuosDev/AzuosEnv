@@ -86,6 +86,49 @@ export function describeNotification(notification: Notification): NotificationCa
   };
 }
 
+/** Tipos cujo `detail` é prévia de mensagem: ela é corpo do aviso, não frase. */
+const PREVIEW_TYPES: NotificationType[] = [
+  'chatMention',
+  'chatMessage',
+  'whatsappMessage',
+  'whatsappAssigned',
+];
+
+export interface NotificationNotice {
+  title: string;
+  body: string;
+}
+
+function upperFirst(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/**
+ * Texto do toast e do aviso do sistema: quem fez, o que fez e o título da
+ * tarefa. O código da tarefa fica no corpo, porque sozinho não diz do que se
+ * trata; mensagem de chat traz o nome de quem escreveu na frente.
+ */
+export function notificationNotice(
+  notification: Notification,
+  actorName: string | null,
+): NotificationNotice {
+  const card = describeNotification(notification);
+  const preview = PREVIEW_TYPES.includes(notification.type) ? card.detail : null;
+  const target = card.task?.name ?? (preview === null ? card.detail : null);
+  const body = preview ?? card.task?.customId ?? '';
+
+  if (card.targetFirst && target !== null) {
+    return { title: `${target} ${card.verb}`, body };
+  }
+
+  const who = card.system ? null : (actorName ?? 'Alguém');
+  const phrase = [who, card.verb, target]
+    .filter((part): part is string => part !== null && part !== '')
+    .join(' ');
+
+  return { title: who === null ? upperFirst(phrase) : phrase, body };
+}
+
 export interface SnoozeChoice {
   key: string;
   label: string;
