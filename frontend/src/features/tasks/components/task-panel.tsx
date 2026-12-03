@@ -30,6 +30,7 @@ import {
   taskQuery,
 } from '../api';
 import { fieldValuesBody, withFieldValue } from '../field-values';
+import { MAX_SUBTASK_DEPTH } from '../task-fields';
 import type { PanelMode } from '../panel-mode';
 import { useTaskDetailActions } from '../hooks/use-task-detail';
 import { useTaskRealtime } from '../hooks/use-task-realtime';
@@ -55,6 +56,8 @@ export interface TaskPanelProps {
   /** Null abaixo de 1024 px: lá o painel é sempre tela cheia. */
   mode: PanelMode | null;
   onMode: (mode: PanelMode) => void;
+  /** Volta para a tarefa pai; sem pai, fecha o painel. */
+  onBack: () => void;
   onClose: () => void;
 }
 
@@ -64,7 +67,7 @@ type PendingAction = 'move' | 'addList' | 'archive' | 'delete' | null;
  * Painel da tarefa: cabeçalho, nome, campos, descrição, subtarefas, checklists
  * e tempo. Cada parte grava sozinha; não existe botão de salvar.
  */
-export function TaskPanel({ wsId, customId, mode, onMode, onClose }: TaskPanelProps) {
+export function TaskPanel({ wsId, customId, mode, onMode, onBack, onClose }: TaskPanelProps) {
   const user = useSession();
   const detail = useQuery(taskQuery(wsId, customId));
   const task = detail.data;
@@ -163,7 +166,7 @@ export function TaskPanel({ wsId, customId, mode, onMode, onClose }: TaskPanelPr
   if (detail.isError || !task) {
     return (
       <div className="flex h-full flex-col gap-4 p-4">
-        <Button variant="ghost" size="sm" className="self-start" onClick={onClose}>
+        <Button variant="ghost" size="sm" className="self-start" onClick={onBack}>
           Voltar
         </Button>
         <EmptyState
@@ -212,6 +215,7 @@ export function TaskPanel({ wsId, customId, mode, onMode, onClose }: TaskPanelPr
         task={task}
         statuses={statusList}
         crumbs={crumbs}
+        ancestors={task.ancestors}
         members={people}
         viewers={viewers}
         currentUserId={user?.id}
@@ -245,6 +249,7 @@ export function TaskPanel({ wsId, customId, mode, onMode, onClose }: TaskPanelPr
         onDelete={() => {
           setAction('delete');
         }}
+        onBack={onBack}
         onClose={onClose}
       />
 
@@ -295,6 +300,7 @@ export function TaskPanel({ wsId, customId, mode, onMode, onClose }: TaskPanelPr
             listId={task.listId}
             statuses={statusList}
             members={people}
+            canCreate={task.ancestors.length + 1 < MAX_SUBTASK_DEPTH}
             onChanged={actions.refresh}
           />
 

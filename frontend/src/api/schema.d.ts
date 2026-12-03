@@ -5350,6 +5350,14 @@ export interface components {
             /** @description Itens concluídos. */
             done: number;
         };
+        TaskAncestorDto: {
+            /** @description Id da tarefa pai. */
+            id: string;
+            /** @description Código da tarefa pai. */
+            customId: string;
+            /** @description Nome da tarefa pai. */
+            name: string;
+        };
         ChecklistItem: {
             /** @description Id do item da checklist. */
             id: string;
@@ -5408,6 +5416,8 @@ export interface components {
             } | null;
             /** @description Subtarefas diretas. */
             subtasks: components["schemas"]["ProgressDto"];
+            /** @description Tarefas pai, da raiz até a pai direta; vazio na tarefa raiz. */
+            ancestors: components["schemas"]["TaskAncestorDto"][];
             /** @description Checklists da tarefa, em ordem manual. */
             checklists: components["schemas"]["Checklist"][];
             /** @description Itens somados de todas as checklists. */

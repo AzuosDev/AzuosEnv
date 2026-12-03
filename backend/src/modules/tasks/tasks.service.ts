@@ -45,6 +45,13 @@ import { MAX_SUBTASK_DEPTH } from './task-fields';
 /** A task with the collaboration summary of GET /tasks/:id. */
 export type TaskDetail = Record<string, unknown>;
 
+/** Tarefa pai na trilha da subtarefa. */
+export interface TaskAncestor {
+  id: string;
+  customId: string;
+  name: string;
+}
+
 export interface BulkResult {
   updated: number;
   skipped: { id: string; code: string }[];
@@ -141,10 +148,33 @@ export class TasksService {
 
     return {
       ...task.toJSON(),
+      ancestors: await this.ancestorsOf(ctx, task),
       customFields: fieldValueList(task.customFields, this.fields.indexOf(fields)),
       fields,
       ...summary,
     };
+  }
+
+  /** From the root task down to the direct parent; empty for a root task. */
+  async ancestorsOf(ctx: PermissionContext, task: TaskDocument): Promise<TaskAncestor[]> {
+    const trail: TaskAncestor[] = [];
+    let parentId = task.parentTaskId;
+
+    while (parentId && trail.length < MAX_SUBTASK_DEPTH) {
+      const parent = await this.model
+        .findOne({ _id: parentId, workspaceId: ctx.workspaceId, deletedAt: null })
+        .select('customId name parentTaskId')
+        .exec();
+
+      if (!parent) {
+        break;
+      }
+
+      trail.unshift({ id: String(parent._id), customId: parent.customId, name: parent.name });
+      parentId = parent.parentTaskId;
+    }
+
+    return trail;
   }
 
   async update(

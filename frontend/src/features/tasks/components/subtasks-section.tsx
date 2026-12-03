@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { ChevronDown, ChevronUp, Plus } from 'lucide-react';
+import { ChevronDown, ChevronUp, ListTree, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { errorMessage } from '@/api/errors';
 import { queryKeys } from '@/api/keys';
@@ -24,6 +24,8 @@ export interface SubtasksSectionProps {
   listId: string;
   statuses: EffectiveStatus[];
   members: WorkspaceMemberItem[];
+  /** Falso quando a tarefa já está na profundidade máxima de subtarefas. */
+  canCreate: boolean;
   onChanged: () => void;
 }
 
@@ -54,6 +56,10 @@ export function neighbours(
 /**
  * Subtarefas diretas: status, responsáveis e prazo em cada linha, criação
  * inline, reordenação e link para abrir a subtarefa no painel.
+ *
+ * A linha é de duas alturas: abaixo de 768 px o nome fica em cima e os campos
+ * embaixo (alvo de toque de 44 px); de 768 px para cima tudo cabe numa linha,
+ * com o nome truncando para os campos nunca escorregarem para baixo.
  */
 export function SubtasksSection({
   wsId,
@@ -62,6 +68,7 @@ export function SubtasksSection({
   listId,
   statuses,
   members,
+  canCreate,
   onChanged,
 }: SubtasksSectionProps) {
   const queryClient = useQueryClient();
@@ -119,7 +126,7 @@ export function SubtasksSection({
           Subtarefas
         </h2>
         {items.length > 0 ? (
-          <span className="text-[12px] text-muted">
+          <span className="text-[12px] tabular-nums text-muted">
             {done} de {items.length}
           </span>
         ) : null}
@@ -127,135 +134,169 @@ export function SubtasksSection({
 
       {subtasks.isPending ? <Spinner label="Carregando as subtarefas" /> : null}
 
-      <ul className="flex flex-col divide-y divide-line rounded-xl border border-line bg-surface">
+      <ul className="flex flex-col divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
         {items.length === 0 && !subtasks.isPending ? (
           <li className="px-3 py-2.5 text-[12.5px] text-muted">Nenhuma subtarefa ainda.</li>
         ) : null}
 
         {items.map((item, index) => {
           const status = statuses.find((option) => option.id === item.statusId);
+          const closed = item.statusGroup === 'done' || item.statusGroup === 'closed';
 
           return (
-            <li key={item.id} className="flex flex-wrap items-center gap-2 px-2 py-2">
-              <StatusPicker
-                statuses={statuses}
-                value={item.statusId}
-                onSelect={(statusId) => {
-                  patch.mutate({ id: item.id, body: { statusId } });
-                }}
-              >
-                <button type="button" aria-label={`Status de ${item.name}`} className="shrink-0">
-                  <StatusPill tone={statusTone(item.statusGroup, status?.color)}>
-                    {status?.name ?? 'Status'}
-                  </StatusPill>
-                </button>
-              </StatusPicker>
-
-              <Link
-                to="/w/$wsId/t/$customId"
-                params={{ wsId, customId: item.customId }}
-                className="min-w-0 flex-1 truncate text-[13px] text-ink hover:underline"
-              >
-                {item.name}
-              </Link>
-
-              <AssigneesPicker
-                members={members}
-                value={item.assigneeIds}
-                align="end"
-                onChange={(assigneeIds) => {
-                  patch.mutate({ id: item.id, body: { assigneeIds } });
-                }}
-              >
-                <button
-                  type="button"
-                  aria-label={`Responsáveis de ${item.name}`}
-                  className="shrink-0 rounded-lg px-1 py-1 hover:bg-surface-2"
+            <li
+              key={item.id}
+              className="flex flex-col gap-1 px-2 py-1.5 hover:bg-surface-2 md:min-h-11 md:flex-row md:items-center md:gap-2"
+            >
+              <div className="flex min-w-0 items-center gap-2 md:flex-1">
+                <StatusPicker
+                  statuses={statuses}
+                  value={item.statusId}
+                  onSelect={(statusId) => {
+                    patch.mutate({ id: item.id, body: { statusId } });
+                  }}
                 >
-                  <AssigneeStack ids={item.assigneeIds} members={members} max={2} />
-                </button>
-              </AssigneesPicker>
+                  <button
+                    type="button"
+                    aria-label={`Status de ${item.name}`}
+                    title={status?.name ?? 'Status'}
+                    className="flex min-h-11 shrink-0 items-center md:min-h-8"
+                  >
+                    <StatusPill
+                      tone={statusTone(item.statusGroup, status?.color)}
+                      className="max-w-[7.5rem]"
+                    >
+                      <span className="truncate">{status?.name ?? 'Status'}</span>
+                    </StatusPill>
+                  </button>
+                </StatusPicker>
 
-              <DuePicker
-                value={item.dueAt}
-                align="end"
-                onChange={(dueAt) => {
-                  patch.mutate({ id: item.id, body: { dueAt } });
-                }}
-              >
-                <button
-                  type="button"
+                <Link
+                  to="/w/$wsId/t/$customId"
+                  params={{ wsId, customId: item.customId }}
+                  title={`${item.customId} — ${item.name}`}
                   className={cn(
-                    'shrink-0 rounded-lg px-1.5 py-1 text-[12.5px] hover:bg-surface-2',
-                    DUE_TONE_CLASS[dueTone(item.dueAt)],
+                    'flex min-h-11 min-w-0 flex-1 items-center gap-1.5 text-[13px] text-ink hover:underline md:min-h-8',
+                    closed && 'text-muted line-through decoration-line',
                   )}
                 >
-                  {formatDue(item.dueAt, item.dueHasTime)}
-                  <span className="sr-only">{`— prazo de ${item.name}`}</span>
-                </button>
-              </DuePicker>
+                  <span className="truncate">{item.name}</span>
+                  {item.subtaskCount > 0 ? (
+                    <span className="flex shrink-0 items-center gap-0.5 text-[11px] tabular-nums text-muted">
+                      <ListTree className="h-3 w-3" aria-hidden="true" />
+                      {item.subtaskDoneCount}/{item.subtaskCount}
+                      <span className="sr-only">subtarefas concluídas</span>
+                    </span>
+                  ) : null}
+                </Link>
+              </div>
 
-              <span className="flex shrink-0">
-                <Button
-                  variant="nav"
-                  size="icon"
-                  aria-label={`Mover ${item.name} para cima`}
-                  disabled={index === 0 || reorder.isPending}
-                  className="h-8 w-8"
-                  onClick={() => {
-                    reorder.mutate({ id: item.id, direction: -1 });
+              <div className="flex shrink-0 items-center gap-0.5">
+                <AssigneesPicker
+                  members={members}
+                  value={item.assigneeIds}
+                  align="end"
+                  onChange={(assigneeIds) => {
+                    patch.mutate({ id: item.id, body: { assigneeIds } });
                   }}
                 >
-                  <ChevronUp className="h-4 w-4" aria-hidden="true" />
-                </Button>
-                <Button
-                  variant="nav"
-                  size="icon"
-                  aria-label={`Mover ${item.name} para baixo`}
-                  disabled={index === items.length - 1 || reorder.isPending}
-                  className="h-8 w-8"
-                  onClick={() => {
-                    reorder.mutate({ id: item.id, direction: 1 });
+                  <button
+                    type="button"
+                    aria-label={`Responsáveis de ${item.name}`}
+                    className="flex min-h-11 shrink-0 items-center rounded-lg px-1 hover:bg-surface md:min-h-8"
+                  >
+                    <AssigneeStack ids={item.assigneeIds} members={members} max={2} compact />
+                  </button>
+                </AssigneesPicker>
+
+                <DuePicker
+                  value={item.dueAt}
+                  align="end"
+                  onChange={(dueAt) => {
+                    patch.mutate({ id: item.id, body: { dueAt } });
                   }}
                 >
-                  <ChevronDown className="h-4 w-4" aria-hidden="true" />
-                </Button>
-              </span>
+                  <button
+                    type="button"
+                    className={cn(
+                      'min-h-11 shrink-0 whitespace-nowrap rounded-lg px-1.5 text-[12.5px] hover:bg-surface md:min-h-8',
+                      DUE_TONE_CLASS[dueTone(item.dueAt)],
+                    )}
+                  >
+                    {formatDue(item.dueAt, item.dueHasTime)}
+                    <span className="sr-only">{`— prazo de ${item.name}`}</span>
+                  </button>
+                </DuePicker>
+
+                <span className="ml-auto flex shrink-0 md:ml-0">
+                  <Button
+                    variant="nav"
+                    size="icon"
+                    aria-label={`Mover ${item.name} para cima`}
+                    disabled={index === 0 || reorder.isPending}
+                    className="h-11 w-11 md:h-8 md:w-8"
+                    onClick={() => {
+                      reorder.mutate({ id: item.id, direction: -1 });
+                    }}
+                  >
+                    <ChevronUp className="h-4 w-4" aria-hidden="true" />
+                  </Button>
+                  <Button
+                    variant="nav"
+                    size="icon"
+                    aria-label={`Mover ${item.name} para baixo`}
+                    disabled={index === items.length - 1 || reorder.isPending}
+                    className="h-11 w-11 md:h-8 md:w-8"
+                    onClick={() => {
+                      reorder.mutate({ id: item.id, direction: 1 });
+                    }}
+                  >
+                    <ChevronDown className="h-4 w-4" aria-hidden="true" />
+                  </Button>
+                </span>
+              </div>
             </li>
           );
         })}
       </ul>
 
-      <form
-        className="flex gap-2"
-        onSubmit={(event) => {
-          event.preventDefault();
+      {canCreate ? (
+        <form
+          className="flex gap-2"
+          onSubmit={(event) => {
+            event.preventDefault();
 
-          const name = draft.trim();
+            const name = draft.trim();
 
-          if (name !== '') {
-            create.mutate(name);
-          }
-        }}
-      >
-        <Input
-          aria-label="Nova subtarefa"
-          placeholder="Nova subtarefa"
-          value={draft}
-          className="h-10"
-          onChange={(event) => {
-            setDraft(event.target.value);
+            if (name !== '') {
+              create.mutate(name);
+            }
           }}
-        />
-        <Button
-          type="submit"
-          size="icon"
-          aria-label="Criar subtarefa"
-          disabled={draft.trim() === '' || create.isPending}
         >
-          <Plus className="h-4 w-4" aria-hidden="true" />
-        </Button>
-      </form>
+          <Input
+            aria-label="Nova subtarefa"
+            placeholder="Nova subtarefa"
+            value={draft}
+            className="h-11 md:h-10"
+            onChange={(event) => {
+              setDraft(event.target.value);
+            }}
+          />
+          <Button
+            type="submit"
+            size="icon"
+            aria-label="Criar subtarefa"
+            className="h-11 w-11 md:h-10 md:w-10"
+            disabled={draft.trim() === '' || create.isPending}
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+          </Button>
+        </form>
+      ) : (
+        <p className="text-[12px] text-muted">
+          Esta subtarefa já está no nível mais profundo; crie as próximas na tarefa pai.
+        </p>
+      )}
     </section>
   );
 }

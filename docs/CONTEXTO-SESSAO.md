@@ -1111,3 +1111,19 @@ Pedido: como o Planner publica na agenda do Google, o diálogo de novo evento pr
 **Front** — `features/planner/event-form.ts` isola o rascunho (`draftOf`, `bodyOf`, `draftError`, listas de repetição, lembrete, visibilidade); o dia inteiro mostra o último dia, e `bodyOf` devolve o fim exclusivo que o Google espera. `EventDialog` virou o criador do Google em tokens Azuos: título grande sem moldura e linhas com ícone — relógio (dia, horário, dia inteiro, repetição), convidados (reusa o `AssigneesPicker` dos membros), Meet (caixa da videoconferência + campo de link), local, descrição e, no pé, a linha da agenda com a conta conectada (ou o atalho para conectar) e os seletores de livre/ocupado, visibilidade e lembrete. Só os campos rolam: o rodapé com "Criar evento" fica sempre à vista, e o aviso de validação só aparece depois do primeiro toque.
 
 Validação (2026-12-03): backend build, lint, 264 unit e e2e do planner verdes; frontend typecheck, lint, 628 unit e e2e de `planner` verdes, inclusive o diálogo aberto em 360 e 768 sem rolagem lateral. Impeccable audit do diálogo: corrigidos o rodapé fora da vista, os seletores quebrando em três linhas e o erro aparecendo antes de digitar.
+
+## Navegação das subtarefas no painel da Tarefa (sessão de 2026-12-03)
+
+Pedido: erro ao navegar nas subtarefas, no design e no funcionamento.
+
+**O defeito** — `GET /tasks/:id` não dizia quem era a tarefa pai, então, dentro de uma subtarefa, não havia trilha nem volta para ela: "Voltar" caía na List. Pior, o painel só troca de props ao abrir uma subtarefa (a rota é a mesma), e o editor da descrição só lê `content` ao montar: ao voltar para uma tarefa já em cache, o painel mostrava a descrição da outra tarefa e, se a pessoa digitasse, gravava por cima.
+
+- Backend: `TaskDetailDto` ganhou `ancestors` (`id`, `customId`, `name`), da raiz até a pai direta, montado por `TasksService.ancestorsOf` (limitado a `MAX_SUBTASK_DEPTH`). Contrato e `schema.d.ts` regerados.
+- Front: `TaskPanel` é remontado por `key={customId}` na rota, o que zera editor, nome em edição e diálogos a cada tarefa. O cabeçalho mostra a trilha `List · ↰ tarefa pai · código` (na subtarefa o Space e o Folder saem para o nome da pai caber) e o botão Voltar do celular sobe para a pai em vez de fechar na List.
+- Linha da subtarefa: abaixo de 768 px o nome fica em cima e os campos embaixo, com alvos de 44 px; de 768 px para cima tudo cabe numa linha e só o nome trunca. Sem responsável virou círculo tracejado (`AssigneeStack` com `compact`), a subtarefa concluída sai riscada, e a que tem filhas mostra `n/n`. Na profundidade máxima o campo de criar dá lugar ao aviso, em vez de deixar a API recusar.
+- Testes: unitário de `neighbours` (ordem manual) e e2e novos — a subtarefa abre sem a descrição da pai, a trilha volta para ela e, em 360, Voltar sobe para a pai.
+- Fora do pedido, dois consertos de validação que estavam quebrados: o provedor falso da agenda no e2e de integrações ainda devolvia `string` no `push` (contrato virou `PushedCalendarEvent`), e o fixture de `ExternalCalendarEvent` estava sem os campos novos.
+
+Pendência conhecida (não tocada): ao abrir qualquer tarefa, a descrição mostra "Digitando…" e depois "Salvo" sem ninguém digitar — o Tiptap emite `onUpdate` ao montar e o `TaskDescription` trata como digitação.
+
+Validação (2026-12-03): backend build, lint, 264 unit e 424 e2e verdes; frontend typecheck, lint, 633 unit e `painel-tarefa.spec.ts` 17/17 verdes. Suíte e2e inteira do front: 213 passaram, 2 falharam (`painel-tarefa-2` campo personalizado e `views` tabela) e 7 não rodaram pelo modo serial; as duas passam quando o arquivo roda sozinho.

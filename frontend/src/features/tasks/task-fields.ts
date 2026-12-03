@@ -1,3 +1,6 @@
+/** Profundidade máxima de subtarefas aceita pela API (tarefa raiz = 1). */
+export const MAX_SUBTASK_DEPTH = 5;
+
 import { format, isToday, isTomorrow, isYesterday } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import type {
