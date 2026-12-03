@@ -188,3 +188,23 @@ export function groupPatch(groupBy: ViewGroupBy, key: string): UpdateTaskInput |
 
   return null;
 }
+
+/**
+ * Doc do editor a partir de texto puro: cada linha vira um parágrafo, para a
+ * descrição escrita na criação rápida aparecer no painel da tarefa.
+ */
+export function descriptionDoc(text: string): Record<string, unknown> | null {
+  const trimmed = text.trim();
+
+  if (trimmed === '') {
+    return null;
+  }
+
+  return {
+    type: 'doc',
+    content: trimmed.split('\n').map((line) => ({
+      type: 'paragraph',
+      ...(line.trim() === '' ? {} : { content: [{ type: 'text', text: line }] }),
+    })),
+  };
+}

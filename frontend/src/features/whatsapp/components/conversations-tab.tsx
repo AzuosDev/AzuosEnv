@@ -2,20 +2,24 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { MessageSquareDashed } from 'lucide-react';
 import { useState } from 'react';
-import { errorMessage } from '@/api/errors';
 import type {
   WaAccessLevel,
   WaConversationFilter,
   WaConversationItem,
   WaProvider,
 } from '@/api/types';
-import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogFooter, DialogTitle } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { PanelResizer, usePanelSize } from '@/components/ui/resizable-panel';
 import { toast } from '@/components/ui/toast';
 import { useSession } from '@/features/auth/session';
 import { membersQuery } from '@/features/settings/api';
-import { ListPicker } from '@/features/tasks/components/list-picker';
+import { QuickTaskForm } from '@/features/tasks/components/new-task-dialog';
 import { useMinWidth } from '@/lib/use-min-width';
 import {
   waConversationQuery,
@@ -23,7 +27,7 @@ import {
   waConversationsQuery,
   waTemplatesQuery,
 } from '../api';
-import { hasWaLevel, mergeWaPages, waCapabilities } from '../whatsapp-model';
+import { contactLabel, hasWaLevel, mergeWaPages, waCapabilities } from '../whatsapp-model';
 import { useMarkWaRead, useWaConversationActions } from '../hooks/use-wa-conversation';
 import { ConversationChat } from './conversation-chat';
 import { ConversationList } from './conversation-list';
@@ -95,8 +99,6 @@ export function ConversationsTab({
   const members = useQuery(membersQuery(wsId));
   const actions = useWaConversationActions(wsId, conversationId ?? null);
   const [taskOpen, setTaskOpen] = useState(false);
-  const [listId, setListId] = useState('');
-  const [creating, setCreating] = useState(false);
 
   const items = mergeWaPages<WaConversationItem>(list.data?.pages);
   const fromList = items.find((item) => item.id === conversationId) ?? null;
@@ -214,56 +216,46 @@ export function ConversationsTab({
       ) : null}
 
       <Dialog open={taskOpen} onOpenChange={setTaskOpen}>
-        <DialogContent aria-describedby={undefined}>
-          <DialogTitle className="heading pr-10 text-base">Criar tarefa da conversa</DialogTitle>
-          <label className="flex flex-col gap-1.5">
-            <span className="text-[13px] font-medium text-body">List de destino</span>
-            <ListPicker wsId={wsId} value={listId} onChange={setListId} />
-          </label>
-          <DialogFooter>
-            <Button
-              variant="ghost"
-              onClick={() => {
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Nova tarefa</DialogTitle>
+            <DialogDescription>
+              Ela nasce na List escolhida, ligada a esta conversa.
+            </DialogDescription>
+          </DialogHeader>
+          {taskOpen && active ? (
+            <QuickTaskForm
+              wsId={wsId}
+              defaultName={`WhatsApp: ${contactLabel(active)}`}
+              create={async (listId, body) =>
+                waConversationToTask(wsId, active.id, listId, {
+                  name: body.name,
+                  ...(body.description ? { description: body.description } : {}),
+                  ...(body.descriptionText ? { descriptionText: body.descriptionText } : {}),
+                  ...(body.statusId ? { statusId: body.statusId } : {}),
+                  ...(body.priority ? { priority: body.priority } : {}),
+                  ...(body.assigneeIds ? { assigneeIds: body.assigneeIds } : {}),
+                  ...(body.dueAt ? { dueAt: body.dueAt } : {}),
+                })
+              }
+              onCreated={(task) => {
+                toast.success(`Tarefa ${task.customId} criada.`, {
+                  action: {
+                    label: 'Abrir',
+                    onClick: () => {
+                      void navigate({
+                        to: '/w/$wsId/t/$customId',
+                        params: { wsId, customId: task.customId },
+                      });
+                    },
+                  },
+                });
+              }}
+              onClose={() => {
                 setTaskOpen(false);
               }}
-            >
-              Cancelar
-            </Button>
-            <Button
-              disabled={listId === '' || creating || !active}
-              onClick={() => {
-                if (!active) {
-                  return;
-                }
-
-                setCreating(true);
-                void waConversationToTask(wsId, active.id, listId)
-                  .then((task) => {
-                    setTaskOpen(false);
-                    setListId('');
-                    toast.success(`Tarefa ${task.customId} criada.`, {
-                      action: {
-                        label: 'Abrir',
-                        onClick: () => {
-                          void navigate({
-                            to: '/w/$wsId/t/$customId',
-                            params: { wsId, customId: task.customId },
-                          });
-                        },
-                      },
-                    });
-                  })
-                  .catch((error: unknown) => {
-                    toast.error(errorMessage(error));
-                  })
-                  .finally(() => {
-                    setCreating(false);
-                  });
-              }}
-            >
-              Criar tarefa
-            </Button>
-          </DialogFooter>
+            />
+          ) : null}
         </DialogContent>
       </Dialog>
     </div>

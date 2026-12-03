@@ -7840,6 +7840,19 @@ export interface components {
             listId: string;
             /** @description Ausente usa o nome do contato. */
             name?: string;
+            /** @description JSON do editor; o link da conversa entra no fim. */
+            description?: {
+                [key: string]: unknown;
+            };
+            /** @description Texto puro da descrição, usado na busca. */
+            descriptionText?: string;
+            /** @description Status do conjunto da List; ausente usa o primeiro. */
+            statusId?: string;
+            /** @enum {string} */
+            priority?: "urgent" | "high" | "normal" | "low";
+            assigneeIds?: string[];
+            /** @description UTC ISO 8601. */
+            dueAt?: string;
         };
         WaConversationLeadDto: {
             /** @description Ausente usa a List Leads do Space Comercial. */

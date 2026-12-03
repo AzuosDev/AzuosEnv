@@ -6,7 +6,7 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { errorMessage } from '@/api/errors';
 import { queryKeys } from '@/api/keys';
-import type { CreateTaskInput, TaskPriority } from '@/api/types';
+import type { CreateTaskInput, Task, TaskPriority } from '@/api/types';
 import { Button } from '@/components/ui/button';
 import { DateInput } from '@/components/ui/date-input';
 import {
@@ -20,16 +20,18 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { SelectNative } from '@/components/ui/select-native';
+import { Textarea } from '@/components/ui/textarea';
 import { Spinner } from '@/components/ui/spinner';
 import { toast } from '@/components/ui/toast';
 import { Field, FormAlert } from '@/features/auth/components/field';
 import { membersQuery } from '@/features/settings/api';
 import { createTask, listStatusesQuery } from '../api';
-import { PRIORITY_OPTIONS } from '../task-fields';
+import { PRIORITY_OPTIONS, descriptionDoc } from '../task-fields';
 import { ListPicker } from './list-picker';
 
 const schema = z.object({
   name: z.string().trim().min(1, 'Dê um nome à tarefa.').max(500, 'Nome muito longo.'),
+  description: z.string().max(20000, 'Descrição muito longa.'),
   listId: z.string().min(1, 'Escolha a List.'),
   statusId: z.string(),
   assigneeId: z.string(),
@@ -39,12 +41,37 @@ const schema = z.object({
 
 type Values = z.infer<typeof schema>;
 
-/** Criação rápida da topbar: nome, List, status, responsável, prazo e prioridade. */
-function NewTaskForm({ wsId, onClose }: { wsId: string; onClose: () => void }) {
+export interface QuickTaskFormProps {
+  wsId: string;
+  onClose: () => void;
+  /** Nome sugerido; quem cria de uma conversa já chega com ele preenchido. */
+  defaultName?: string;
+  /** Troca a criação padrão por outra origem (conversa do WhatsApp, por exemplo). */
+  create?: (listId: string, body: CreateTaskInput) => Promise<Task>;
+  /** Substitui o toast padrão de sucesso. */
+  onCreated?: (task: Task) => void;
+}
+
+/** Criação rápida: nome, List, status, responsável, prazo e prioridade. */
+export function QuickTaskForm({
+  wsId,
+  onClose,
+  defaultName = '',
+  create,
+  onCreated,
+}: QuickTaskFormProps) {
   const queryClient = useQueryClient();
   const form = useForm<Values>({
     resolver: zodResolver(schema),
-    defaultValues: { name: '', listId: '', statusId: '', assigneeId: '', dueDay: '', priority: '' },
+    defaultValues: {
+      name: defaultName,
+      description: '',
+      listId: '',
+      statusId: '',
+      assigneeId: '',
+      dueDay: '',
+      priority: '',
+    },
   });
   const listId = form.watch('listId');
   const statuses = useQuery({
@@ -55,20 +82,28 @@ function NewTaskForm({ wsId, onClose }: { wsId: string; onClose: () => void }) {
 
   const save = useMutation({
     mutationFn: async (data: Values) => {
+      const description = descriptionDoc(data.description);
       const body: CreateTaskInput = {
         name: data.name,
+        ...(description ? { description, descriptionText: data.description.trim() } : {}),
         ...(data.statusId ? { statusId: data.statusId } : {}),
         ...(data.assigneeId ? { assigneeIds: [data.assigneeId] } : {}),
         ...(data.priority ? { priority: data.priority as TaskPriority } : {}),
         ...(data.dueDay ? { dueAt: new Date(`${data.dueDay}T12:00:00`).toISOString() } : {}),
       };
 
-      return createTask(wsId, data.listId, body);
+      return create ? create(data.listId, body) : createTask(wsId, data.listId, body);
     },
     onSuccess: (task) => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.tree(wsId) });
       void queryClient.invalidateQueries({ queryKey: ['workspaces', wsId, 'tasks'] });
-      toast.success(`${task.customId} criada.`);
+
+      if (onCreated) {
+        onCreated(task);
+      } else {
+        toast.success(`${task.customId} criada.`);
+      }
+
       onClose();
     },
   });
@@ -92,6 +127,20 @@ function NewTaskForm({ wsId, onClose }: { wsId: string; onClose: () => void }) {
           autoComplete="off"
           {...form.register('name')}
           aria-invalid={Boolean(form.formState.errors.name)}
+        />
+      </Field>
+
+      <Field
+        id="task-description"
+        label="Descrição"
+        error={form.formState.errors.description?.message}
+      >
+        <Textarea
+          id="task-description"
+          rows={3}
+          placeholder="Opcional: contexto, combinados, próximos passos"
+          {...form.register('description')}
+          aria-invalid={Boolean(form.formState.errors.description)}
         />
       </Field>
 
@@ -185,7 +234,7 @@ export function NewTaskDialog({
           <DialogDescription>Ela nasce na List escolhida.</DialogDescription>
         </DialogHeader>
         {open ? (
-          <NewTaskForm
+          <QuickTaskForm
             wsId={wsId}
             onClose={() => {
               onOpenChange(false);

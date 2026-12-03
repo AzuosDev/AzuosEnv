@@ -1064,3 +1064,14 @@ Pedido: o aviso citava a tarefa só pelo código (`AZD-978`) e a mensagem de cha
 - `notifications.scheduler.ts`: assunto e corpo de `dueSoon`/`overdue` usam o título da tarefa.
 - Front `notification-model.ts`: novo `notificationNotice(notification, actorName)` monta o texto do toast e do aviso do sistema — `"<Ator> <verbo> <título>"`, `"<título> <verbo>"` nas entradas do sistema, e o código da tarefa fica no corpo; tipos de prévia (chat e WhatsApp) levam a mensagem no corpo.
 - `use-workspace-realtime.ts`: o aviso de `notification.new` usa esse texto e tira o nome do ator do cache dos membros (`membersQuery`), no lugar de `"AZD-978: atribuiu você a"` / `"Nova notificação"`.
+
+## Criar tarefa da conversa do WhatsApp no padrão "+Nova tarefa" (sessão de 2026-12-03)
+
+Pedido: a criação de tarefa dentro das mensagens do WhatsApp tinha só o seletor de List; precisava seguir o diálogo "+Nova tarefa", e os dois ganharem campo de descrição.
+
+- Front: `NewTaskForm` virou `QuickTaskForm` exportado (`features/tasks/components/new-task-dialog.tsx`), com `defaultName`, `create` (troca a origem da criação) e `onCreated` (troca o toast). Ganhou **Descrição** (textarea opcional, até 20 000 caracteres), convertida em doc do editor por `descriptionDoc` (`features/tasks/task-fields.ts`, uma linha por parágrafo) e enviada em `description` + `descriptionText`.
+- `features/whatsapp/components/conversations-tab.tsx` passou a usar o `QuickTaskForm` com nome sugerido `WhatsApp: <contato>` e `create` apontando para `waConversationToTask`; o toast mantém a ação "Abrir". Saíram o seletor solto de List e o estado `creating`.
+- Backend `WaConversationTaskDto` aceita `description`, `descriptionText`, `statusId`, `priority`, `assigneeIds` (até 50) e `dueAt`, repassados a `TasksService.create`. Em `whatsapp-tasks.service.ts`, `describe()` compõe a descrição: o que o atendente escreveu e, no fim, duas linhas com o contato e o link da conversa — agora também como doc do editor, então o link aparece no painel da tarefa.
+- Contrato: `docs/openapi.json` e `frontend/src/api/schema.d.ts` regerados.
+
+Validação (2026-12-03): backend build, lint, 264 unit e 422 e2e verdes; frontend typecheck, lint e 618 unit verdes. E2E do front: 214 passaram e 1 falhou em `whatsapp-evolution` por seletor de texto ambíguo na suíte inteira — passa sozinha (5/5), fora do escopo alterado.

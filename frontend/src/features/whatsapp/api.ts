@@ -25,6 +25,7 @@ import type {
   WaConversationFilter,
   WaConversationItem,
   WaConversationPriority,
+  WaConversationTaskInput,
   WaMessage,
   WaOverview,
   WaQuickReply,
@@ -334,11 +335,12 @@ export async function waConversationToTask(
   wsId: string,
   conversationId: string,
   listId: string,
+  fields: Omit<WaConversationTaskInput, 'listId'> = {},
 ): Promise<Task> {
   return unwrap(
     await api.POST('/api/v1/workspaces/{wsId}/whatsapp/conversations/{conversationId}/task', {
       params: { path: { wsId, conversationId } },
-      body: { listId },
+      body: { listId, ...fields },
     }),
   ) as Task;
 }
