@@ -1099,3 +1099,16 @@ Validação (2026-12-03): backend build, lint, 264 unit e e2e verdes; frontend t
 
 Validação (2026-12-03, correção da leitura): backend build, lint, 264 unit e 423 e2e verdes.
 
+
+## Arrastar colunas no editor "Editar status" do Quadro (sessão de 2026-12-03)
+
+Pedido: no diálogo "Colunas do Quadro" não dava para arrastar coluna nenhuma.
+
+Eram dois bloqueios, os dois em `features/hierarchy`:
+- **List herdando os statuses do pai**: o editor inteiro vinha dentro de um `div` com `pointer-events-none opacity-60`, então alça, nome e botões não respondiam e nada dizia o porquê. Agora o editor é sempre utilizável: `save` detecta a herança e chama `attachOwnSet` (cria o conjunto e prende no nó, como o Quadro já fazia em `onCreateColumn`/`onReorderColumns`) em vez de alterar o conjunto do pai; o aviso virou "Ao aplicar, este local ganha colunas próprias e o pai não muda" e o rodapé mostra "Aplicar alterações" sempre. `save` passou a invalidar Space/Folder/List (a chave dos statuses da List tem a chave da List como prefixo), senão o Quadro só mudava no refetch.
+- **Um `DndContext` por grupo**: com uma coluna por grupo — o caso comum — não havia para onde arrastar. Agora há um `DndContext` só, cada grupo é um `useDroppable` (`GroupDropZone`, id `grupo:<group>`, com min-height para aceitar grupo vazio) e a colisão é `pointerWithin` com `closestCenter` de reserva, preferindo a linha ao grupo que a contém. `reorderStatusInGroup` deu lugar a `moveStatusTo(draft, activeKey, { key } | { group })`: soltar sobre um status assume o grupo dele, soltar no espaço de um grupo joga para o fim desse grupo.
+- Também: alça com `touch-none` (sem isso o toque rola a tela e cancela o arrasto) e o texto do diálogo não fala mais em setas, que não existem.
+
+Novo spec `e2e/colunas-arrastar.spec.ts`: arrasto dentro do grupo numa List que herda (ordem resiste ao recarregar) e arrasto para um grupo vazio.
+
+Validação (2026-12-03): frontend typecheck, lint e 622 unit verdes; e2e `colunas-arrastar`, `hierarquia` e `tarefas` verdes. Em `views`, "Tabela: editar o status na célula" falhou na suíte por `getByRole('button', { name: 'Colunas' })` ambíguo e passa sozinha — mesmo tipo de colisão de seletor já anotado nas sessões anteriores, fora do escopo.
