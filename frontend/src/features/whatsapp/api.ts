@@ -49,16 +49,22 @@ export const WA_MESSAGE_PAGE_SIZE = 30;
  * Nível de quem está logado. Sem acesso o backend responde 404 em todo o
  * módulo, então aqui o 404 vira `null` e a navegação esconde o item.
  */
+export interface MyWaAccess {
+  level: WaAccessLevel | null;
+  /** Mensagens não lidas ao alcance de quem perguntou; vira o selo da navegação. */
+  unread: number;
+}
+
 export function myWaAccessQuery(wsId: string) {
   return queryOptions({
     queryKey: queryKeys.waMyAccess(wsId),
-    queryFn: async (): Promise<WaAccessLevel | null> => {
+    queryFn: async (): Promise<MyWaAccess> => {
       const { data, response } = await api.GET('/api/v1/workspaces/{wsId}/whatsapp/access/me', {
         params: { path: { wsId } },
       });
 
       if (response.status === 404) {
-        return null;
+        return { level: null, unread: 0 };
       }
 
       if (!response.ok || !data) {
@@ -69,9 +75,10 @@ export function myWaAccessQuery(wsId: string) {
         });
       }
 
-      return data.level;
+      return { level: data.level, unread: data.unread };
     },
-    staleTime: 60_000,
+    // O selo de não lidas mora aqui: mais curto que o nível, que quase nunca muda.
+    staleTime: 20_000,
   });
 }
 

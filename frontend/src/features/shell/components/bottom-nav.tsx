@@ -2,10 +2,12 @@ import { Link } from '@tanstack/react-router';
 import { MoreHorizontal } from 'lucide-react';
 import { useState } from 'react';
 import { ThemeToggle } from '@/components/theme-toggle';
+import { CountBadge } from '@/components/ui/count-badge';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
 import { useWaAccess } from '@/features/whatsapp/hooks/use-wa-access';
 import { BOTTOM_NAV_ITEMS, MORE_NAV_ITEMS, allowedNavItems } from '../nav-items';
+import { unreadLabel } from '../nav-badge';
 
 const itemClass =
   'flex min-h-11 flex-1 flex-col items-center justify-center gap-1 rounded-lg px-1 py-1.5 text-[11px] text-muted no-underline';
@@ -13,7 +15,7 @@ const itemClass =
 /** Navegação global abaixo de 768 px: quatro módulos e "Mais". */
 export function BottomNav({ wsId, activeId }: { wsId: string; activeId: string | null }) {
   const [moreOpen, setMoreOpen] = useState(false);
-  const { level } = useWaAccess(wsId);
+  const { level, unread } = useWaAccess(wsId);
   const moreItems = allowedNavItems(MORE_NAV_ITEMS, level !== null);
 
   return (
@@ -42,15 +44,22 @@ export function BottomNav({ wsId, activeId }: { wsId: string; activeId: string |
 
         <button
           type="button"
-          aria-label="Mais"
+          // A Central do WhatsApp mora dentro de "Mais": o selo sobe para cá
+          // para o celular não perder a mensagem nova.
+          aria-label={unread > 0 ? `Mais — ${unreadLabel(unread)}` : 'Mais'}
           aria-expanded={moreOpen}
           onClick={() => {
             setMoreOpen(true);
           }}
-          className={cn(itemClass, 'bg-transparent')}
+          className={cn(itemClass, 'relative bg-transparent')}
         >
           <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
           Mais
+          <CountBadge
+            count={unread}
+            tone="wa"
+            className="absolute right-1.5 top-0.5 h-4 min-w-4 px-1 text-[10px]"
+          />
         </button>
       </nav>
 
@@ -73,6 +82,14 @@ export function BottomNav({ wsId, activeId }: { wsId: string; activeId: string |
                   >
                     <Icon className="h-5 w-5" aria-hidden="true" />
                     {item.label}
+                    {item.id === 'whatsapp' ? (
+                      <CountBadge
+                        count={unread}
+                        tone="wa"
+                        label={unreadLabel(unread)}
+                        className="ml-auto"
+                      />
+                    ) : null}
                   </Link>
                 </li>
               );

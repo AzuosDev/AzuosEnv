@@ -4,6 +4,8 @@ import { myWaAccessQuery } from '../api';
 
 export interface WaAccess {
   level: WaAccessLevel | null;
+  /** Mensagens não lidas do WhatsApp, para o selo da navegação global. */
+  unread: number;
   isPending: boolean;
 }
 
@@ -14,5 +16,9 @@ export interface WaAccess {
 export function useWaAccess(wsId: string): WaAccess {
   const query = useQuery(myWaAccessQuery(wsId));
 
-  return { level: query.data ?? null, isPending: query.isPending };
+  return {
+    level: query.data?.level ?? null,
+    unread: query.data?.unread ?? 0,
+    isPending: query.isPending,
+  };
 }

@@ -7559,6 +7559,8 @@ export interface components {
         WaMyAccessDto: {
             /** @enum {string|null} */
             level: "atendente" | "supervisor" | "gestor" | null;
+            /** @description Mensagens não lidas ao alcance de quem perguntou. */
+            unread: number;
         };
         GrantWaAccessDto: {
             /** @enum {string} */

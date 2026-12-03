@@ -30339,10 +30339,15 @@
               "gestor"
             ],
             "type": "string"
+          },
+          "unread": {
+            "type": "number",
+            "description": "Mensagens não lidas ao alcance de quem perguntou."
           }
         },
         "required": [
-          "level"
+          "level",
+          "unread"
         ]
       },
       "GrantWaAccessDto": {

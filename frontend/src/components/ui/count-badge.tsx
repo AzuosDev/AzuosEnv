@@ -2,8 +2,11 @@ import { cn } from '@/lib/utils';
 
 export interface CountBadgeProps {
   count: number;
-  /** O que está sendo contado, já no plural certo: "mensagens não lidas". */
-  label: string;
+  /**
+   * O que está sendo contado, já no plural certo: "mensagens não lidas". Vazio
+   * marca o selo como decorativo, para quem já ouve o número pelo rótulo do item.
+   */
+  label?: string;
   /** `wa` usa o verde da Central do WhatsApp no lugar do violeta. */
   tone?: 'accent' | 'wa';
   className?: string;
@@ -21,13 +24,14 @@ const TONE = {
  * Contagem que pede atenção (não lidas): círculo cheio de 20 px, numeral
  * tabular para a coluna não dançar entre as linhas. Some sozinha no zero.
  */
-export function CountBadge({ count, label, tone = 'accent', className }: CountBadgeProps) {
+export function CountBadge({ count, label = '', tone = 'accent', className }: CountBadgeProps) {
   if (count <= 0) {
     return null;
   }
 
   return (
     <span
+      aria-hidden={label === '' ? true : undefined}
       className={cn(
         'inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1.5 text-[11px] font-bold tabular-nums',
         TONE[tone],
@@ -35,7 +39,7 @@ export function CountBadge({ count, label, tone = 'accent', className }: CountBa
       )}
     >
       {count > MAX ? `${String(MAX)}+` : count}
-      <span className="sr-only"> {label}</span>
+      {label === '' ? null : <span className="sr-only"> {label}</span>}
     </span>
   );
 }

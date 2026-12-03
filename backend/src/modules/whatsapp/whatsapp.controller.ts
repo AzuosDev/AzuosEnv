@@ -110,7 +110,10 @@ function ctxOf(membership: RequestMembership): PermissionContext {
 @UseGuards(WorkspaceGuard)
 @Controller('workspaces/:wsId/whatsapp/access')
 export class WhatsappAccessController {
-  constructor(private readonly access: WhatsappAccessService) {}
+  constructor(
+    private readonly access: WhatsappAccessService,
+    private readonly conversations: WhatsappConversationsService,
+  ) {}
 
   @Get()
   @ApiOkResponse({ description: 'Membros e o nível de cada um.', type: WaAccessListDto })
@@ -127,7 +130,13 @@ export class WhatsappAccessController {
   @Get('me')
   @ApiOkResponse({ description: 'Nível do usuário atual.', type: WaMyAccessDto })
   async me(@CurrentMembership() membership: RequestMembership): Promise<WaMyAccessDto> {
-    return { level: await this.access.levelOf(ctxOf(membership)) };
+    const ctx = ctxOf(membership);
+    const level = await this.access.levelOf(ctx);
+
+    return {
+      level,
+      unread: level === null ? 0 : await this.conversations.unreadTotal(ctx, level),
+    };
   }
 
   @Put(':userId')

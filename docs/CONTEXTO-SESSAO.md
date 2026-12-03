@@ -1075,3 +1075,13 @@ Pedido: a criação de tarefa dentro das mensagens do WhatsApp tinha só o selet
 - Contrato: `docs/openapi.json` e `frontend/src/api/schema.d.ts` regerados.
 
 Validação (2026-12-03): backend build, lint, 264 unit e 422 e2e verdes; frontend typecheck, lint e 618 unit verdes. E2E do front: 214 passaram e 1 falhou em `whatsapp-evolution` por seletor de texto ambíguo na suíte inteira — passa sozinha (5/5), fora do escopo alterado.
+
+## Selo de não lidas do WhatsApp na navegação global (sessão de 2026-12-03)
+
+Pedido: o ícone da Central do WhatsApp mostrar quantas mensagens não lidas existem, tipo (1) ou (2).
+
+- Backend: `WhatsappConversationsService.unreadTotal` soma `unreadCount` das conversas abertas dentro do escopo do nível (atendente só vê as dele e as sem dono) com um `$group` só. `GET /whatsapp/access/me` passou a devolver `{ level, unread }` — nenhuma requisição nova, porque o rail já consultava esse endpoint.
+- Front: `myWaAccessQuery` devolve `MyWaAccess` (`staleTime` de 20 s) e `useWaAccess` expõe `unread`. O selo é o `CountBadge` com tom `wa`, no canto do ícone no `NavRail` e, abaixo de 768 px, no botão "Mais" e na linha do WhatsApp da gaveta (a Central mora dentro de "Mais"). O `label` do `CountBadge` virou opcional: vazio marca o selo como decorativo e o número entra no `aria-label` do item.
+- Atualização: `notification.new` dos tipos `whatsappMessage`/`whatsappAssigned` invalida a chave em qualquer tela; na Central, mensagem recebida e conversa marcada como lida também invalidam.
+
+Validação (2026-12-03): backend build, lint e 264 unit verdes; frontend typecheck, lint e 618 unit verdes. E2E não rodou nesta parte, a pedido.
