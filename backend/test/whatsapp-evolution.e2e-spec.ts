@@ -250,20 +250,24 @@ describe('WhatsApp — conexão pela Evolution', () => {
   }
 
   /** Os ouvintes rodam depois da resposta, então o Inbox é lido até assentar. */
-  async function inboxOf(fixture: Fixture): Promise<NotificationBody[]> {
+  async function inboxOf(
+    fixture: Fixture,
+    type = 'whatsappConnection',
+  ): Promise<NotificationBody[]> {
     const response = await withAuth(
       http().get(`/api/v1/workspaces/${fixture.workspace.id}/inbox?tab=primary`),
       fixture.owner,
     ).expect(200);
 
-    return (response.body.items as NotificationBody[]).filter(
-      (item) => item.type === 'whatsappConnection',
-    );
+    return (response.body.items as NotificationBody[]).filter((item) => item.type === type);
   }
 
-  async function waitForWarning(fixture: Fixture): Promise<NotificationBody[]> {
+  async function waitForWarning(
+    fixture: Fixture,
+    type = 'whatsappConnection',
+  ): Promise<NotificationBody[]> {
     for (let attempt = 0; attempt < 40; attempt += 1) {
-      const found = await inboxOf(fixture);
+      const found = await inboxOf(fixture, type);
 
       if (found.length > 0) {
         return found;
@@ -397,6 +401,14 @@ describe('WhatsApp — conexão pela Evolution', () => {
     ).expect(200);
 
     expect(media.headers['content-type']).toContain('image/jpeg');
+
+    // O aviso cita quem mandou: o nome do contato, não o sistema.
+    const [first] = await waitForWarning(fixture, 'whatsappMessage');
+
+    expect(first?.data).toMatchObject({
+      contactName: 'Ana Cliente',
+      preview: 'Bom dia, preciso de ajuda',
+    });
   });
 
   it('envia texto e mídia sem janela de 24 h e recusa template', async () => {

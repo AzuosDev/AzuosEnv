@@ -1085,3 +1085,13 @@ Pedido: o ícone da Central do WhatsApp mostrar quantas mensagens não lidas exi
 - Atualização: `notification.new` dos tipos `whatsappMessage`/`whatsappAssigned` invalida a chave em qualquer tela; na Central, mensagem recebida e conversa marcada como lida também invalidam.
 
 Validação (2026-12-03): backend build, lint e 264 unit verdes; frontend typecheck, lint e 618 unit verdes. E2E não rodou nesta parte, a pedido.
+
+## Aviso do WhatsApp com o nome do contato (sessão de 2026-12-03)
+
+Pedido: a notificação do WhatsApp chegava como "Azuos Env mandou mensagem no WhatsApp"; precisa citar o contato que escreveu.
+
+- Backend: `WhatsappConversationsService.deliver` resolve o contato (`name || profileName || waId`, senão "Contato") e grava `contactName` no `data` da notificação. O e-mail/push virou `Nova mensagem de <contato> no WhatsApp` (ou `Conversa de <contato> atribuída a você`), com a prévia no corpo. `notifyNewConversation` aceita a prévia e o webhook passa o texto da mensagem que abriu a conversa, no lugar de "nova conversa na fila".
+- Front: `describeNotification` devolve `sender` (só em `whatsappMessage`, porque em `whatsappAssigned` quem age é o membro). A linha do Inbox, o painel da Home e `notificationNotice` (toast + aviso do sistema) usam esse nome na frente da frase; com `sender` a linha mostra o avatar do contato em vez do sino.
+
+Validação (2026-12-03): backend build, lint, 264 unit e e2e verdes; frontend typecheck, lint e 620 unit verdes.
+

@@ -51,6 +51,19 @@ describe('describeNotification', () => {
     expect(card.verb).toBe('passou do prazo');
   });
 
+  it('tira o nome de quem mandou do contato na mensagem do WhatsApp', () => {
+    const card = describeNotification(
+      entry({
+        type: 'whatsappMessage',
+        actorId: null,
+        data: { conversationId: 'wc1', contactName: 'Felipe', preview: 'bom dia' },
+      }),
+    );
+
+    expect(card.sender).toBe('Felipe');
+    expect(card.detail).toBe('bom dia');
+  });
+
   it('mantém o sujeito na frente quando o tipo pede ator, mesmo sem ator', () => {
     const card = describeNotification(entry({ actorId: null }));
 
@@ -98,6 +111,21 @@ describe('notificationNotice', () => {
 
   it('usa um sujeito genérico quando o nome do ator não está no cache', () => {
     expect(notificationNotice(entry(), null).title).toBe('Alguém atribuiu você a Subir o PDV');
+  });
+
+  it('põe o nome do contato na frente da mensagem do WhatsApp', () => {
+    const notice = notificationNotice(
+      entry({
+        type: 'whatsappMessage',
+        entityType: 'whatsappConversation',
+        actorId: null,
+        data: { conversationId: 'wc1', contactName: 'Felipe', preview: 'bom dia' },
+      }),
+      null,
+    );
+
+    expect(notice.title).toBe('Felipe mandou mensagem no WhatsApp');
+    expect(notice.body).toBe('bom dia');
   });
 
   it('põe a tarefa na frente na entrada do sistema', () => {

@@ -47,6 +47,8 @@ export interface NotificationCard {
   task: { customId: string; name: string; label: string } | null;
   /** Texto de apoio (nome do workspace, prévia da mensagem). */
   detail: string | null;
+  /** Quem mandou, quando vem de fora do workspace (contato do WhatsApp). */
+  sender: string | null;
   /** Entrada que o sistema gerou sozinho. */
   system: boolean;
   /**
@@ -80,6 +82,9 @@ export function describeNotification(notification: Notification): NotificationCa
         }
       : null,
     detail: text(data, 'workspaceName') ?? text(data, 'preview') ?? text(data, 'channelName'),
+    // Só na mensagem recebida o contato é o sujeito; em atribuída quem age é
+    // o membro que passou a conversa adiante.
+    sender: notification.type === 'whatsappMessage' ? text(data, 'contactName') : null,
     system,
     // Só o verbo do sistema é predicado da tarefa; o resto precisa de sujeito.
     targetFirst: SYSTEM_TYPES.includes(notification.type) && customId !== null,
@@ -121,7 +126,7 @@ export function notificationNotice(
     return { title: `${target} ${card.verb}`, body };
   }
 
-  const who = card.system ? null : (actorName ?? 'Alguém');
+  const who = card.sender ?? (card.system ? null : (actorName ?? 'Alguém'));
   const phrase = [who, card.verb, target]
     .filter((part): part is string => part !== null && part !== '')
     .join(' ');
