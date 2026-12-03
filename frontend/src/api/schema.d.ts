@@ -5006,6 +5006,16 @@ export interface components {
             /** @description Set when the event is a time block of a task. */
             taskId: components["schemas"]["ObjectId"] | null;
             meetUrl: string | null;
+            /** @description Asks the provider for a Meet conference on the next push. */
+            conference: boolean;
+            location: string | null;
+            description: string | null;
+            /** @enum {string} */
+            visibility: "default" | "private" | "public";
+            /** @description False marks the time as free, like `transparency: transparent` of Google. */
+            busy: boolean;
+            /** @description Minutes before the start; null keeps the default reminder of the calendar. */
+            reminderMinutes: number | null;
             /** @description RRULE of the series, as in the recurrence of a task. */
             recurrence: string | null;
             /** @enum {string} */
@@ -5108,6 +5118,27 @@ export interface components {
             meetUrl?: string | null;
             /** @example FREQ=WEEKLY;BYDAY=MO,WE */
             recurrence?: string | null;
+            /** @description Pede uma videoconferência do Meet na próxima sincronização. */
+            conference?: boolean;
+            /**
+             * @description Onde o evento acontece.
+             * @example Sala 2 — Azuos
+             */
+            location?: string | null;
+            /** @description Descrição do evento. */
+            description?: string | null;
+            /**
+             * @description default, public ou private, como na agenda do Google.
+             * @enum {string}
+             */
+            visibility?: "default" | "public" | "private";
+            /** @description false marca o horário como livre. */
+            busy?: boolean;
+            /**
+             * @description Minutos antes do início; null usa o lembrete padrão da agenda.
+             * @example 30
+             */
+            reminderMinutes?: number | null;
         };
         CalendarEventsDto: {
             items: components["schemas"]["CalendarEvent"][];
@@ -5127,6 +5158,27 @@ export interface components {
             meetUrl?: string | null;
             /** @description null encerra a recorrência. */
             recurrence?: string | null;
+            /** @description Pede uma videoconferência do Meet na próxima sincronização. */
+            conference?: boolean;
+            /**
+             * @description Onde o evento acontece.
+             * @example Sala 2 — Azuos
+             */
+            location?: string | null;
+            /** @description Descrição do evento. */
+            description?: string | null;
+            /**
+             * @description default, public ou private, como na agenda do Google.
+             * @enum {string}
+             */
+            visibility?: "default" | "public" | "private";
+            /** @description false marca o horário como livre. */
+            busy?: boolean;
+            /**
+             * @description Minutos antes do início; null usa o lembrete padrão da agenda.
+             * @example 30
+             */
+            reminderMinutes?: number | null;
         };
         CreateTimeBlockDto: {
             taskId: string;
@@ -7731,7 +7783,7 @@ export interface components {
             /** @description waMessageId of the quoted message. */
             replyTo: string | null;
             /** @enum {string} */
-            status: "read" | "delivered" | "pending" | "failed" | "sent";
+            status: "read" | "delivered" | "pending" | "sent" | "failed";
             error: components["schemas"]["WaMessageError"] | null;
             /** @description Member who sent it; null on an inbound message or on a bot answer. */
             authorId: components["schemas"]["ObjectId"] | null;
@@ -8023,7 +8075,7 @@ export interface components {
         };
         WaBotRuleAction: {
             /** @enum {string} */
-            kind: "priority" | "assign" | "tag" | "transferToHuman" | "createLead";
+            kind: "priority" | "assign" | "transferToHuman" | "tag" | "createLead";
             /** @description Member the conversation goes to on `assign`. */
             userId: components["schemas"]["ObjectId"] | null;
             /** @description Tag written on the contact by `tag`. */

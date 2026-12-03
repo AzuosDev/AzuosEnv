@@ -307,6 +307,7 @@ export function PlannerPage({ wsId }: { wsId: string }) {
       </div>
 
       <EventDialog
+        wsId={wsId}
         open={eventOpen}
         onOpenChange={setEventOpen}
         day={range.days[0] ?? anchor}

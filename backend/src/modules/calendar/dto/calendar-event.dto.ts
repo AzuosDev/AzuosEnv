@@ -4,13 +4,36 @@ import {
   IsArray,
   IsBoolean,
   IsDateString,
+  IsIn,
+  IsInt,
   IsMongoId,
   IsOptional,
   IsString,
   IsUrl,
   Length,
+  Max,
+  Min,
 } from 'class-validator';
-import { MAX_EVENT_ATTENDEES, MAX_EVENT_TITLE_LENGTH, MAX_RRULE_LENGTH } from '../calendar-fields';
+import {
+  EVENT_VISIBILITIES,
+  EventVisibility,
+  MAX_EVENT_ATTENDEES,
+  MAX_EVENT_DESCRIPTION_LENGTH,
+  MAX_EVENT_LOCATION_LENGTH,
+  MAX_EVENT_REMINDER_MINUTES,
+  MAX_EVENT_TITLE_LENGTH,
+  MAX_RRULE_LENGTH,
+} from '../calendar-fields';
+
+/** Campos que o Google Agenda também entende, comuns à criação e à edição. */
+const DETAILS = {
+  conference: 'Pede uma videoconferência do Meet na próxima sincronização.',
+  location: 'Onde o evento acontece.',
+  description: 'Descrição do evento.',
+  visibility: 'default, public ou private, como na agenda do Google.',
+  busy: 'false marca o horário como livre.',
+  reminder: 'Minutos antes do início; null usa o lembrete padrão da agenda.',
+} as const;
 
 export class CreateCalendarEventDto {
   @ApiProperty({ example: 'Daily uSolutionsPDV' })
@@ -53,6 +76,40 @@ export class CreateCalendarEventDto {
   @IsString()
   @Length(1, MAX_RRULE_LENGTH)
   recurrence?: string | null;
+
+  @ApiPropertyOptional({ description: DETAILS.conference })
+  @IsOptional()
+  @IsBoolean()
+  conference?: boolean;
+
+  @ApiPropertyOptional({ description: DETAILS.location, example: 'Sala 2 — Azuos' })
+  @IsOptional()
+  @IsString()
+  @Length(0, MAX_EVENT_LOCATION_LENGTH)
+  location?: string | null;
+
+  @ApiPropertyOptional({ description: DETAILS.description })
+  @IsOptional()
+  @IsString()
+  @Length(0, MAX_EVENT_DESCRIPTION_LENGTH)
+  description?: string | null;
+
+  @ApiPropertyOptional({ enum: EVENT_VISIBILITIES, description: DETAILS.visibility })
+  @IsOptional()
+  @IsIn(EVENT_VISIBILITIES)
+  visibility?: EventVisibility;
+
+  @ApiPropertyOptional({ description: DETAILS.busy })
+  @IsOptional()
+  @IsBoolean()
+  busy?: boolean;
+
+  @ApiPropertyOptional({ description: DETAILS.reminder, example: 30 })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(MAX_EVENT_REMINDER_MINUTES)
+  reminderMinutes?: number | null;
 }
 
 export class UpdateCalendarEventDto {
@@ -99,6 +156,40 @@ export class UpdateCalendarEventDto {
   @IsString()
   @Length(1, MAX_RRULE_LENGTH)
   recurrence?: string | null;
+
+  @ApiPropertyOptional({ description: DETAILS.conference })
+  @IsOptional()
+  @IsBoolean()
+  conference?: boolean;
+
+  @ApiPropertyOptional({ description: DETAILS.location, example: 'Sala 2 — Azuos' })
+  @IsOptional()
+  @IsString()
+  @Length(0, MAX_EVENT_LOCATION_LENGTH)
+  location?: string | null;
+
+  @ApiPropertyOptional({ description: DETAILS.description })
+  @IsOptional()
+  @IsString()
+  @Length(0, MAX_EVENT_DESCRIPTION_LENGTH)
+  description?: string | null;
+
+  @ApiPropertyOptional({ enum: EVENT_VISIBILITIES, description: DETAILS.visibility })
+  @IsOptional()
+  @IsIn(EVENT_VISIBILITIES)
+  visibility?: EventVisibility;
+
+  @ApiPropertyOptional({ description: DETAILS.busy })
+  @IsOptional()
+  @IsBoolean()
+  busy?: boolean;
+
+  @ApiPropertyOptional({ description: DETAILS.reminder, example: 30 })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(MAX_EVENT_REMINDER_MINUTES)
+  reminderMinutes?: number | null;
 }
 
 export class CalendarRangeDto {

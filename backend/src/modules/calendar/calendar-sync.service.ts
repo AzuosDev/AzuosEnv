@@ -7,6 +7,7 @@ import {
   SYNC_PAST_DAYS,
 } from '../integrations/google/google-fields';
 import { GoogleOAuthService } from '../integrations/google/google-oauth.service';
+import { UsersService } from '../users/users.service';
 import {
   CALENDAR_PROVIDER,
   CalendarProvider,
@@ -35,6 +36,7 @@ export class CalendarSyncService {
     @InjectModel(CalendarEvent.name) private readonly events: Model<CalendarEvent>,
     @Inject(CALENDAR_PROVIDER) private readonly provider: CalendarProvider,
     private readonly google: GoogleOAuthService,
+    private readonly users: UsersService,
   ) {}
 
   /** Every connected account; public so the e2e runs it without the cron. */
@@ -103,8 +105,13 @@ export class CalendarSyncService {
               allDay: event.allDay,
               meetUrl: event.meetUrl,
               recurrence: event.recurrence,
+              location: event.location,
+              description: event.description,
+              visibility: event.visibility,
+              busy: event.busy,
+              reminderMinutes: event.reminderMinutes,
             },
-            $setOnInsert: { attendeeIds: [], taskId: null },
+            $setOnInsert: { attendeeIds: [], taskId: null, conference: false },
           },
           { upsert: true },
         )
@@ -130,20 +137,32 @@ export class CalendarSyncService {
     let pushed = 0;
 
     for (const event of pending) {
-      const externalId = await this.provider.push(range, this.toExternal(event));
+      const sent = await this.provider.push(range, await this.toExternal(event));
 
-      if (!externalId) {
+      if (!sent) {
         continue;
       }
 
-      await this.events.updateOne({ _id: event._id }, { $set: { externalId } }).exec();
+      await this.events
+        .updateOne(
+          { _id: event._id },
+          {
+            $set: {
+              externalId: sent.externalId,
+              ...(sent.meetUrl ? { meetUrl: sent.meetUrl, conference: true } : {}),
+            },
+          },
+        )
+        .exec();
       pushed += 1;
     }
 
     return pushed;
   }
 
-  private toExternal(event: CalendarEventDocument): ExternalCalendarEvent {
+  private async toExternal(event: CalendarEventDocument): Promise<ExternalCalendarEvent> {
+    const emails = await this.users.emailsByIds(event.attendeeIds);
+
     return {
       externalId: event.externalId ?? '',
       title: event.title,
@@ -152,6 +171,13 @@ export class CalendarSyncService {
       allDay: event.allDay,
       meetUrl: event.meetUrl ?? null,
       recurrence: event.recurrence ?? null,
+      location: event.location ?? null,
+      description: event.description ?? null,
+      visibility: event.visibility,
+      busy: event.busy,
+      reminderMinutes: event.reminderMinutes ?? null,
+      conference: event.conference,
+      attendeeEmails: [...emails.values()],
     };
   }
 }

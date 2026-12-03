@@ -28,6 +28,12 @@ interface EventBody {
   end: string;
   taskId: string | null;
   source: string;
+  location: string | null;
+  description: string | null;
+  visibility: string;
+  busy: boolean;
+  reminderMinutes: number | null;
+  conference: boolean;
 }
 
 interface PlannerBody {
@@ -271,6 +277,63 @@ describe('Planner e sprints', () => {
         http().get(`/api/v1/workspaces/${fixture.workspace.id}/calendar/events/${created.id}`),
         fixture.owner,
       ).expect(404);
+    });
+
+    it('guarda os campos da agenda do Google e recusa a visibilidade inválida', async () => {
+      const fixture = await setup();
+      const created = (
+        await withAuth(
+          http().post(`/api/v1/workspaces/${fixture.workspace.id}/calendar/events`),
+          fixture.owner,
+        )
+          .send({
+            title: 'Reunião com a Cênio',
+            start: '2026-02-04T12:00:00.000Z',
+            end: '2026-02-04T13:00:00.000Z',
+            location: '  Sala 2 — Azuos  ',
+            description: 'Pauta: escopo e prazo.',
+            visibility: 'private',
+            busy: false,
+            reminderMinutes: 30,
+            conference: true,
+          })
+          .expect(201)
+      ).body as EventBody;
+
+      expect(created).toMatchObject({
+        location: 'Sala 2 — Azuos',
+        description: 'Pauta: escopo e prazo.',
+        visibility: 'private',
+        busy: false,
+        reminderMinutes: 30,
+        conference: true,
+      });
+
+      const updated = await withAuth(
+        http().patch(`/api/v1/workspaces/${fixture.workspace.id}/calendar/events/${created.id}`),
+        fixture.owner,
+      )
+        .send({ location: '', visibility: 'default', busy: true, reminderMinutes: null })
+        .expect(200);
+
+      expect(updated.body).toMatchObject({
+        location: null,
+        visibility: 'default',
+        busy: true,
+        reminderMinutes: null,
+      });
+
+      await withAuth(
+        http().post(`/api/v1/workspaces/${fixture.workspace.id}/calendar/events`),
+        fixture.owner,
+      )
+        .send({
+          title: 'Visibilidade inválida',
+          start: '2026-02-05T12:00:00.000Z',
+          end: '2026-02-05T13:00:00.000Z',
+          visibility: 'secreto',
+        })
+        .expect(400);
     });
 
     it('recusa o evento com fim antes do início e o período grande demais', async () => {

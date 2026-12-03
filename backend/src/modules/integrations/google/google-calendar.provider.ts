@@ -1,17 +1,28 @@
+import { randomUUID } from 'node:crypto';
 import { Injectable, Logger } from '@nestjs/common';
 import { Types } from 'mongoose';
 import {
   CalendarProvider,
   CalendarSyncRange,
   ExternalCalendarEvent,
+  PushedCalendarEvent,
 } from '../../calendar/calendar-provider';
-import { CalendarSource } from '../../calendar/calendar-fields';
+import {
+  CalendarSource,
+  EVENT_VISIBILITIES,
+  EventVisibility,
+} from '../../calendar/calendar-fields';
 import { GOOGLE_CALENDAR_API, GOOGLE_TIMEOUT_MS, MAX_GOOGLE_EVENTS } from './google-fields';
 import { GoogleOAuthService } from './google-oauth.service';
 
 interface GoogleDateTime {
   dateTime?: string;
   date?: string;
+}
+
+interface GoogleReminders {
+  useDefault?: boolean;
+  overrides?: { method?: string; minutes?: number }[];
 }
 
 interface GoogleEvent {
@@ -22,6 +33,11 @@ interface GoogleEvent {
   end?: GoogleDateTime;
   hangoutLink?: string;
   recurrence?: string[];
+  location?: string;
+  description?: string;
+  visibility?: string;
+  transparency?: string;
+  reminders?: GoogleReminders;
 }
 
 /**
@@ -70,22 +86,29 @@ export class GoogleCalendarProvider implements CalendarProvider {
       .filter((event): event is ExternalCalendarEvent => event !== null);
   }
 
-  async push(range: CalendarSyncRange, event: ExternalCalendarEvent): Promise<string | null> {
+  async push(
+    range: CalendarSyncRange,
+    event: ExternalCalendarEvent,
+  ): Promise<PushedCalendarEvent | null> {
     const token = await this.tokenOf(range);
 
     if (!token) {
       return null;
     }
 
+    const calendar = await this.calendarId(range);
+    const wantsMeet = event.conference && !event.meetUrl;
+    // conferenceDataVersion=1 é o que autoriza o Google a abrir a sala do Meet.
+    const query = wantsMeet ? '?conferenceDataVersion=1' : '';
     const path = event.externalId
-      ? `/calendars/${await this.calendarId(range)}/events/${encodeURIComponent(event.externalId)}`
-      : `/calendars/${await this.calendarId(range)}/events`;
+      ? `/calendars/${calendar}/events/${encodeURIComponent(event.externalId)}${query}`
+      : `/calendars/${calendar}/events${query}`;
     const body = await this.request<GoogleEvent>(token, path, {
       method: event.externalId ? 'PATCH' : 'POST',
-      body: JSON.stringify(this.toGoogle(event)),
+      body: JSON.stringify(this.toGoogle(event, wantsMeet)),
     });
 
-    return body?.id ?? null;
+    return body?.id ? { externalId: body.id, meetUrl: body.hangoutLink ?? null } : null;
   }
 
   async remove(range: CalendarSyncRange, externalId: string): Promise<void> {
@@ -118,10 +141,32 @@ export class GoogleCalendarProvider implements CalendarProvider {
       allDay: Boolean(event.start?.date),
       meetUrl: event.hangoutLink ?? null,
       recurrence: event.recurrence?.[0] ?? null,
+      location: event.location ?? null,
+      description: event.description ?? null,
+      visibility: this.toVisibility(event.visibility),
+      busy: event.transparency !== 'transparent',
+      reminderMinutes: this.toReminder(event.reminders),
+      conference: Boolean(event.hangoutLink),
+      attendeeEmails: [],
     };
   }
 
-  private toGoogle(event: ExternalCalendarEvent): Record<string, unknown> {
+  private toVisibility(value: string | undefined): EventVisibility {
+    return EVENT_VISIBILITIES.find((one) => one === value) ?? 'default';
+  }
+
+  /** O primeiro lembrete próprio do evento; o padrão da agenda vira null. */
+  private toReminder(reminders: GoogleReminders | undefined): number | null {
+    if (!reminders || reminders.useDefault !== false) {
+      return null;
+    }
+
+    const minutes = reminders.overrides?.[0]?.minutes;
+
+    return typeof minutes === 'number' ? minutes : null;
+  }
+
+  private toGoogle(event: ExternalCalendarEvent, wantsMeet: boolean): Record<string, unknown> {
     const payload: Record<string, unknown> = {
       summary: event.title,
       start: event.allDay
@@ -130,10 +175,31 @@ export class GoogleCalendarProvider implements CalendarProvider {
       end: event.allDay
         ? { date: event.end.toISOString().slice(0, 10) }
         : { dateTime: event.end.toISOString() },
+      location: event.location ?? '',
+      description: event.description ?? '',
+      visibility: event.visibility,
+      transparency: event.busy ? 'opaque' : 'transparent',
+      reminders:
+        event.reminderMinutes === null
+          ? { useDefault: true }
+          : { useDefault: false, overrides: [{ method: 'popup', minutes: event.reminderMinutes }] },
     };
 
     if (event.recurrence) {
       payload.recurrence = [event.recurrence];
+    }
+
+    if (event.attendeeEmails.length > 0) {
+      payload.attendees = event.attendeeEmails.map((email) => ({ email }));
+    }
+
+    if (wantsMeet) {
+      payload.conferenceData = {
+        createRequest: {
+          requestId: `azuos-${Date.now().toString(36)}-${randomUUID().slice(0, 8)}`,
+          conferenceSolutionKey: { type: 'hangoutsMeet' },
+        },
+      };
     }
 
     return payload;

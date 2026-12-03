@@ -21359,6 +21359,35 @@
             "type": "string",
             "nullable": true
           },
+          "conference": {
+            "type": "boolean",
+            "description": "Asks the provider for a Meet conference on the next push."
+          },
+          "location": {
+            "type": "string",
+            "nullable": true
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "visibility": {
+            "enum": [
+              "default",
+              "private",
+              "public"
+            ],
+            "type": "string"
+          },
+          "busy": {
+            "type": "boolean",
+            "description": "False marks the time as free, like `transparency: transparent` of Google."
+          },
+          "reminderMinutes": {
+            "type": "number",
+            "nullable": true,
+            "description": "Minutes before the start; null keeps the default reminder of the calendar."
+          },
           "recurrence": {
             "type": "string",
             "nullable": true,
@@ -21387,6 +21416,12 @@
           "attendeeIds",
           "taskId",
           "meetUrl",
+          "conference",
+          "location",
+          "description",
+          "visibility",
+          "busy",
+          "reminderMinutes",
           "recurrence",
           "source",
           "externalId"
@@ -21700,6 +21735,46 @@
             "minLength": 1,
             "maxLength": 500,
             "example": "FREQ=WEEKLY;BYDAY=MO,WE"
+          },
+          "conference": {
+            "type": "boolean",
+            "description": "Pede uma videoconferência do Meet na próxima sincronização."
+          },
+          "location": {
+            "type": "string",
+            "nullable": true,
+            "minLength": 0,
+            "maxLength": 300,
+            "description": "Onde o evento acontece.",
+            "example": "Sala 2 — Azuos"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true,
+            "minLength": 0,
+            "maxLength": 8000,
+            "description": "Descrição do evento."
+          },
+          "visibility": {
+            "enum": [
+              "default",
+              "public",
+              "private"
+            ],
+            "type": "string",
+            "description": "default, public ou private, como na agenda do Google."
+          },
+          "busy": {
+            "type": "boolean",
+            "description": "false marca o horário como livre."
+          },
+          "reminderMinutes": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 40320,
+            "description": "Minutos antes do início; null usa o lembrete padrão da agenda.",
+            "example": 30
           }
         },
         "required": [
@@ -21763,6 +21838,46 @@
             "minLength": 1,
             "maxLength": 500,
             "description": "null encerra a recorrência."
+          },
+          "conference": {
+            "type": "boolean",
+            "description": "Pede uma videoconferência do Meet na próxima sincronização."
+          },
+          "location": {
+            "type": "string",
+            "nullable": true,
+            "minLength": 0,
+            "maxLength": 300,
+            "description": "Onde o evento acontece.",
+            "example": "Sala 2 — Azuos"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true,
+            "minLength": 0,
+            "maxLength": 8000,
+            "description": "Descrição do evento."
+          },
+          "visibility": {
+            "enum": [
+              "default",
+              "public",
+              "private"
+            ],
+            "type": "string",
+            "description": "default, public ou private, como na agenda do Google."
+          },
+          "busy": {
+            "type": "boolean",
+            "description": "false marca o horário como livre."
+          },
+          "reminderMinutes": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 40320,
+            "description": "Minutos antes do início; null usa o lembrete padrão da agenda.",
+            "example": 30
           }
         }
       },
@@ -30866,8 +30981,8 @@
               "read",
               "delivered",
               "pending",
-              "failed",
-              "sent"
+              "sent",
+              "failed"
             ],
             "type": "string"
           },
@@ -31902,8 +32017,8 @@
             "enum": [
               "priority",
               "assign",
-              "tag",
               "transferToHuman",
+              "tag",
               "createLead"
             ]
           },
