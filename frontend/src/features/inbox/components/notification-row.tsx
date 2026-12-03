@@ -49,7 +49,9 @@ export function NotificationRow({
   const card = describeNotification(notification);
   const unread = isUnread(notification);
   const actor = members.find((member) => member.userId.id === notification.actorId)?.userId;
-  const actorName = card.system ? 'Azuos Env' : (actor?.name ?? 'Alguém');
+  // Mensagem do WhatsApp vem de um contato, não do sistema: o nome dele abre a
+  // linha, como o de um membro abriria.
+  const actorName = card.sender ?? (card.system ? 'Azuos Env' : (actor?.name ?? 'Alguém'));
   const choices = snoozeChoices();
   const link = card.task ? (
     <Link
@@ -82,7 +84,7 @@ export function NotificationRow({
       />
       <span className="sr-only">{unread ? 'Não lida' : 'Lida'}</span>
 
-      {card.system ? (
+      {card.system && card.sender === null ? (
         <span
           aria-hidden="true"
           className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-scene-line bg-scene text-accent"

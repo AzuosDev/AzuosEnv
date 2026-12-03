@@ -457,10 +457,16 @@ export class WhatsappConversationsService {
   }
 
   /** New conversation in the queue: everyone who triages it is told. */
-  async notifyNewConversation(conversation: WaConversationDocument): Promise<void> {
+  async notifyNewConversation(conversation: WaConversationDocument, preview = ''): Promise<void> {
     const userIds = await this.access.userIdsAtLeast(conversation.workspaceId, 'supervisor');
 
-    await this.deliver(conversation, userIds, null, 'whatsappMessage', 'nova conversa na fila');
+    await this.deliver(
+      conversation,
+      userIds,
+      null,
+      'whatsappMessage',
+      preview || 'nova conversa na fila',
+    );
   }
 
   /** Inbound message on a conversation that already has an owner. */
@@ -490,6 +496,8 @@ export class WhatsappConversationsService {
     }
 
     try {
+      const contactName = await this.contactName(conversation);
+
       await this.notifications.deliver({
         workspaceId: conversation.workspaceId,
         type,
@@ -497,8 +505,8 @@ export class WhatsappConversationsService {
         entityId: conversation._id,
         actorId,
         recipients: userIds.map((userId) => ({ userId, bucket: 'primary' as const })),
-        data: { conversationId: String(conversation._id), preview },
-        mail: { subject: 'WhatsApp no Azuos Env', text: `WhatsApp: ${preview}.` },
+        data: { conversationId: String(conversation._id), contactName, preview },
+        mail: waMail(type, contactName, preview),
       });
     } catch (error) {
       this.logger.warn(
@@ -507,6 +515,13 @@ export class WhatsappConversationsService {
         }`,
       );
     }
+  }
+
+  /** Nome do contato do outro lado: o aviso cita quem mandou, não o sistema. */
+  private async contactName(conversation: WaConversationDocument): Promise<string> {
+    const contact = await this.contacts.byId(conversation.workspaceId, conversation.contactId);
+
+    return contact ? contact.name || contact.profileName || contact.waId : 'Contato';
   }
 
   /** Part of the filter that hides what the level cannot reach. */
@@ -613,4 +628,18 @@ function afterCursor(cursor: string): Record<string, unknown> {
       { $or: [{ lastMessageAt: { $lt: at } }, { lastMessageAt: at, _id: { $lt: objectId } }] },
     ],
   };
+}
+
+/** O aviso do WhatsApp começa por quem mandou; o corpo leva a prévia. */
+function waMail(
+  type: 'whatsappAssigned' | 'whatsappMessage',
+  contactName: string,
+  preview: string,
+): { subject: string; text: string } {
+  const subject =
+    type === 'whatsappAssigned'
+      ? `Conversa de ${contactName} atribuída a você`
+      : `Nova mensagem de ${contactName} no WhatsApp`;
+
+  return { subject, text: preview };
 }

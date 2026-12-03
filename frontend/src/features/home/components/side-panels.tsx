@@ -238,6 +238,10 @@ export function InboxPanel({ wsId, items, unread, loading }: InboxPanelProps) {
                         <>
                           <b className="font-semibold">{card.task.customId}</b> {card.verb}
                         </>
+                      ) : card.sender ? (
+                        <>
+                          <b className="font-semibold">{card.sender}</b> {card.verb}
+                        </>
                       ) : (
                         card.verb
                       )}

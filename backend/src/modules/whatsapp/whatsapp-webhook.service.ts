@@ -264,7 +264,7 @@ export class WhatsappWebhookService {
     const [updated] = await Promise.all([
       this.conversations.touchInbound(conversation, message.sentAt, stored._id),
       created && !conversation.assigneeId
-        ? this.conversations.notifyNewConversation(conversation)
+        ? this.conversations.notifyNewConversation(conversation, stored.body)
         : this.conversations.notifyInbound(conversation, stored.body),
     ]);
 
