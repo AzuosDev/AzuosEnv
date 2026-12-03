@@ -6,8 +6,9 @@ import { getAccessToken } from '@/api/token-store';
 import { toast } from '@/components/ui/toast';
 import { useChatActivity } from '@/features/chat/hooks/use-chat-activity';
 import { useDesktopNotice } from '@/features/inbox/hooks/use-desktop-notice';
-import { describeNotification } from '@/features/inbox/notification-model';
-import type { Notification } from '@/api/types';
+import { notificationNotice } from '@/features/inbox/notification-model';
+import { membersQuery } from '@/features/settings/api';
+import type { Notification, WorkspaceMemberItem } from '@/api/types';
 import { useRealtime, useRealtimeRoom, useSocketEvent } from './realtime';
 import { useSincronizacao } from './use-sincronizacao';
 
@@ -148,16 +149,15 @@ export function useWorkspaceRealtime({ wsId, currentUserId }: WorkspaceRealtimeO
     refreshChat();
     void queryClient.invalidateQueries({ queryKey: queryKeys.inboxCounts(wsId) });
 
-    const card = describeNotification({
-      type: event.type,
-      actorId: event.actorId,
-      data: event.data,
-    } as Notification);
+    // Nome de quem agiu sai do cache dos membros; sem ele a frase usa "Alguém".
+    const members = queryClient.getQueryData<WorkspaceMemberItem[]>(membersQuery(wsId).queryKey);
+    const actor = members?.find((member) => member.userId.id === event.actorId)?.userId.name;
+    const { title, body } = notificationNotice(
+      { type: event.type, actorId: event.actorId, data: event.data } as Notification,
+      actor ?? null,
+    );
 
-    const title = card.task ? `${card.task.customId}: ${card.verb}` : 'Nova notificação';
-    const body = card.task?.name ?? card.detail ?? 'Abra o Inbox para ver.';
-
-    toast.message(title, { description: body });
+    toast.message(title, { description: body === '' ? undefined : body });
     // Mesma etiqueta do push do servidor: um aviso só, mesmo se os dois saírem.
     notice({ title, body, tag: `${event.type}:${event.entityId}` });
   });

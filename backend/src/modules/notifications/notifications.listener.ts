@@ -17,6 +17,7 @@ import {
   TaskCreatedEvent,
   TaskUpdatedEvent,
 } from '../tasks/task-events';
+import { UsersService } from '../users/users.service';
 import { MEMBER_INVITED, MemberInvitedEvent } from '../workspaces/workspace-events';
 import { NotificationRecipient, NotificationsService } from './notifications.service';
 
@@ -28,6 +29,7 @@ export class NotificationsListener {
   constructor(
     @InjectModel(Task.name) private readonly tasks: Model<Task>,
     private readonly notifications: NotificationsService,
+    private readonly users: UsersService,
   ) {}
 
   @OnEvent(TASK_CREATED)
@@ -189,6 +191,17 @@ export class NotificationsListener {
     );
   }
 
+  /** Nome de quem escreveu; sem cadastro o aviso usa um sujeito genérico. */
+  private async authorName(authorId: Types.ObjectId): Promise<string> {
+    try {
+      const names = await this.users.namesByIds([authorId]);
+
+      return names.get(String(authorId)) ?? 'Alguém';
+    } catch {
+      return 'Alguém';
+    }
+  }
+
   private loadTask(taskId: Types.ObjectId): Promise<TaskDocument | null> {
     return this.tasks.findById(taskId).exec();
   }
@@ -211,11 +224,13 @@ export class NotificationsListener {
    */
   @OnEvent(MESSAGE_CREATED)
   async onMessageCreated(event: MessageCreatedEvent): Promise<void> {
+    const author = await this.authorName(event.authorId);
     const data = {
       channelId: String(event.channelId),
       channelType: event.channelType,
       channelName: event.channelName,
       messageId: String(event.messageId),
+      authorName: author,
       preview: event.preview,
     };
     const mentioned = event.mentions.filter((userId) => String(userId) !== String(event.authorId));
@@ -230,7 +245,7 @@ export class NotificationsListener {
           actorId: event.authorId,
           recipients: primary(mentioned),
           data,
-          mail: chatMail('Você foi mencionado no chat', event),
+          mail: chatMail('mention', author, event),
         }),
       );
     }
@@ -257,7 +272,7 @@ export class NotificationsListener {
         actorId: event.authorId,
         recipients: primary(others),
         data,
-        mail: chatMail('Nova mensagem direta', event),
+        mail: chatMail('message', author, event),
       }),
     );
   }
@@ -295,12 +310,20 @@ function taskData(task: TaskDocument): Record<string, unknown> {
   };
 }
 
+/** O aviso cita a tarefa pelo título: o código sozinho não diz do que se trata. */
 function taskMail(subject: string, task: TaskDocument): { subject: string; text: string } {
-  return { subject: `${subject}: ${task.customId}`, text: `${task.customId} — ${task.name}` };
+  return { subject: `${subject}: ${task.name}`, text: task.name };
 }
 
-function chatMail(subject: string, event: MessageCreatedEvent): { subject: string; text: string } {
-  const where = event.channelType === 'dm' ? 'conversa direta' : `canal ${event.channelName}`;
+/** O aviso do chat começa por quem escreveu; o corpo leva a prévia da mensagem. */
+function chatMail(
+  kind: 'mention' | 'message',
+  author: string,
+  event: MessageCreatedEvent,
+): { subject: string; text: string } {
+  const subject =
+    kind === 'mention' ? `${author} mencionou você no chat` : `Nova mensagem de ${author}`;
+  const where = event.channelType === 'dm' ? null : `canal ${event.channelName}`;
 
-  return { subject, text: `${where}: ${event.preview}` };
+  return { subject, text: where ? `${where}: ${event.preview}` : event.preview };
 }
