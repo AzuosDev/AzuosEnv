@@ -30339,10 +30339,15 @@
               "gestor"
             ],
             "type": "string"
+          },
+          "unread": {
+            "type": "number",
+            "description": "Mensagens não lidas ao alcance de quem perguntou."
           }
         },
         "required": [
-          "level"
+          "level",
+          "unread"
         ]
       },
       "GrantWaAccessDto": {
@@ -31243,6 +31248,41 @@
             "minLength": 1,
             "maxLength": 500,
             "description": "Ausente usa o nome do contato."
+          },
+          "description": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "JSON do editor; o link da conversa entra no fim."
+          },
+          "descriptionText": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 20000,
+            "description": "Texto puro da descrição, usado na busca."
+          },
+          "statusId": {
+            "type": "string",
+            "description": "Status do conjunto da List; ausente usa o primeiro."
+          },
+          "priority": {
+            "enum": [
+              "urgent",
+              "high",
+              "normal",
+              "low"
+            ],
+            "type": "string"
+          },
+          "assigneeIds": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "dueAt": {
+            "type": "string",
+            "description": "UTC ISO 8601."
           }
         },
         "required": [

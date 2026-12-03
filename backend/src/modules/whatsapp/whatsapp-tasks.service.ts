@@ -8,6 +8,7 @@ import { ListsService } from '../hierarchy/lists.service';
 import { Space } from '../hierarchy/schemas/space.schema';
 import { SpacesService } from '../hierarchy/spaces.service';
 import { PermissionContext } from '../hierarchy/permission.service';
+import { CreateTaskDto } from '../tasks/dto/task.dto';
 import { TaskDocument } from '../tasks/schemas/task.schema';
 import { TasksService } from '../tasks/tasks.service';
 import { Workspace } from '../workspaces/schemas/workspace.schema';
@@ -15,6 +16,37 @@ import { WaConversationLeadDto, WaConversationTaskDto } from './dto/whatsapp.dto
 import { WhatsappContactsService } from './whatsapp-contacts.service';
 import { WhatsappConversationsService } from './whatsapp-conversations.service';
 import { LEAD_LIST_NAME, LEAD_SPACE_NAME, WaAccessLevel } from './whatsapp-fields';
+
+/** Fields of the quick task form that the conversation passes straight through. */
+type TaskFields = Pick<
+  CreateTaskDto,
+  'description' | 'descriptionText' | 'statusId' | 'priority' | 'assigneeIds' | 'dueAt'
+>;
+
+/** Paragraph of the doc of the editor. */
+function paragraph(text: string): Record<string, unknown> {
+  return { type: 'paragraph', content: [{ type: 'text', text }] };
+}
+
+/**
+ * Description of the task: what the requester wrote, and at the end the two
+ * lines that lead back to the conversation.
+ */
+function describe(
+  fields: TaskFields,
+  note: string,
+  link: string,
+): { description: Record<string, unknown>; descriptionText: string } {
+  const written = Array.isArray(fields.description?.content)
+    ? (fields.description.content as Record<string, unknown>[])
+    : [];
+  const text = (fields.descriptionText ?? '').trim();
+
+  return {
+    description: { type: 'doc', content: [...written, paragraph(note), paragraph(link)] },
+    descriptionText: [text, `${note}\n${link}`].filter((part) => part !== '').join('\n\n'),
+  };
+}
 
 /**
  * Bridge with the rest of the Azuos Env: a conversation becomes a task, or a lead
@@ -42,7 +74,14 @@ export class WhatsappTasksService {
     conversationId: Types.ObjectId,
     dto: WaConversationTaskDto,
   ): Promise<TaskDocument> {
-    return this.create(ctx, level, conversationId, new Types.ObjectId(dto.listId), dto.name);
+    return this.create(ctx, level, conversationId, new Types.ObjectId(dto.listId), dto.name, {
+      ...(dto.description ? { description: dto.description } : {}),
+      ...(dto.descriptionText ? { descriptionText: dto.descriptionText } : {}),
+      ...(dto.statusId ? { statusId: dto.statusId } : {}),
+      ...(dto.priority ? { priority: dto.priority } : {}),
+      ...(dto.assigneeIds ? { assigneeIds: dto.assigneeIds } : {}),
+      ...(dto.dueAt ? { dueAt: dto.dueAt } : {}),
+    });
   }
 
   /** Lead in Comercial › Leads; the Space and the List are created if missing. */
@@ -63,6 +102,7 @@ export class WhatsappTasksService {
     conversationId: Types.ObjectId,
     listId: Types.ObjectId,
     name: string | undefined,
+    fields: TaskFields = {},
   ): Promise<TaskDocument> {
     const conversation = await this.conversations.require(ctx, level, conversationId);
     const contact = await this.contacts.require(ctx, conversation.contactId);
@@ -71,8 +111,9 @@ export class WhatsappTasksService {
     const link = `${(this.config.get<string>('APP_URL') ?? '').replace(/\/$/, '')}/whatsapp/conversations/${String(conversation._id)}`;
 
     return this.tasks.create(ctx, listId, workspace?.taskPrefix ?? 'TASK', {
+      ...fields,
       name: name ?? `WhatsApp: ${label}`,
-      descriptionText: `Conversa do WhatsApp com ${label} (${contact.waId}).\n${link}`,
+      ...describe(fields, `Conversa do WhatsApp com ${label} (${contact.waId}).`, link),
     });
   }
 

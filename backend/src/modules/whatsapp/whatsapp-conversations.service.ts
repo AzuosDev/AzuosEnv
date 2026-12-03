@@ -89,6 +89,25 @@ export class WhatsappConversationsService {
     return { items: await this.decorate(ctx.workspaceId, page.items), nextCursor: page.nextCursor };
   }
 
+  /**
+   * Unread messages the requester can reach, for the badge of the global
+   * navigation: one number, summed by the database.
+   */
+  async unreadTotal(ctx: PermissionContext, level: WaAccessLevel): Promise<number> {
+    const clauses = [
+      { workspaceId: ctx.workspaceId, status: { $ne: 'closed' }, unreadCount: { $gt: 0 } },
+      this.scopeOf(ctx, level),
+    ].filter((clause) => Object.keys(clause).length > 0);
+    const [row] = await this.model
+      .aggregate<{ total: number }>([
+        { $match: { $and: clauses } },
+        { $group: { _id: null, total: { $sum: '$unreadCount' } } },
+      ])
+      .exec();
+
+    return row?.total ?? 0;
+  }
+
   /** Adds to each conversation the contact and the last message of the thread. */
   async decorate(
     workspaceId: Types.ObjectId,

@@ -101,6 +101,8 @@ export function useMarkWaRead(wsId: string, conversationId: string | null): void
         }
 
         void queryClient.invalidateQueries({ queryKey: queryKeys.inboxCounts(wsId) });
+        // Selo da navegação global: a conversa lida sai da conta na hora.
+        void queryClient.invalidateQueries({ queryKey: queryKeys.waMyAccess(wsId) });
       })
       .catch(() => {
         // Marcar como lida é melhoria de conforto: falhar aqui não atrapalha.

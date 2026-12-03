@@ -33,6 +33,9 @@ export class WaAccessListDto {
 export class WaMyAccessDto {
   @ApiProperty({ enum: WA_ACCESS_LEVELS, nullable: true })
   level: WaAccessLevel | null;
+
+  @ApiProperty({ description: 'Mensagens não lidas ao alcance de quem perguntou.' })
+  unread: number;
 }
 
 /** O que o provedor da conexão sabe fazer; a tela se molda por isso. */

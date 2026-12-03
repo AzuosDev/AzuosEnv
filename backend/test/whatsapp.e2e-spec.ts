@@ -630,11 +630,32 @@ describe('WhatsApp', () => {
     const [conversation] = await conversations(fixture, fixture.owner);
     const base = `/api/v1/workspaces/${fixture.workspace.id}/whatsapp/conversations/${conversation.id}`;
     const task = await withAuth(http().post(`${base}/task`), fixture.owner)
-      .send({ listId: fixture.list.id, name: 'Atender Ana' })
+      .send({
+        listId: fixture.list.id,
+        name: 'Atender Ana',
+        description: {
+          type: 'doc',
+          content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Pediu orçamento.' }] }],
+        },
+        descriptionText: 'Pediu orçamento.',
+        priority: 'high',
+        dueAt: '2026-01-10T12:00:00.000Z',
+      })
       .expect(201);
 
-    expect(task.body).toMatchObject({ name: 'Atender Ana', listId: fixture.list.id });
+    expect(task.body).toMatchObject({
+      name: 'Atender Ana',
+      listId: fixture.list.id,
+      priority: 'high',
+    });
+    expect(task.body.dueAt).toBe('2026-01-10T12:00:00.000Z');
+    expect(task.body.descriptionText).toContain('Pediu orçamento.');
     expect(task.body.descriptionText).toContain(CONTACT);
+    expect(task.body.description.content).toHaveLength(3);
+
+    await withAuth(http().post(`${base}/task`), fixture.owner)
+      .send({ listId: fixture.list.id, priority: 'urgentissima' })
+      .expect(400);
 
     const lead = await withAuth(http().post(`${base}/lead`), fixture.owner)
       .send({})

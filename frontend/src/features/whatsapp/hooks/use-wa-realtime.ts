@@ -135,6 +135,11 @@ export function useWaRealtime(wsId: string, options: WaRealtimeOptions): void {
       refreshList();
     }
 
+    if (event.direction === 'inbound') {
+      // Selo de não lidas do rail; na Central o número também sobe sozinho.
+      void queryClient.invalidateQueries({ queryKey: queryKeys.waMyAccess(wsId) });
+    }
+
     if (event.direction === 'inbound' && event.conversationId !== open) {
       toast.info(`WhatsApp: ${event.preview || 'nova mensagem'}`);
     }

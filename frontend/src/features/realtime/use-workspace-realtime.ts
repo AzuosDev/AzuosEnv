@@ -149,6 +149,11 @@ export function useWorkspaceRealtime({ wsId, currentUserId }: WorkspaceRealtimeO
     refreshChat();
     void queryClient.invalidateQueries({ queryKey: queryKeys.inboxCounts(wsId) });
 
+    // Selo de não lidas do WhatsApp no rail, que vive fora da Central.
+    if (event.type === 'whatsappMessage' || event.type === 'whatsappAssigned') {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.waMyAccess(wsId) });
+    }
+
     // Nome de quem agiu sai do cache dos membros; sem ele a frase usa "Alguém".
     const members = queryClient.getQueryData<WorkspaceMemberItem[]>(membersQuery(wsId).queryKey);
     const actor = members?.find((member) => member.userId.id === event.actorId)?.userId.name;

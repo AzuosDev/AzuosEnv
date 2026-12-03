@@ -6,6 +6,7 @@ import {
   IsDateString,
   IsEnum,
   IsMongoId,
+  IsObject,
   IsOptional,
   IsString,
   IsUrl,
@@ -14,6 +15,7 @@ import {
   ValidateIf,
 } from 'class-validator';
 import { PaginationQueryDto } from '../../../common/pagination/pagination-query.dto';
+import { TASK_PRIORITIES, TaskPriority } from '../../tasks/task-fields';
 import {
   DEFAULT_WA_PROVIDER,
   EVOLUTION_INSTANCE,
@@ -299,6 +301,39 @@ export class WaConversationTaskDto {
   @IsString()
   @Length(1, 500)
   name?: string;
+
+  @ApiPropertyOptional({ description: 'JSON do editor; o link da conversa entra no fim.' })
+  @IsOptional()
+  @IsObject()
+  description?: Record<string, unknown>;
+
+  @ApiPropertyOptional({ description: 'Texto puro da descrição, usado na busca.' })
+  @IsOptional()
+  @IsString()
+  @Length(0, 20000)
+  descriptionText?: string;
+
+  @ApiPropertyOptional({ description: 'Status do conjunto da List; ausente usa o primeiro.' })
+  @IsOptional()
+  @IsMongoId()
+  statusId?: string;
+
+  @ApiPropertyOptional({ enum: TASK_PRIORITIES })
+  @IsOptional()
+  @IsEnum(TASK_PRIORITIES)
+  priority?: TaskPriority;
+
+  @ApiPropertyOptional({ type: [String] })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(50)
+  @IsMongoId({ each: true })
+  assigneeIds?: string[];
+
+  @ApiPropertyOptional({ description: 'UTC ISO 8601.' })
+  @IsOptional()
+  @IsDateString()
+  dueAt?: string;
 }
 
 export class WaConversationLeadDto {
