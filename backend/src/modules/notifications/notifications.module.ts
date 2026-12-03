@@ -5,6 +5,8 @@ import { PushModule } from '../push/push.module';
 import { TasksDataModule } from '../tasks/tasks-data.module';
 import { TasksModule } from '../tasks/tasks.module';
 import { UsersModule } from '../users/users.module';
+import { WaContact, WaContactSchema } from '../whatsapp/schemas/wa-contact.schema';
+import { WaConversation, WaConversationSchema } from '../whatsapp/schemas/wa-conversation.schema';
 import { WorkspacesModule } from '../workspaces/workspaces.module';
 import { NotificationSettingsService } from './notification-settings.service';
 import { InboxController, NotificationSettingsController } from './notifications.controller';
@@ -26,6 +28,8 @@ import { Reminder, ReminderSchema } from './schemas/reminder.schema';
       { name: Notification.name, schema: NotificationSchema },
       { name: NotificationSetting.name, schema: NotificationSettingSchema },
       { name: Reminder.name, schema: ReminderSchema },
+      { name: WaConversation.name, schema: WaConversationSchema },
+      { name: WaContact.name, schema: WaContactSchema },
     ]),
     TasksDataModule,
     TasksModule,

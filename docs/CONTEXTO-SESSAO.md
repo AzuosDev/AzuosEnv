@@ -1093,5 +1093,9 @@ Pedido: a notificação do WhatsApp chegava como "Azuos Env mandou mensagem no W
 - Backend: `WhatsappConversationsService.deliver` resolve o contato (`name || profileName || waId`, senão "Contato") e grava `contactName` no `data` da notificação. O e-mail/push virou `Nova mensagem de <contato> no WhatsApp` (ou `Conversa de <contato> atribuída a você`), com a prévia no corpo. `notifyNewConversation` aceita a prévia e o webhook passa o texto da mensagem que abriu a conversa, no lugar de "nova conversa na fila".
 - Front: `describeNotification` devolve `sender` (só em `whatsappMessage`, porque em `whatsappAssigned` quem age é o membro). A linha do Inbox, o painel da Home e `notificationNotice` (toast + aviso do sistema) usam esse nome na frente da frase; com `sender` a linha mostra o avatar do contato em vez do sino.
 
+- Entradas antigas (gravadas sem `contactName`) continuavam abrindo por "Azuos Env". `NotificationsService.inbox` agora completa o nome na leitura: para notificação de `whatsappConversation` sem `contactName`, resolve conversa → contato e grava o nome de volta (`bulkWrite`), sem derrubar a listagem em caso de erro. Os models `WaConversation` e `WaContact` entraram no `forFeature` do módulo de notificações (só schema, sem ciclo de módulo).
+
 Validação (2026-12-03): backend build, lint, 264 unit e e2e verdes; frontend typecheck, lint e 620 unit verdes.
+
+Validação (2026-12-03, correção da leitura): backend build, lint, 264 unit e 423 e2e verdes.
 

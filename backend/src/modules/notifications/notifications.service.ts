@@ -7,6 +7,8 @@ import { DEFAULT_PAGE_SIZE } from '../../common/pagination/pagination-query.dto'
 import { MailService } from '../mail/mail.service';
 import { PushService } from '../push/push.service';
 import { UsersService } from '../users/users.service';
+import { WaContact } from '../whatsapp/schemas/wa-contact.schema';
+import { WaConversation } from '../whatsapp/schemas/wa-conversation.schema';
 import { InboxQueryDto } from './dto/inbox.dto';
 import {
   InboxTab,
@@ -55,6 +57,8 @@ export class NotificationsService {
 
   constructor(
     @InjectModel(Notification.name) private readonly model: Model<Notification>,
+    @InjectModel(WaConversation.name) private readonly waConversations: Model<WaConversation>,
+    @InjectModel(WaContact.name) private readonly waContacts: Model<WaContact>,
     private readonly settings: NotificationSettingsService,
     private readonly users: UsersService,
     private readonly mail: MailService,
@@ -138,7 +142,71 @@ export class NotificationsService {
       .limit(limit + 1)
       .exec();
 
+    await this.fillContactNames(docs);
+
     return buildCursorPage(docs, limit, (doc) => ({ id: String(doc._id) }));
+  }
+
+  /**
+   * Avisos do WhatsApp gravados antes de o `data` levar `contactName` abriam
+   * pelo nome do sistema. O nome de quem escreveu é resolvido na leitura e
+   * gravado, para a entrada antiga passar a citar o contato.
+   */
+  private async fillContactNames(docs: NotificationDocument[]): Promise<void> {
+    const missing = docs.filter(
+      (doc) => doc.entityType === 'whatsappConversation' && !isText(doc.data.contactName),
+    );
+
+    if (missing.length === 0) {
+      return;
+    }
+
+    try {
+      const conversations = await this.waConversations
+        .find({ _id: { $in: missing.map((doc) => doc.entityId) } })
+        .select({ contactId: 1 })
+        .lean()
+        .exec();
+      const contactIdOf = new Map(
+        conversations.map((one) => [String(one._id), String(one.contactId)]),
+      );
+      const contacts = await this.waContacts
+        .find({ _id: { $in: conversations.map((one) => one.contactId) } })
+        .select({ name: 1, profileName: 1, waId: 1 })
+        .lean()
+        .exec();
+      const nameOf = new Map(
+        contacts.map((one) => [String(one._id), one.name || one.profileName || one.waId]),
+      );
+      const writes = [];
+
+      for (const doc of missing) {
+        const contactId = contactIdOf.get(String(doc.entityId));
+        const contactName = contactId === undefined ? undefined : nameOf.get(contactId);
+
+        if (contactName === undefined || contactName === '') {
+          continue;
+        }
+
+        doc.data = { ...doc.data, contactName };
+        writes.push({
+          updateOne: {
+            filter: { _id: doc._id },
+            update: { $set: { 'data.contactName': contactName } },
+          },
+        });
+      }
+
+      if (writes.length > 0) {
+        await this.model.bulkWrite(writes);
+      }
+    } catch (error) {
+      this.logger.warn(
+        `Não foi possível completar o nome do contato no Inbox: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+    }
   }
 
   async counts(workspaceId: Types.ObjectId, userId: Types.ObjectId): Promise<InboxCounts> {
@@ -360,4 +428,9 @@ function trimBody(body: string): string {
   const flat = body.replace(/\s+/g, ' ').trim();
 
   return flat.length > 180 ? `${flat.slice(0, 179)}…` : flat;
+}
+
+/** Texto que serve para mostrar: string presente e não vazia. */
+function isText(value: unknown): boolean {
+  return typeof value === 'string' && value !== '';
 }

@@ -1,6 +1,7 @@
 import request from 'supertest';
 import { getModelToken } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
+import { Notification } from '../src/modules/notifications/schemas/notification.schema';
 import { SecretsService } from '../src/modules/secrets/secrets.service';
 import { EvolutionProvider } from '../src/modules/whatsapp/providers/evolution.provider';
 import { WaInstanceStatus, WaOutbound } from '../src/modules/whatsapp/providers/whatsapp.provider';
@@ -409,6 +410,33 @@ describe('WhatsApp — conexão pela Evolution', () => {
       contactName: 'Ana Cliente',
       preview: 'Bom dia, preciso de ajuda',
     });
+  });
+
+  it('completa o nome do contato no aviso antigo gravado sem ele', async () => {
+    const fixture = await setup();
+
+    await deliver(fixture, inbound('EVO.9', { conversation: 'Oi' })).then((response) =>
+      expect(response.status).toBe(200),
+    );
+
+    const [warning] = await waitForWarning(fixture, 'whatsappMessage');
+
+    expect(warning).toBeDefined();
+
+    // Estado das entradas gravadas antes de o `data` levar o nome do contato.
+    const model = ctx.app.get<Model<Notification>>(getModelToken(Notification.name));
+
+    await model
+      .updateMany({ type: 'whatsappMessage' }, { $unset: { 'data.contactName': '' } })
+      .exec();
+
+    const [again] = await inboxOf(fixture, 'whatsappMessage');
+
+    expect(again?.data).toMatchObject({ contactName: 'Ana Cliente' });
+
+    const stored = await model.findById(String(warning?.id)).lean().exec();
+
+    expect(stored?.data).toMatchObject({ contactName: 'Ana Cliente' });
   });
 
   it('envia texto e mídia sem janela de 24 h e recusa template', async () => {
