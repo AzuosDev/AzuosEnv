@@ -6,6 +6,7 @@ import { Model, Types } from 'mongoose';
 import {
   CALENDAR_PROVIDER,
   ExternalCalendarEvent,
+  PushedCalendarEvent,
 } from '../src/modules/calendar/calendar-provider';
 import { CalendarSyncService } from '../src/modules/calendar/calendar-sync.service';
 import { CalendarConnection } from '../src/modules/integrations/google/schemas/calendar-connection.schema';
@@ -79,10 +80,13 @@ const fakeCalendar = {
   removed: [] as string[],
   isConnected: (): Promise<boolean> => Promise.resolve(fakeCalendar.connected),
   pull: (): Promise<ExternalCalendarEvent[]> => Promise.resolve(fakeCalendar.pulled),
-  push: (_range: unknown, event: ExternalCalendarEvent): Promise<string | null> => {
+  push: (_range: unknown, event: ExternalCalendarEvent): Promise<PushedCalendarEvent | null> => {
     fakeCalendar.pushed.push(event);
 
-    return Promise.resolve(`google-${fakeCalendar.pushed.length}`);
+    return Promise.resolve({
+      externalId: `google-${fakeCalendar.pushed.length}`,
+      meetUrl: null,
+    });
   },
   remove: (_range: unknown, externalId: string): Promise<void> => {
     fakeCalendar.removed.push(externalId);
@@ -765,6 +769,13 @@ describe('Quadros e integrações', () => {
           allDay: false,
           meetUrl: 'https://meet.google.com/abc-defg-hij',
           recurrence: null,
+          location: null,
+          description: null,
+          visibility: 'default',
+          busy: true,
+          reminderMinutes: null,
+          conference: false,
+          attendeeEmails: [],
         },
       ];
 

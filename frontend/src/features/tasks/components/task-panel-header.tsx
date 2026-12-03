@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import {
   ArrowLeft,
+  CornerLeftUp,
   ArrowRight,
   Archive,
   ArrowRightLeft,
@@ -17,7 +18,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import type { EffectiveStatus, TaskDetail, WorkspaceMemberItem } from '@/api/types';
+import type { EffectiveStatus, TaskAncestor, TaskDetail, WorkspaceMemberItem } from '@/api/types';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -40,6 +41,8 @@ export interface TaskPanelHeaderProps {
   task: TaskDetail;
   statuses: EffectiveStatus[];
   crumbs: TreeCrumb[];
+  /** Tarefas pai, da raiz até a pai direta; vazio na tarefa raiz. */
+  ancestors: TaskAncestor[];
   members: WorkspaceMemberItem[];
   /** Quem está vendo a tarefa agora, pela presença do socket. */
   viewers: string[];
@@ -55,6 +58,8 @@ export interface TaskPanelHeaderProps {
   onArchive: () => void;
   onSaveTemplate: () => void;
   onDelete: () => void;
+  /** Volta para a tarefa pai; sem pai, fecha o painel. */
+  onBack: () => void;
   onClose: () => void;
 }
 
@@ -87,6 +92,7 @@ export function TaskPanelHeader({
   task,
   statuses,
   crumbs,
+  ancestors,
   members,
   viewers,
   currentUserId,
@@ -100,6 +106,7 @@ export function TaskPanelHeader({
   onArchive,
   onSaveTemplate,
   onDelete,
+  onBack,
   onClose,
 }: TaskPanelHeaderProps) {
   const status = statuses.find((option) => option.id === task.statusId);
@@ -111,6 +118,9 @@ export function TaskPanelHeader({
     (option) => option.group === 'notStarted' || option.group === 'active',
   );
   const link = taskLink(wsId, task.customId, window.location.origin);
+  // Na subtarefa quem importa é a tarefa pai: o Space e o Folder saem da trilha
+  // para o nome da pai caber sem virar três letras e reticências.
+  const trail = ancestors.length > 0 ? crumbs.slice(-1) : crumbs;
 
   return (
     <header className="flex flex-col gap-3 border-b border-line bg-surface px-3 pb-3 pt-3 md:px-4">
@@ -120,7 +130,7 @@ export function TaskPanelHeader({
           size="icon"
           aria-label={mode === null ? 'Voltar' : 'Fechar tarefa'}
           className="h-9 w-9 shrink-0"
-          onClick={onClose}
+          onClick={mode === null ? onBack : onClose}
         >
           {mode === null ? (
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
@@ -130,7 +140,7 @@ export function TaskPanelHeader({
         </Button>
 
         <nav aria-label="Trilha da tarefa" className="flex min-w-0 flex-1 items-center gap-1">
-          {crumbs.map((crumb) => (
+          {trail.map((crumb) => (
             <span key={crumb.id} className="flex min-w-0 items-center gap-1">
               {crumb.kind === 'space' ? (
                 <Link
@@ -159,6 +169,22 @@ export function TaskPanelHeader({
                   {crumb.name}
                 </Link>
               ) : null}
+              <span aria-hidden="true" className="text-muted">
+                ·
+              </span>
+            </span>
+          ))}
+          {ancestors.map((ancestor) => (
+            <span key={ancestor.id} className="flex min-w-0 items-center gap-1">
+              <Link
+                to="/w/$wsId/t/$customId"
+                params={{ wsId, customId: ancestor.customId }}
+                title={`Abrir ${ancestor.customId} — ${ancestor.name}`}
+                className="flex min-w-0 items-center gap-1 truncate text-[12px] text-muted hover:text-ink"
+              >
+                <CornerLeftUp className="h-3 w-3 shrink-0" aria-hidden="true" />
+                <span className="truncate">{ancestor.name}</span>
+              </Link>
               <span aria-hidden="true" className="text-muted">
                 ·
               </span>

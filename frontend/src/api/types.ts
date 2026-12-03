@@ -140,6 +140,7 @@ export type TaskDetail = Doc<
   }
 >;
 export type TaskProgress = components['schemas']['ProgressDto'];
+export type TaskAncestor = components['schemas']['TaskAncestorDto'];
 export type CustomField = Doc<components['schemas']['CustomField']>;
 export type SecondaryListInput = components['schemas']['SecondaryListDto'];
 export type CreateTagInput = components['schemas']['CreateTagDto'];

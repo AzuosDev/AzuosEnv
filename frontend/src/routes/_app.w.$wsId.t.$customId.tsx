@@ -76,6 +76,21 @@ function Page() {
     void router.navigate({ to: '/w/$wsId', params: { wsId } });
   }, [router, task.data?.listId, wsId]);
 
+  // Voltar de uma subtarefa é subir para a tarefa pai, não cair na List.
+  const parent = task.data?.ancestors.at(-1);
+  const back = useCallback(() => {
+    if (parent) {
+      void router.navigate({
+        to: '/w/$wsId/t/$customId',
+        params: { wsId, customId: parent.customId },
+      });
+
+      return;
+    }
+
+    close();
+  }, [close, parent, router, wsId]);
+
   // Esc fecha o painel de qualquer modo, inclusive na tela cheia do celular.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
@@ -127,12 +142,16 @@ function Page() {
     writePanelWidth(clamped);
   };
 
+  // A chave remonta o painel a cada tarefa: sem ela o editor da descrição e o
+  // nome em edição ficariam presos na tarefa anterior ao abrir uma subtarefa.
   const panel = (
     <TaskPanel
+      key={customId}
       wsId={wsId}
       customId={customId}
       mode={wide ? mode : null}
       onMode={onMode}
+      onBack={back}
       onClose={close}
     />
   );

@@ -22467,6 +22467,28 @@
           "done"
         ]
       },
+      "TaskAncestorDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Id da tarefa pai."
+          },
+          "customId": {
+            "type": "string",
+            "description": "Código da tarefa pai."
+          },
+          "name": {
+            "type": "string",
+            "description": "Nome da tarefa pai."
+          }
+        },
+        "required": [
+          "id",
+          "customId",
+          "name"
+        ]
+      },
       "ChecklistItem": {
         "type": "object",
         "properties": {
@@ -22702,6 +22724,13 @@
               }
             ]
           },
+          "ancestors": {
+            "description": "Tarefas pai, da raiz até a pai direta; vazio na tarefa raiz.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TaskAncestorDto"
+            }
+          },
           "checklists": {
             "description": "Checklists da tarefa, em ordem manual.",
             "type": "array",
@@ -22889,6 +22918,7 @@
         "required": [
           "description",
           "subtasks",
+          "ancestors",
           "checklists",
           "checklistItems",
           "dependencies",

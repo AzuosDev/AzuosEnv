@@ -13,6 +13,18 @@ export class ProgressDto {
   done: number;
 }
 
+/** Tarefa pai na trilha da subtarefa. */
+export class TaskAncestorDto {
+  @ApiProperty({ description: 'Id da tarefa pai.' })
+  id: string;
+
+  @ApiProperty({ description: 'Código da tarefa pai.' })
+  customId: string;
+
+  @ApiProperty({ description: 'Nome da tarefa pai.' })
+  name: string;
+}
+
 /**
  * Resposta de GET /tasks/:idOrCustomId: a tarefa com o resumo de colaboração
  * que o painel abre de uma vez (checklists inteiras, contagens e campos).
@@ -20,6 +32,12 @@ export class ProgressDto {
 export class TaskDetailDto extends Task {
   @ApiProperty({ description: 'Subtarefas diretas.' })
   subtasks: ProgressDto;
+
+  @ApiProperty({
+    type: [TaskAncestorDto],
+    description: 'Tarefas pai, da raiz até a pai direta; vazio na tarefa raiz.',
+  })
+  ancestors: TaskAncestorDto[];
 
   @ApiProperty({ type: [Checklist], description: 'Checklists da tarefa, em ordem manual.' })
   checklists: Checklist[];

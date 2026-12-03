@@ -210,7 +210,7 @@ test('a barra de formatação liga o negrito da descrição', async () => {
   );
 });
 
-test('cria subtarefa e ela abre no painel', async () => {
+test('cria subtarefa, abre com a descrição dela e volta pela trilha da pai', async () => {
   await openPanel();
 
   await page.getByLabel('Nova subtarefa').fill(SUBTASK);
@@ -222,6 +222,36 @@ test('cria subtarefa e ela abre no painel', async () => {
   await link.click();
 
   await expect(page.getByLabel('Nome da tarefa')).toHaveValue(SUBTASK, { timeout: 15_000 });
+
+  // A subtarefa nasce sem descrição: a da tarefa pai não pode ficar no editor.
+  const editor = page.getByRole('textbox', { name: 'Descrição da tarefa' });
+
+  await expect(editor).not.toContainText(stamp);
+
+  // A trilha da subtarefa não pode empurrar o painel para os lados.
+  await expectNoHorizontalScroll(page);
+
+  // A trilha mostra a tarefa pai e leva de volta para ela.
+  const parent = page
+    .getByRole('navigation', { name: 'Trilha da tarefa' })
+    .getByRole('link', { name: task.name });
+
+  await expect(parent).toBeVisible();
+  await parent.click();
+
+  await expect(page.getByLabel('Nome da tarefa')).toHaveValue(task.name, { timeout: 15_000 });
+  await expect(editor).toContainText(stamp);
+});
+
+test('no celular, Voltar da subtarefa sobe para a tarefa pai', async () => {
+  await openPanel(360);
+
+  await page.getByRole('link', { name: SUBTASK }).click();
+  await expect(page.getByLabel('Nome da tarefa')).toHaveValue(SUBTASK, { timeout: 15_000 });
+
+  await page.getByRole('button', { name: 'Voltar' }).click();
+
+  await expect(page.getByLabel('Nome da tarefa')).toHaveValue(task.name, { timeout: 15_000 });
 });
 
 test('checklist: cria, marca o item e a barra de progresso chega a 100%', async () => {
