@@ -4,9 +4,9 @@ import {
   addStatus,
   draftFromStatuses,
   moveStatus,
+  moveStatusTo,
   patchStatus,
   removeStatus,
-  reorderStatusInGroup,
   toStatusInputs,
   validateDraft,
 } from './status-draft';
@@ -47,13 +47,13 @@ describe('status-draft', () => {
     expect(moveStatus(draft, '3', 1)).toBe(draft);
   });
 
-  it('reordena dentro do grupo sem mover os statuses dos outros grupos', () => {
+  it('reordena dentro do grupo ao soltar sobre outro status', () => {
     const draft = [
       ...draftFromStatuses(statuses),
       { key: '4', id: '4', name: 'Pronto', color: '#16A34A', group: 'active' as const },
     ];
 
-    const reordered = reorderStatusInGroup(draft, 'active', '4', '1');
+    const reordered = moveStatusTo(draft, '4', { key: '1' });
 
     expect(
       reordered.filter((status) => status.group === 'active').map((status) => status.id),
@@ -61,7 +61,37 @@ describe('status-draft', () => {
     expect(
       reordered.filter((status) => status.group !== 'active').map((status) => status.id),
     ).toEqual(['2', '3']);
-    expect(reorderStatusInGroup(draft, 'active', '1', '3')).toBe(draft);
+  });
+
+  it('troca de grupo ao soltar sobre um status de outro grupo', () => {
+    const moved = moveStatusTo(draftFromStatuses(statuses), '1', { key: '2' });
+
+    expect(moved.map((status) => [status.id, status.group])).toEqual([
+      ['1', 'notStarted'],
+      ['2', 'notStarted'],
+      ['3', 'done'],
+    ]);
+  });
+
+  it('solta no espaço de um grupo e vai para o fim dele', () => {
+    const draft = [
+      ...draftFromStatuses(statuses),
+      { key: '4', id: '4', name: 'Pronto', color: '#16A34A', group: 'notStarted' as const },
+    ];
+
+    expect(moveStatusTo(draft, '3', { group: 'notStarted' }).map((status) => status.id)).toEqual([
+      '2',
+      '1',
+      '4',
+      '3',
+    ]);
+    expect(moveStatusTo(draft, '1', { group: 'closed' }).map((status) => status.id)).toEqual([
+      '2',
+      '3',
+      '4',
+      '1',
+    ]);
+    expect(moveStatusTo(draft, 'x', { group: 'closed' })).toBe(draft);
   });
 
   it('cobra nome, nome único, limite e um status de Concluído', () => {
