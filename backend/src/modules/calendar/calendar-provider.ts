@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Types } from 'mongoose';
-import { CalendarSource } from './calendar-fields';
+import { CalendarSource, EventVisibility } from './calendar-fields';
 
 /** Event as an external calendar hands it over, before it becomes a local row. */
 export interface ExternalCalendarEvent {
@@ -11,6 +11,22 @@ export interface ExternalCalendarEvent {
   allDay: boolean;
   meetUrl: string | null;
   recurrence: string | null;
+  location: string | null;
+  description: string | null;
+  visibility: EventVisibility;
+  busy: boolean;
+  reminderMinutes: number | null;
+  /** Asks the provider to open a conference when the event has no link yet. */
+  conference: boolean;
+  /** E-mails of the attendees; the provider has no idea of our user ids. */
+  attendeeEmails: string[];
+}
+
+/** What the provider answers after creating or updating one event. */
+export interface PushedCalendarEvent {
+  externalId: string;
+  /** Link of the conference the provider opened, when it opened one. */
+  meetUrl: string | null;
 }
 
 export interface CalendarSyncRange {
@@ -29,7 +45,7 @@ export interface CalendarProvider {
   /** True once the user has connected the account of the provider. */
   isConnected(workspaceId: Types.ObjectId, userId: Types.ObjectId): Promise<boolean>;
   pull(range: CalendarSyncRange): Promise<ExternalCalendarEvent[]>;
-  push(range: CalendarSyncRange, event: ExternalCalendarEvent): Promise<string | null>;
+  push(range: CalendarSyncRange, event: ExternalCalendarEvent): Promise<PushedCalendarEvent | null>;
   remove(range: CalendarSyncRange, externalId: string): Promise<void>;
 }
 
@@ -48,7 +64,7 @@ export class StubCalendarProvider implements CalendarProvider {
     return Promise.resolve([]);
   }
 
-  push(): Promise<string | null> {
+  push(): Promise<PushedCalendarEvent | null> {
     return Promise.resolve(null);
   }
 

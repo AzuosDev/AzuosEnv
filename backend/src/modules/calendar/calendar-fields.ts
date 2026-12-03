@@ -8,6 +8,17 @@ export const MAX_EVENT_ATTENDEES = 50;
 
 export const MAX_RRULE_LENGTH = 500;
 
+export const MAX_EVENT_LOCATION_LENGTH = 300;
+
+export const MAX_EVENT_DESCRIPTION_LENGTH = 8000;
+
+/** Who sees the event on the external calendar; mirrors `visibility` of Google. */
+export const EVENT_VISIBILITIES = ['default', 'public', 'private'] as const;
+export type EventVisibility = (typeof EVENT_VISIBILITIES)[number];
+
+/** Reminder in minutes before the start; the Google limit is four weeks. */
+export const MAX_EVENT_REMINDER_MINUTES = 40_320;
+
 /** Widest window the planner and the calendar answer in one call. */
 export const MAX_RANGE_DAYS = 120;
 

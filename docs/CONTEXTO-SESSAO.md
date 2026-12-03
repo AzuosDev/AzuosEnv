@@ -1099,3 +1099,15 @@ Validação (2026-12-03): backend build, lint, 264 unit e e2e verdes; frontend t
 
 Validação (2026-12-03, correção da leitura): backend build, lint, 264 unit e 423 e2e verdes.
 
+
+## "Novo evento" do Planner com os campos da agenda do Google (sessão de 2026-12-03)
+
+Pedido: como o Planner publica na agenda do Google, o diálogo de novo evento precisa mostrar as mesmas informações que o Google mostra.
+
+**Backend** — `CalendarEvent` ganhou `conference` (pede a sala do Meet), `location`, `description`, `visibility` (`default|public|private`), `busy` (false = livre, `transparency: transparent` do Google) e `reminderMinutes` (null = lembrete padrão da agenda). Os limites estão em `calendar-fields.ts` (local 300, descrição 8000, lembrete 40 320 min) e os campos entraram nos dois DTOs, no `create`/`update` do `CalendarService` e no contrato.
+
+`ExternalCalendarEvent` carrega esses campos mais `attendeeEmails`, e `CalendarProvider.push` passou a devolver `PushedCalendarEvent` (`externalId` + `meetUrl`), porque a sala do Meet só existe depois que o Google responde. `CalendarSyncService` resolve os e-mails dos convidados por `UsersService.emailsByIds` (daí o `UsersModule` no `CalendarModule`), grava os campos novos no pull e guarda o link da conferência no push. No `GoogleCalendarProvider`, `toGoogle` manda `location`, `description`, `visibility`, `transparency`, `reminders` (overrides com `method: popup`) e `attendees`; quando o evento pede conferência e ainda não tem link, a chamada vai com `conferenceDataVersion=1` e um `conferenceData.createRequest`, e o `hangoutLink` da resposta vira o `meetUrl`.
+
+**Front** — `features/planner/event-form.ts` isola o rascunho (`draftOf`, `bodyOf`, `draftError`, listas de repetição, lembrete, visibilidade); o dia inteiro mostra o último dia, e `bodyOf` devolve o fim exclusivo que o Google espera. `EventDialog` virou o criador do Google em tokens Azuos: título grande sem moldura e linhas com ícone — relógio (dia, horário, dia inteiro, repetição), convidados (reusa o `AssigneesPicker` dos membros), Meet (caixa da videoconferência + campo de link), local, descrição e, no pé, a linha da agenda com a conta conectada (ou o atalho para conectar) e os seletores de livre/ocupado, visibilidade e lembrete. Só os campos rolam: o rodapé com "Criar evento" fica sempre à vista, e o aviso de validação só aparece depois do primeiro toque.
+
+Validação (2026-12-03): backend build, lint, 264 unit e e2e do planner verdes; frontend typecheck, lint, 628 unit e e2e de `planner` verdes, inclusive o diálogo aberto em 360 e 768 sem rolagem lateral. Impeccable audit do diálogo: corrigidos o rodapé fora da vista, os seletores quebrando em três linhas e o erro aparecendo antes de digitar.

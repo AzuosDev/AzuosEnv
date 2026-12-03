@@ -55,6 +55,12 @@ export class CalendarService {
       taskId: dto.taskId ? await this.requireTask(ctx, dto.taskId) : null,
       meetUrl: dto.meetUrl ?? null,
       recurrence: dto.recurrence ?? null,
+      conference: dto.conference ?? false,
+      location: dto.location?.trim() || null,
+      description: dto.description ?? null,
+      visibility: dto.visibility ?? 'default',
+      busy: dto.busy ?? true,
+      reminderMinutes: dto.reminderMinutes ?? null,
       source: 'local',
       externalId: null,
     });
@@ -117,6 +123,30 @@ export class CalendarService {
 
     if (dto.recurrence !== undefined) {
       event.recurrence = dto.recurrence ?? null;
+    }
+
+    if (dto.conference !== undefined) {
+      event.conference = dto.conference;
+    }
+
+    if (dto.location !== undefined) {
+      event.location = dto.location?.trim() || null;
+    }
+
+    if (dto.description !== undefined) {
+      event.description = dto.description ?? null;
+    }
+
+    if (dto.visibility !== undefined) {
+      event.visibility = dto.visibility;
+    }
+
+    if (dto.busy !== undefined) {
+      event.busy = dto.busy;
+    }
+
+    if (dto.reminderMinutes !== undefined) {
+      event.reminderMinutes = dto.reminderMinutes ?? null;
     }
 
     return event.save();

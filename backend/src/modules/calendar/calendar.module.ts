@@ -6,6 +6,7 @@ import { GoogleModule } from '../integrations/google/google.module';
 import { HierarchyModule } from '../hierarchy/hierarchy.module';
 import { TasksDataModule } from '../tasks/tasks-data.module';
 import { TasksModule } from '../tasks/tasks.module';
+import { UsersModule } from '../users/users.module';
 import { WorkspacesModule } from '../workspaces/workspaces.module';
 import { CALENDAR_PROVIDER, CalendarProvider, StubCalendarProvider } from './calendar-provider';
 import { CalendarSyncScheduler } from './calendar-sync.scheduler';
@@ -36,6 +37,7 @@ function calendarProviderFactory(
     TasksModule,
     HierarchyModule,
     WorkspacesModule,
+    UsersModule,
     GoogleModule,
   ],
   controllers: [CalendarEventsController, PlannerController],

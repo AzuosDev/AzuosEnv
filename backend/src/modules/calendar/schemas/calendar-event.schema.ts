@@ -1,7 +1,12 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument, Types } from 'mongoose';
 import { baseSchemaOptions } from '../../../common/schemas/base-schema-options';
-import { CALENDAR_SOURCES, CalendarSource } from '../calendar-fields';
+import {
+  CALENDAR_SOURCES,
+  CalendarSource,
+  EVENT_VISIBILITIES,
+  EventVisibility,
+} from '../calendar-fields';
 
 @Schema({ collection: 'calendar_events', ...baseSchemaOptions })
 export class CalendarEvent {
@@ -33,6 +38,27 @@ export class CalendarEvent {
 
   @Prop({ type: String, default: null })
   meetUrl: string | null;
+
+  /** Asks the provider for a Meet conference on the next push. */
+  @Prop({ type: Boolean, default: false })
+  conference: boolean;
+
+  @Prop({ type: String, default: null, trim: true })
+  location: string | null;
+
+  @Prop({ type: String, default: null })
+  description: string | null;
+
+  @Prop({ type: String, enum: EVENT_VISIBILITIES, default: 'default' })
+  visibility: EventVisibility;
+
+  /** False marks the time as free, like `transparency: transparent` of Google. */
+  @Prop({ type: Boolean, default: true })
+  busy: boolean;
+
+  /** Minutes before the start; null keeps the default reminder of the calendar. */
+  @Prop({ type: Number, default: null })
+  reminderMinutes: number | null;
 
   /** RRULE of the series, as in the recurrence of a task. */
   @Prop({ type: String, default: null })
