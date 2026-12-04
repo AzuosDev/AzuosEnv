@@ -194,8 +194,11 @@ export function RichTextEditor({
     shouldRerenderOnTransaction: showToolbar,
   });
 
+  // O segundo argumento cala o evento de update: sem ele, trocar (ou confirmar)
+  // o modo de edição ao montar chega ao chamador como se fosse digitação, e o
+  // painel mostrava "Digitando…" e depois "Salvo" sem ninguém ter escrito.
   useEffect(() => {
-    editor?.setEditable(editable);
+    editor?.setEditable(editable, false);
   }, [editor, editable]);
 
   // Só depois de voltar a ser editável: durante o envio o editor fica travado
