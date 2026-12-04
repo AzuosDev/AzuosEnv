@@ -1129,3 +1129,42 @@ Pendência conhecida (não tocada): ao abrir qualquer tarefa, a descrição most
 Validação (2026-12-03): backend build, lint, 264 unit e 424 e2e verdes; frontend typecheck, lint, 633 unit e `painel-tarefa.spec.ts` 17/17 verdes. Suíte e2e inteira do front: 213 passaram, 2 falharam (`painel-tarefa-2` campo personalizado e `views` tabela) e 7 não rodaram pelo modo serial; as duas passam quando o arquivo roda sozinho.
 
 **Correção do "Digitando…" ao abrir a tarefa (mesma sessão):** a causa era `editor.setEditable(editable)` no `RichTextEditor` — o Tiptap emite `update` nessa chamada por padrão, e o efeito a roda na montagem, então o `TaskDescription` marcava digitação e gravava a descrição intacta. Agora a chamada é `setEditable(editable, false)`. `rich-text-editor.test.tsx` cobre os três casos: montar vazio, montar com conteúdo e mudança de verdade (pela barra, porque o jsdom não entrega digitação ao ProseMirror). Validação: typecheck, lint, 636 unit e e2e de `painel-tarefa`, `painel-tarefa-2`, `chat` e `docs` (38) verdes.
+
+## Por que a Fluid Active CPU não caiu depois da otimização — diagnóstico medido (sessão de 2026-12-04)
+
+Sintoma: as otimizações de 02/12 (`e34f49d`) estão em produção, mas a Active CPU da API segue em ~11–12 min/dia.
+
+**Resposta curta: caiu o que a mudança atacou (ociosidade), e o gasto passou a ser boot × cold starts.** A conta fecha assim: ociosidade 0,16 s/min × 1440 = 230 s (3,8 min) + cold start 2,65 s × ~160/dia = 425 s (7,1 min) + handlers ~40 s ≈ **11,5 min/dia**, batendo com o observado. A queda de ~20 para ~12 min/dia é exatamente a ociosidade (13 → 3,8 min/dia).
+
+### Medido (bundle de produção, `VERCEL=1`, `NODE_ENV=production`)
+| Medição | Antes (02/12) | Agora (04/12) |
+| --- | --- | --- |
+| Cold start (CPU) | 2.363 ms | **2.647 ms** (carga do bundle 1.734 + `create`/`init` do Nest 912) |
+| Instância parada | 542 ms/min | **~160 ms/min** (minutos 1→4: 516, 188, 125, 171) |
+| Uma passada por 30 rotas | 93 ms | 481 ms (seed maior; caras: `/search` 97, `/home` 97, `/views` 56, `/me/planner` 41, `/jobs/tick` 31) |
+
+Cuidado com a medição da ociosidade: numa janela de 180 s o número sai ~427 ms/min, mas isso é **cauda de boot diluída**. Medir em baldes de 60 s mostra o decaimento. No modo `split` (arquivos soltos de `dist/`) o boot custaria 5.238 ms, então o bundle ajuda — mas o **boot não melhorou** frente ao de antes: o número pós-mudança nunca tinha sido medido.
+
+### Nada da aplicação roda com a instância parada
+Perfil de CPU em regime (120 s de aquecimento + 180 s de amostragem): `(idle)` 99,7% do relógio; fora dele só driver do Mongo (~83 ms em 180 s), maquinário de timers (~58 ms) e GC (55 ms). **Zero ms de código nosso.** Os 7 `@Cron` estão de fato desligados, não há `setInterval` de aplicação, node-cron, Agenda, Bull nem change stream (`.watch()`), e `GET /ws/` em produção devolve 404 do Express — o engine do Socket.IO não atende na função.
+
+Dois timers de biblioteca que o `DisableSchedulersService` não alcança: o sweep de 60 s do `@nestjs/throttler` (`unref`, Map pequeno, desprezível) e, no driver do Mongo, `ensureMinPoolSize`/`prune` — **manutenção do pool a cada 10 s**, que o `heartbeatFrequencyMS: 300_000` não afasta (ele só espaça o `checkServer`). Em produção soma-se o `rescanSrvIntervalMS = 60000`: com Atlas (`mongodb+srv`) a função re-resolve o SRV a cada 60 s. Conclusão: a ociosidade já está perto do piso de um processo Node com conexão aberta — teto de ganho ali é ~3,8 min/dia, realisticamente 1–2 min.
+
+Trabalho que continua **depois** da resposta: só `audit.record` (uma inserção por mutação) e `deliveries.enqueue` dos webhooks. Os eventos de domínio usam `emitAsync` **aguardado**, então contam dentro do handler.
+
+### Defeito em produção: `JOBS_SECRET` vazio
+`POST /api/v1/jobs/tick` responde **404 `"Recurso não encontrado."`**, e esse 404 só é lançado quando `JOBS_SECRET` está vazio (`jobs.controller.ts`). Logo **nenhum job de fundo rodou em produção desde 02/12**: reentrega de webhooks, notificações/lembretes, automações por data, monitor do WhatsApp, Agenda, recorrência e lixeira. Pior: cada tique do relógio externo ainda paga a invocação e, caindo em instância fria, 2,65 s de CPU entregando nada — a 15 min são 96 tiques/dia, até ~4 min/dia de desperdício no pior caso. Custo real do tique autorizado: 31 ms.
+
+### Front em produção está correto
+O chunk da Home (`_app.w._wsId.index-*.js`) contém um único path de API, `/api/v1/workspaces/{wsId}/home`; as ~13 chamadas antigas saíram. `baseUrl` vazia (mesma origem) e o Ably está no bundle. `NODE_ENV` **é** `production` na função: `/api/docs` devolve 404 do Express, então o Swagger não é montado e o `autoIndex` do Mongoose está desligado.
+
+Polling que sobrou: `waQrCodeQuery` a cada 10 s enquanto o WhatsApp não estiver `connected` (e a Evolution ainda não está em produção, então ele nunca conecta) e a reserva de sincronização a cada 30 s por aba sempre que o tempo real estiver fora do ar — o que vale para todas as abas se `ABLY_API_KEY` não estiver configurada.
+
+### Pendente (só o painel da Vercel responde)
+1. Env vars de produção da API: `SCHEDULERS` (se estiver `on`, os 7 crons voltam e sozinhos custam ~13 min/dia), `ABLY_API_KEY` e `JOBS_SECRET`.
+2. Observability → Functions: invocações/dia e % de cold start por rota. É o número que falta para fechar a conta e decidir se a prioridade é cortar boot ou cortar cold starts.
+3. Config do cron externo: frequência e se faz retry em resposta não-2xx (o 404 atual pode estar multiplicando as chamadas).
+
+Atalho: o `PerfInterceptor` já loga CPU por requisição em produção (`"context":"Perf"`), então um export de logs filtrado por isso dá CPU real por rota em vez de estimativa.
+
+Próximo, nesta ordem: configurar `JOBS_SECRET`, atacar o boot de 2.647 ms e cortar o polling de 10 s do QR.
