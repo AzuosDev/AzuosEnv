@@ -1168,3 +1168,13 @@ Polling que sobrou: `waQrCodeQuery` a cada 10 s enquanto o WhatsApp não estiver
 Atalho: o `PerfInterceptor` já loga CPU por requisição em produção (`"context":"Perf"`), então um export de logs filtrado por isso dá CPU real por rota em vez de estimativa.
 
 Próximo, nesta ordem: configurar `JOBS_SECRET`, atacar o boot de 2.647 ms e cortar o polling de 10 s do QR.
+
+## Atraso só depois do prazo: data sem hora vale o dia inteiro (sessão de 2026-12-07)
+
+Sintoma: tarefa com prazo para hoje virava "passou do prazo" no Inbox a partir do meio-dia. Causa: o prazo escolhido só por data é gravado às 12:00 locais (`DuePicker`, `new-task-dialog`) e os pontos que decidem atraso comparavam `dueAt < agora`.
+
+Regra agora: o prazo vence no **deadline** — a hora marcada quando `dueHasTime` é true, senão a virada do dia do prazo no fuso. Helpers novos em `tasks/task-grouping.ts`: `dueDeadline`, `isOverdue` e `overdueFilter` (filtro Mongo equivalente). Fuso dos crons: `WorkspacesService.timezoneOf(workspaceId)` (padrão `America/Fortaleza`).
+
+Onde mudou: `notifications.scheduler.ts` (uma varredura só, classificando `dueSoon`/`overdue` pelo deadline — `dueSoon` passa a ser a última janela de 24 h antes dele), card `overdueList` do dashboard, `ai-agent-runner` (digest usa o fuso do agente ou do workspace) e `ai-tools` (`summarize_list`, `member_tasks`, `workload`, `list_overdue`). No front, `isLate` em `tasks/task-fields.ts` e `teamStats` da view Team. `dueBucket`/my-tasks já eram por dia e não mudaram.
+
+Validação: backend build, lint, 270 unit e 425 e2e verdes; front typecheck, lint, 638 unit e Playwright verdes.

@@ -29,6 +29,40 @@ export function dayWindow(now: Date, timeZone: string): DayWindow {
   };
 }
 
+/** What a task needs for the late check: the instant and whether a time was set. */
+export interface DueFields {
+  dueAt: Date | null;
+  dueHasTime?: boolean;
+}
+
+/**
+ * Instant when the task becomes late. A due date without a time lasts the whole
+ * day: it is only late after midnight of the next day in `timeZone`.
+ */
+export function dueDeadline(task: DueFields, timeZone: string): Date | null {
+  if (!task.dueAt) {
+    return null;
+  }
+
+  return task.dueHasTime ? task.dueAt : startOfZonedDay(task.dueAt, timeZone, 1);
+}
+
+export function isOverdue(task: DueFields, now: Date, timeZone: string): boolean {
+  const deadline = dueDeadline(task, timeZone);
+
+  return deadline !== null && deadline.getTime() <= now.getTime();
+}
+
+/** Same rule as `isOverdue`, as a Mongo filter over `dueAt` and `dueHasTime`. */
+export function overdueFilter(now: Date, timeZone: string): Record<string, unknown> {
+  return {
+    $or: [
+      { dueHasTime: true, dueAt: { $ne: null, $lte: now } },
+      { dueHasTime: { $ne: true }, dueAt: { $ne: null, $lt: startOfZonedDay(now, timeZone) } },
+    ],
+  };
+}
+
 export function dueBucket(dueAt: Date | null | undefined, window: DayWindow): DueBucket {
   if (!dueAt) {
     return 'noDate';

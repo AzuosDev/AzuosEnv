@@ -1,8 +1,10 @@
 import { HttpException, Injectable, Logger } from '@nestjs/common';
+import { safeTimeZone, startOfZonedDay } from '../../common/utils/timezone';
 import { ListDocument } from '../hierarchy/schemas/list.schema';
 import { PermissionContext } from '../hierarchy/permission.service';
 import { TaskQueryDto } from '../tasks/dto/task-query.dto';
 import { TaskDocument } from '../tasks/schemas/task.schema';
+import { isOverdue } from '../tasks/task-grouping';
 import { TaskQueryService } from '../tasks/task-query.service';
 import { TasksService } from '../tasks/tasks.service';
 import { contextText } from './ai-context';
@@ -11,6 +13,8 @@ import { AiLookupService } from './ai-lookup.service';
 import { AiToolCall } from './ai-provider';
 import { argLimit, argObject, argText, taskSummary } from './ai-tool-shapes';
 import { AiWriteToolsService } from './ai-write-tools.service';
+
+const CLOSED_GROUPS = ['done', 'closed'];
 
 /** How much of the history of a member the count covers. */
 const TASK_SCOPES = ['open', 'overdue', 'all'] as const;
@@ -84,13 +88,13 @@ export class AiToolsService {
       case 'list_unassigned':
         return this.listUnassigned(ctx, args);
       case 'summarize_list':
-        return this.summarizeList(ctx, args);
+        return this.summarizeList(ctx, timeZone, args);
       case 'my_tasks':
         return this.myTasks(ctx, timeZone);
       case 'member_tasks':
-        return this.memberTasks(ctx, args);
+        return this.memberTasks(ctx, timeZone, args);
       case 'workload':
-        return this.workload(ctx, args);
+        return this.workload(ctx, timeZone, args);
       case 'list_members':
         return this.listMembers(ctx);
       case 'list_lists':
@@ -166,7 +170,7 @@ export class AiToolsService {
     const tasks = await this.page(ctx, timeZone, {
       location: listId ? 'list' : 'everything',
       locationId: listId,
-      dueTo: new Date().toISOString(),
+      dueTo: startOfZonedDay(new Date(), safeTimeZone(timeZone)).toISOString(),
       includeSubtasks: true,
       sortBy: 'dueAt',
       limit: argLimit(args.limit),
@@ -199,6 +203,7 @@ export class AiToolsService {
 
   private async summarizeList(
     ctx: PermissionContext,
+    timeZone: string,
     args: Record<string, unknown>,
   ): Promise<Record<string, unknown>> {
     const listRef = argText(args.listId) ?? argText(args.list);
@@ -214,20 +219,20 @@ export class AiToolsService {
       includeSubtasks: true,
       includeClosed: true,
     } as TaskQueryDto);
-    const now = Date.now();
+    const now = new Date();
     const byStatusGroup: Record<string, number> = {};
 
     for (const task of tasks) {
       byStatusGroup[task.statusGroup] = (byStatusGroup[task.statusGroup] ?? 0) + 1;
     }
 
-    const open = tasks.filter((task) => !['done', 'closed'].includes(task.statusGroup));
+    const open = tasks.filter((task) => !CLOSED_GROUPS.includes(task.statusGroup));
 
     return {
       list: { id: String(list._id), name: contextText(list.name, 200) },
       total: tasks.length,
       open: open.length,
-      overdue: open.filter((task) => task.dueAt !== null && task.dueAt.getTime() < now).length,
+      overdue: open.filter((task) => isOverdue(task, now, safeTimeZone(timeZone))).length,
       unassigned: open.filter((task) => task.assigneeIds.length === 0).length,
       byStatusGroup,
       nextDue: open
@@ -263,6 +268,7 @@ export class AiToolsService {
    */
   private async memberTasks(
     ctx: PermissionContext,
+    timeZone: string,
     args: Record<string, unknown>,
   ): Promise<Record<string, unknown>> {
     const ref = argText(args.member) ?? argText(args.assignee) ?? argText(args.user);
@@ -289,8 +295,9 @@ export class AiToolsService {
       includeClosed: scope === 'all',
       sortBy: 'dueAt',
     } as TaskQueryDto);
-    const now = Date.now();
-    const selected = scope === 'overdue' ? tasks.filter((task) => this.overdue(task, now)) : tasks;
+    const now = new Date();
+    const selected =
+      scope === 'overdue' ? tasks.filter((task) => this.overdue(task, now, timeZone)) : tasks;
     const byStatusGroup: Record<string, number> = {};
     const byList = new Map<string, number>();
 
@@ -304,7 +311,7 @@ export class AiToolsService {
       scope,
       ...(list ? { list: this.lookup.listSummary(list) } : {}),
       total: selected.length,
-      overdue: selected.filter((task) => this.overdue(task, now)).length,
+      overdue: selected.filter((task) => this.overdue(task, now, timeZone)).length,
       byStatusGroup,
       byList: await this.namedCounts(ctx, byList),
       items: selected.slice(0, argLimit(args.limit)).map((task) => taskSummary(task)),
@@ -314,6 +321,7 @@ export class AiToolsService {
   /** Open tasks per member, so "quem está sobrecarregado" has an answer. */
   private async workload(
     ctx: PermissionContext,
+    timeZone: string,
     args: Record<string, unknown>,
   ): Promise<Record<string, unknown>> {
     const list = await this.optionalList(ctx, args);
@@ -329,7 +337,7 @@ export class AiToolsService {
         { userId: member.userId, name: member.name, open: 0, overdue: 0 },
       ]),
     );
-    const now = Date.now();
+    const now = new Date();
     let unassigned = 0;
 
     for (const task of tasks) {
@@ -343,7 +351,7 @@ export class AiToolsService {
 
         if (row) {
           row.open += 1;
-          row.overdue += this.overdue(task, now) ? 1 : 0;
+          row.overdue += this.overdue(task, now, timeZone) ? 1 : 0;
         }
       }
     }
@@ -404,11 +412,9 @@ export class AiToolsService {
     return TASK_SCOPES.includes(text as TaskScope) ? (text as TaskScope) : 'open';
   }
 
-  private overdue(task: TaskDocument, now: number): boolean {
+  private overdue(task: TaskDocument, now: Date, timeZone: string): boolean {
     return (
-      task.dueAt !== null &&
-      task.dueAt.getTime() < now &&
-      !['done', 'closed'].includes(task.statusGroup)
+      isOverdue(task, now, safeTimeZone(timeZone)) && !CLOSED_GROUPS.includes(task.statusGroup)
     );
   }
 

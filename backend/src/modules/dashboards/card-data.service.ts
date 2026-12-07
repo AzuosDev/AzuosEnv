@@ -7,6 +7,7 @@ import { StatusSetsService } from '../hierarchy/status-sets.service';
 import { List } from '../hierarchy/schemas/list.schema';
 import { Task } from '../tasks/schemas/task.schema';
 import { TaskAccessService } from '../tasks/task-access.service';
+import { overdueFilter } from '../tasks/task-grouping';
 import { ClientsService } from '../time/clients.service';
 import { TimeEntry } from '../time/schemas/time-entry.schema';
 import { toHours } from '../time/time-fields';
@@ -95,9 +96,9 @@ export class CardDataService {
       case 'billable':
         return this.billable(ctx, timezone, listIds, config);
       case 'overdueList':
-        return this.taskList(ctx, listIds, config, true);
+        return this.taskList(ctx, listIds, config, timezone);
       case 'taskTable':
-        return this.taskList(ctx, listIds, config, false);
+        return this.taskList(ctx, listIds, config, null);
       default:
         return this.calculator(ctx, listIds, config);
     }
@@ -342,16 +343,17 @@ export class CardDataService {
     };
   }
 
+  /** `overdueTimezone` null lists every task; set, it keeps only the late ones. */
   private async taskList(
     ctx: PermissionContext,
     listIds: Types.ObjectId[],
     config: CardConfigDto,
-    overdueOnly: boolean,
+    overdueTimezone: string | null,
   ): Promise<CardData> {
-    const match = overdueOnly
+    const match = overdueTimezone
       ? {
           ...this.taskMatch(ctx, listIds, { ...config, includeClosed: false }),
-          dueAt: { $ne: null, $lt: new Date() },
+          ...overdueFilter(new Date(), overdueTimezone),
         }
       : this.taskMatch(ctx, listIds, config);
 
@@ -359,7 +361,7 @@ export class CardDataService {
     const total = await this.tasks.countDocuments(match).exec();
     const docs = await this.tasks
       .find(match)
-      .sort(overdueOnly ? { dueAt: 1 } : { position: 1 })
+      .sort(overdueTimezone ? { dueAt: 1 } : { position: 1 })
       .limit(limit)
       .exec();
 

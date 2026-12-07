@@ -1,12 +1,15 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { Types } from 'mongoose';
+import { safeTimeZone } from '../../common/utils/timezone';
 import { MessagesService } from '../chat/messages.service';
 import { PermissionContext } from '../hierarchy/permission.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { TaskQueryDto } from '../tasks/dto/task-query.dto';
 import { TaskDocument } from '../tasks/schemas/task.schema';
+import { isOverdue } from '../tasks/task-grouping';
 import { TaskQueryService } from '../tasks/task-query.service';
 import { MembersService } from '../workspaces/members.service';
+import { WorkspacesService } from '../workspaces/workspaces.service';
 import { contextText } from './ai-context';
 import { MAX_AGENT_TASKS, AiAgentType } from './ai-fields';
 import { agentSystemPrompt } from './ai-prompts';
@@ -36,6 +39,7 @@ export class AiAgentRunnerService {
     private readonly messages: MessagesService,
     private readonly notifications: NotificationsService,
     private readonly members: MembersService,
+    private readonly workspaces: WorkspacesService,
     private readonly usage: AiUsageService,
   ) {}
 
@@ -48,7 +52,7 @@ export class AiAgentRunnerService {
       userId: agent.createdBy,
       role: 'owner',
     };
-    const content = await this.context(ctx, agent.type, now);
+    const content = await this.context(ctx, agent.type, now, await this.zoneOf(agent));
     const completion = await this.provider.complete({
       messages: [
         { role: 'system', content: agentSystemPrompt() },
@@ -119,12 +123,27 @@ export class AiAgentRunnerService {
     return this.members.activeUserIds(agent.workspaceId, wanted);
   }
 
-  private async context(ctx: PermissionContext, type: AiAgentType, now: Date): Promise<string> {
+  /** The agent's own zone when it has one, else the zone of the workspace. */
+  private async zoneOf(agent: AiAgentDocument): Promise<string> {
+    const configured = agent.config.timezone;
+
+    return typeof configured === 'string' && configured !== ''
+      ? safeTimeZone(configured)
+      : this.workspaces.timezoneOf(agent.workspaceId);
+  }
+
+  private async context(
+    ctx: PermissionContext,
+    type: AiAgentType,
+    now: Date,
+    timeZone: string,
+  ): Promise<string> {
     if (type === 'overdueDigest') {
       return contextText(
-        ['Monte o resumo das tarefas atrasadas:', ...this.lines(await this.overdue(ctx, now))].join(
-          '\n',
-        ),
+        [
+          'Monte o resumo das tarefas atrasadas:',
+          ...this.lines(await this.overdue(ctx, now, timeZone)),
+        ].join('\n'),
         12_000,
       );
     }
@@ -143,7 +162,7 @@ export class AiAgentRunnerService {
     }
 
     const open = await this.open(ctx);
-    const overdue = open.filter((task) => this.isOverdue(task, now));
+    const overdue = open.filter((task) => isOverdue(task, now, timeZone));
     const today = open.filter(
       (task) =>
         task.dueAt !== null &&
@@ -182,12 +201,12 @@ export class AiAgentRunnerService {
     return tasks.filter((task) => !CLOSED_GROUPS.includes(task.statusGroup));
   }
 
-  private async overdue(ctx: PermissionContext, now: Date): Promise<TaskDocument[]> {
-    return (await this.open(ctx)).filter((task) => this.isOverdue(task, now));
-  }
-
-  private isOverdue(task: TaskDocument, now: Date): boolean {
-    return task.dueAt !== null && task.dueAt.getTime() < now.getTime();
+  private async overdue(
+    ctx: PermissionContext,
+    now: Date,
+    timeZone: string,
+  ): Promise<TaskDocument[]> {
+    return (await this.open(ctx)).filter((task) => isOverdue(task, now, timeZone));
   }
 
   private lines(tasks: TaskDocument[]): string[] {
