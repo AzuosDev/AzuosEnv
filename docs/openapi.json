@@ -13658,7 +13658,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Pasta excluída; as metas voltam para a raiz.",
+            "description": "Pasta excluída; as metas dela continuam, fora de pasta.",
             "content": {
               "application/json": {
                 "schema": {
@@ -13761,6 +13761,15 @@
             "required": false,
             "in": "query",
             "description": "Só as metas em que sou dono.",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "deleted",
+            "required": false,
+            "in": "query",
+            "description": "Só as metas na lixeira, excluídas nos últimos 30 dias.",
             "schema": {
               "type": "boolean"
             }
@@ -13936,7 +13945,97 @@
         ],
         "responses": {
           "200": {
-            "description": "Meta excluída com os alvos dela.",
+            "description": "Meta e alvos dela para a lixeira; dá para restaurar por 30 dias.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "goals"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{wsId}/goals/{goalId}/restore": {
+      "post": {
+        "operationId": "GoalsController_restore",
+        "parameters": [
+          {
+            "name": "goalId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "$ref": "#/components/schemas/ObjectId"
+            }
+          },
+          {
+            "name": "wsId",
+            "required": true,
+            "in": "path",
+            "description": "Workspace do recurso.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-fA-F]{24}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Meta restaurada da lixeira com os alvos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoalViewDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "goals"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{wsId}/goals/{goalId}/permanent": {
+      "delete": {
+        "operationId": "GoalsController_purge",
+        "parameters": [
+          {
+            "name": "goalId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "$ref": "#/components/schemas/ObjectId"
+            }
+          },
+          {
+            "name": "wsId",
+            "required": true,
+            "in": "path",
+            "description": "Workspace do recurso.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-fA-F]{24}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Meta da lixeira apagada de vez, sem volta.",
             "content": {
               "application/json": {
                 "schema": {
@@ -28510,6 +28609,12 @@
                 "$ref": "#/components/schemas/ObjectId"
               }
             ]
+          },
+          "deletedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "Soft delete. A target deleted with its goal carries the same stamp as the\ngoal, so restoring the goal brings back exactly the targets it took away."
           }
         },
         "required": [
@@ -28522,7 +28627,8 @@
           "current",
           "unit",
           "taskIds",
-          "listId"
+          "listId",
+          "deletedAt"
         ]
       },
       "GoalViewDto": {

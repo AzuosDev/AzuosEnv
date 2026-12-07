@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
+import { workspaceQuery } from '@/features/settings/api';
 import { GoalDetail } from '@/features/goals/components/goal-detail';
 
 function Page() {
@@ -9,4 +10,5 @@ function Page() {
 
 export const Route = createFileRoute('/_app/w/$wsId/metas/$goalId')({
   component: Page,
+  loader: ({ context, params }) => context.queryClient.ensureQueryData(workspaceQuery(params.wsId)),
 });

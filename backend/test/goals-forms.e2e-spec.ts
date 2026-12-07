@@ -25,6 +25,7 @@ interface TaskBody {
 
 interface TargetBody {
   id: string;
+  name: string;
   type: string;
   start: number;
   target: number;
@@ -32,7 +33,7 @@ interface TargetBody {
 }
 
 interface GoalViewBody {
-  goal: IdBody & { name: string; private: boolean };
+  goal: IdBody & { name: string; private: boolean; folderId: string | null };
   targets: TargetBody[];
   progress: number;
 }
@@ -340,6 +341,158 @@ describe('Metas e formulários públicos', () => {
       const forbidden = await createGoal(fixture, {}, fixture.guest).expect(403);
 
       expect(forbidden.body.code).toBe('FORBIDDEN_ROLE');
+    });
+
+    function goals(fixture: Fixture, query: Record<string, unknown> = {}): request.Test {
+      return withAuth(
+        http().get(`/api/v1/workspaces/${fixture.workspace.id}/goals`).query(query),
+        fixture.owner,
+      );
+    }
+
+    async function createTarget(
+      fixture: Fixture,
+      goalId: string,
+      body: Record<string, unknown> = {},
+    ): Promise<IdBody> {
+      const response = await withAuth(
+        http().post(`/api/v1/workspaces/${fixture.workspace.id}/goals/${goalId}/targets`),
+        fixture.owner,
+      )
+        .send({
+          name: 'Faturamento',
+          type: 'currency',
+          start: 0,
+          target: 100,
+          current: 50,
+          ...body,
+        })
+        .expect(201);
+
+      return response.body.target as IdBody;
+    }
+
+    it('manda a meta para a lixeira com os alvos e restaura os dois juntos', async () => {
+      const fixture = await setup();
+      const goal = (await createGoal(fixture).expect(201)).body as IdBody;
+
+      await createTarget(fixture, goal.id);
+
+      await withAuth(
+        http().delete(`/api/v1/workspaces/${fixture.workspace.id}/goals/${goal.id}`),
+        fixture.owner,
+      ).expect(200);
+
+      expect((await goals(fixture).expect(200)).body.items).toEqual([]);
+      await withAuth(
+        http().get(`/api/v1/workspaces/${fixture.workspace.id}/goals/${goal.id}`),
+        fixture.owner,
+      ).expect(404);
+
+      const trashed = (await goals(fixture, { deleted: true }).expect(200)).body
+        .items as GoalViewBody[];
+
+      expect(trashed.map((one) => one.goal.id)).toEqual([goal.id]);
+      expect(trashed[0]?.targets).toHaveLength(1);
+
+      const restored = await withAuth(
+        http().post(`/api/v1/workspaces/${fixture.workspace.id}/goals/${goal.id}/restore`),
+        fixture.owner,
+      ).expect(200);
+
+      expect((restored.body as GoalViewBody).targets).toHaveLength(1);
+      expect((restored.body as GoalViewBody).progress).toBe(50);
+      expect((await goals(fixture).expect(200)).body.items).toHaveLength(1);
+      expect((await goals(fixture, { deleted: true }).expect(200)).body.items).toEqual([]);
+    });
+
+    it('o alvo apagado à mão antes não volta com a meta restaurada', async () => {
+      const fixture = await setup();
+      const goal = (await createGoal(fixture).expect(201)).body as IdBody;
+      const first = await createTarget(fixture, goal.id, { name: 'Faturamento' });
+
+      await createTarget(fixture, goal.id, { name: 'Contratos' });
+      await withAuth(
+        http().delete(
+          `/api/v1/workspaces/${fixture.workspace.id}/goals/${goal.id}/targets/${first.id}`,
+        ),
+        fixture.owner,
+      ).expect(200);
+      await withAuth(
+        http().delete(`/api/v1/workspaces/${fixture.workspace.id}/goals/${goal.id}`),
+        fixture.owner,
+      ).expect(200);
+
+      const restored = await withAuth(
+        http().post(`/api/v1/workspaces/${fixture.workspace.id}/goals/${goal.id}/restore`),
+        fixture.owner,
+      ).expect(200);
+
+      expect((restored.body as GoalViewBody).targets.map((one) => one.name)).toEqual(['Contratos']);
+    });
+
+    it('apaga de vez a meta da lixeira e ela não volta mais', async () => {
+      const fixture = await setup();
+      const goal = (await createGoal(fixture).expect(201)).body as IdBody;
+
+      await withAuth(
+        http().delete(`/api/v1/workspaces/${fixture.workspace.id}/goals/${goal.id}`),
+        fixture.owner,
+      ).expect(200);
+      await withAuth(
+        http().delete(`/api/v1/workspaces/${fixture.workspace.id}/goals/${goal.id}/permanent`),
+        fixture.owner,
+      ).expect(200);
+
+      expect((await goals(fixture, { deleted: true }).expect(200)).body.items).toEqual([]);
+      await withAuth(
+        http().post(`/api/v1/workspaces/${fixture.workspace.id}/goals/${goal.id}/restore`),
+        fixture.owner,
+      ).expect(404);
+    });
+
+    it('o membro de fora recebe 403 na meta de outro, e o admin exclui', async () => {
+      const fixture = await setup();
+      const other = await addMember(fixture.workspace, fixture.owner, 'member');
+      const goal = (await createGoal(fixture, {}, fixture.member.session).expect(201))
+        .body as IdBody;
+
+      const denied = await withAuth(
+        http().delete(`/api/v1/workspaces/${fixture.workspace.id}/goals/${goal.id}`),
+        other.session,
+      ).expect(403);
+
+      expect(denied.body.code).toBe('GOAL_FORBIDDEN');
+
+      await withAuth(
+        http().delete(`/api/v1/workspaces/${fixture.workspace.id}/goals/${goal.id}`),
+        fixture.owner,
+      ).expect(200);
+    });
+
+    it('a pasta excluída deixa as metas dela fora de pasta', async () => {
+      const fixture = await setup();
+      const folder = (
+        await withAuth(
+          http().post(`/api/v1/workspaces/${fixture.workspace.id}/goal-folders`),
+          fixture.owner,
+        )
+          .send({ name: 'Metas 2026' })
+          .expect(201)
+      ).body as IdBody;
+      const goal = (await createGoal(fixture, { folderId: folder.id }).expect(201)).body as IdBody;
+
+      await withAuth(
+        http().delete(`/api/v1/workspaces/${fixture.workspace.id}/goal-folders/${folder.id}`),
+        fixture.owner,
+      ).expect(200);
+
+      const view = await goalOf(fixture, goal.id);
+
+      expect(view.goal.folderId).toBeNull();
+      expect(
+        ((await goals(fixture).expect(200)).body.items as GoalViewBody[]).map((one) => one.goal.id),
+      ).toEqual([goal.id]);
     });
   });
 

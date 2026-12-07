@@ -3097,6 +3097,38 @@ export interface paths {
         patch: operations["GoalsController_update"];
         trace?: never;
     };
+    "/api/v1/workspaces/{wsId}/goals/{goalId}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["GoalsController_restore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{wsId}/goals/{goalId}/permanent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["GoalsController_purge"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{wsId}/goals/{goalId}/targets": {
         parameters: {
             query?: never;
@@ -7074,6 +7106,12 @@ export interface components {
             /** @description Tasks counted by a `tasks` target; empty when it follows a whole List. */
             taskIds: components["schemas"]["ObjectId"][];
             listId: components["schemas"]["ObjectId"] | null;
+            /**
+             * Format: date-time
+             * @description Soft delete. A target deleted with its goal carries the same stamp as the
+             *     goal, so restoring the goal brings back exactly the targets it took away.
+             */
+            deletedAt: string | null;
         };
         GoalViewDto: {
             goal: components["schemas"]["Goal"];
@@ -15204,7 +15242,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Pasta excluída; as metas voltam para a raiz. */
+            /** @description Pasta excluída; as metas dela continuam, fora de pasta. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -15253,6 +15291,8 @@ export interface operations {
                 folderId?: string;
                 /** @description Só as metas em que sou dono. */
                 mine?: boolean;
+                /** @description Só as metas na lixeira, excluídas nos últimos 30 dias. */
+                deleted?: boolean;
             };
             header?: never;
             path: {
@@ -15342,7 +15382,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Meta excluída com os alvos dela. */
+            /** @description Meta e alvos dela para a lixeira; dá para restaurar por 30 dias. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -15377,6 +15417,54 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GoalViewDto"];
+                };
+            };
+        };
+    };
+    GoalsController_restore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                goalId: components["schemas"]["ObjectId"];
+                /** @description Workspace do recurso. */
+                wsId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Meta restaurada da lixeira com os alvos. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalViewDto"];
+                };
+            };
+        };
+    };
+    GoalsController_purge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                goalId: components["schemas"]["ObjectId"];
+                /** @description Workspace do recurso. */
+                wsId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Meta da lixeira apagada de vez, sem volta. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuccessDto"];
                 };
             };
         };

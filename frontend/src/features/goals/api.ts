@@ -34,6 +34,8 @@ export function goalFoldersQuery(wsId: string) {
 export interface GoalsFilter {
   folderId?: string;
   mine?: boolean;
+  /** Só as metas na lixeira, excluídas nos últimos 30 dias. */
+  deleted?: boolean;
 }
 
 export function goalsQuery(wsId: string, filter: GoalsFilter = {}) {
@@ -48,6 +50,7 @@ export function goalsQuery(wsId: string, filter: GoalsFilter = {}) {
               limit: PAGE_SIZE,
               ...(filter.folderId ? { folderId: filter.folderId } : {}),
               ...(filter.mine ? { mine: true } : {}),
+              ...(filter.deleted ? { deleted: true } : {}),
             },
           },
         }),
@@ -121,6 +124,24 @@ export async function updateGoal(
 export async function deleteGoal(wsId: string, goalId: string): Promise<void> {
   unwrap(
     await api.DELETE('/api/v1/workspaces/{wsId}/goals/{goalId}', {
+      params: { path: { wsId, goalId } },
+    }),
+  );
+}
+
+/** Tira a meta da lixeira com os alvos que saíram junto com ela. */
+export async function restoreGoal(wsId: string, goalId: string): Promise<GoalView> {
+  return unwrap(
+    await api.POST('/api/v1/workspaces/{wsId}/goals/{goalId}/restore', {
+      params: { path: { wsId, goalId } },
+    }),
+  ) as GoalView;
+}
+
+/** Apaga de vez uma meta que já está na lixeira. */
+export async function purgeGoal(wsId: string, goalId: string): Promise<void> {
+  unwrap(
+    await api.DELETE('/api/v1/workspaces/{wsId}/goals/{goalId}/permanent', {
       params: { path: { wsId, goalId } },
     }),
   );

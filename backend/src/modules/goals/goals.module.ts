@@ -27,6 +27,6 @@ import { TargetsService } from './targets.service';
   ],
   controllers: [GoalFoldersController, GoalsController],
   providers: [GoalsService, GoalFoldersService, TargetsService, GoalsListener],
-  exports: [GoalsService, TargetsService],
+  exports: [GoalsService, GoalFoldersService, TargetsService],
 })
 export class GoalsModule {}

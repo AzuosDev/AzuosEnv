@@ -1,20 +1,47 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { ArrowLeft, Plus, Trash2 } from 'lucide-react';
+import {
+  ArrowLeft,
+  CircleCheck,
+  MoreHorizontal,
+  Pencil,
+  Plus,
+  RotateCcw,
+  Trash2,
+} from 'lucide-react';
 import { useState } from 'react';
 import { errorMessage } from '@/api/errors';
 import type { CreateTargetInput, UpdateGoalInput } from '@/api/types';
 import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from '@/components/ui/toast';
 import { useSession } from '@/features/auth/session';
 import { ConfirmDialog } from '@/features/settings/components/confirm-dialog';
-import { membersQuery } from '@/features/settings/api';
+import { membersQuery, workspaceQuery } from '@/features/settings/api';
 import { PageHeader } from '@/features/shell/components/page-header';
 import { cn } from '@/lib/utils';
-import { createTarget, deleteGoal, goalFoldersQuery, goalQuery, updateGoal } from '../api';
-import { canWriteGoal, goalDueLabel, percentLabel, progressTone } from '../goal-model';
+import {
+  createTarget,
+  deleteGoal,
+  goalFoldersQuery,
+  goalQuery,
+  restoreGoal,
+  updateGoal,
+} from '../api';
+import {
+  GOAL_TRASH_DAYS,
+  canWriteGoal,
+  goalDueLabel,
+  percentLabel,
+  progressTone,
+} from '../goal-model';
 import { useGoalActions } from '../hooks/use-goal-actions';
 import { GoalDialog } from './goal-dialog';
 import { ownersLabel } from './goal-card';
@@ -26,6 +53,8 @@ const TONE_TEXT: Record<string, string> = {
   accent: 'text-accent',
   warning: 'text-warning',
   danger: 'text-danger',
+  /* Meta sem alvo nenhum: 0% em vermelho parecia fracasso, e é só meta nova. */
+  empty: 'text-muted',
 };
 
 const TONE_BAR: Record<string, string> = {
@@ -33,6 +62,7 @@ const TONE_BAR: Record<string, string> = {
   accent: 'bg-accent',
   warning: 'bg-warning',
   danger: 'bg-danger',
+  empty: 'bg-line',
 };
 
 /** Detalhe da meta: alvos, progresso, edição e conclusão. */
@@ -40,6 +70,7 @@ export function GoalDetail({ wsId, goalId }: { wsId: string; goalId: string }) {
   const client = useQueryClient();
   const navigate = useNavigate();
   const session = useSession();
+  const { data: workspace } = useSuspenseQuery(workspaceQuery(wsId));
   const goal = useQuery(goalQuery(wsId, goalId));
   const folders = useQuery(goalFoldersQuery(wsId));
   const members = useQuery(membersQuery(wsId));
@@ -69,12 +100,33 @@ export function GoalDetail({ wsId, goalId }: { wsId: string; goalId: string }) {
     },
   });
 
+  const restore = useMutation({
+    mutationFn: () => restoreGoal(wsId, goalId),
+    onSuccess: async (view) => {
+      await client.invalidateQueries({ queryKey: ['workspaces', wsId, 'goals'] });
+      toast.success(`${view.goal.name} voltou para as Metas.`);
+      await navigate({ to: '/w/$wsId/metas/$goalId', params: { wsId, goalId } });
+    },
+    onError: (error) => {
+      toast.error(errorMessage(error));
+    },
+  });
+
   const removeGoal = useMutation({
     mutationFn: () => deleteGoal(wsId, goalId),
-    onSuccess: async () => {
+    onSuccess: async (_result) => {
+      const name = goal.data?.goal.name ?? 'A meta';
+
       await client.invalidateQueries({ queryKey: ['workspaces', wsId, 'goals'] });
-      toast.success('Meta excluída.');
       await navigate({ to: '/w/$wsId/metas', params: { wsId } });
+      toast.success(`${name} foi para a lixeira.`, {
+        action: {
+          label: 'Desfazer',
+          onClick: () => {
+            restore.mutate();
+          },
+        },
+      });
     },
     onError: (error) => {
       toast.error(errorMessage(error));
@@ -94,7 +146,8 @@ export function GoalDetail({ wsId, goalId }: { wsId: string; goalId: string }) {
       <div className="px-4 pt-5 md:px-6">
         <EmptyState
           title="Meta não encontrada"
-          description="Ela pode ter sido excluída ou é privada."
+          description="Ela é privada ou está na lixeira. Metas excluídas ficam 30 dias na lixeira das Metas, de onde dá para restaurar."
+          icon={<RotateCcw className="h-6 w-6" aria-hidden="true" />}
           action={
             <Button variant="outline" asChild>
               <Link to="/w/$wsId/metas" params={{ wsId }}>
@@ -108,8 +161,9 @@ export function GoalDetail({ wsId, goalId }: { wsId: string; goalId: string }) {
   }
 
   const view = goal.data;
-  const canWrite = session ? canWriteGoal(view.goal, session.id) : false;
-  const tone = progressTone(view.progress);
+  const canWrite = session ? canWriteGoal(view.goal, session.id, workspace.role) : false;
+  const noTargets = view.targets.length === 0;
+  const tone = noTargets ? 'empty' : progressTone(view.progress);
   const due = goalDueLabel(view.goal);
 
   return (
@@ -129,34 +183,41 @@ export function GoalDetail({ wsId, goalId }: { wsId: string; goalId: string }) {
 
             {canWrite ? (
               <>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => {
-                    setEditOpen(true);
-                  }}
-                >
-                  Editar
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => {
-                    editGoal.mutate({ completed: !view.goal.completedAt });
-                  }}
-                >
-                  {view.goal.completedAt ? 'Reabrir meta' : 'Concluir meta'}
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  aria-label="Excluir meta"
-                  onClick={() => {
-                    setRemoveOpen(true);
-                  }}
-                >
-                  <Trash2 className="h-4 w-4" aria-hidden="true" />
-                </Button>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="sm" aria-label="Ações da meta">
+                      <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+                      Ações
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent>
+                    <DropdownMenuItem
+                      onSelect={() => {
+                        setEditOpen(true);
+                      }}
+                    >
+                      <Pencil className="h-4 w-4" aria-hidden="true" />
+                      Editar meta
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onSelect={() => {
+                        editGoal.mutate({ completed: !view.goal.completedAt });
+                      }}
+                    >
+                      <CircleCheck className="h-4 w-4" aria-hidden="true" />
+                      {view.goal.completedAt ? 'Reabrir meta' : 'Concluir meta'}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      className="text-danger"
+                      onSelect={() => {
+                        setRemoveOpen(true);
+                      }}
+                    >
+                      <Trash2 className="h-4 w-4" aria-hidden="true" />
+                      Excluir meta
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
                 <Button
                   size="sm"
                   onClick={() => {
@@ -182,7 +243,11 @@ export function GoalDetail({ wsId, goalId }: { wsId: string; goalId: string }) {
               {view.goal.completedAt ? ' · concluída' : ''}
             </span>
             <span className={cn('text-3xl font-semibold', TONE_TEXT[tone])}>
-              {percentLabel(view.progress)}
+              {noTargets ? (
+                <span className="text-[13px] font-normal">Sem alvos</span>
+              ) : (
+                percentLabel(view.progress)
+              )}
             </span>
           </div>
 
@@ -254,8 +319,8 @@ export function GoalDetail({ wsId, goalId }: { wsId: string; goalId: string }) {
       <ConfirmDialog
         open={removeOpen}
         onOpenChange={setRemoveOpen}
-        title="Excluir a meta?"
-        description="Os alvos dela saem junto. A ação não se desfaz."
+        title={`Excluir ${view.goal.name}?`}
+        description={`A meta e os ${String(view.targets.length)} alvos dela vão para a lixeira das Metas e podem ser restaurados por ${String(GOAL_TRASH_DAYS)} dias.`}
         confirmLabel="Excluir"
         danger
         pending={removeGoal.isPending}

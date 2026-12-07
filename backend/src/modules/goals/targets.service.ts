@@ -33,14 +33,33 @@ export class TargetsService {
   }
 
   ofGoal(workspaceId: Types.ObjectId, goalId: Types.ObjectId): Promise<TargetDocument[]> {
-    return this.model.find({ workspaceId, goalId }).sort({ _id: 1 }).exec();
+    return this.model.find({ workspaceId, goalId, deletedAt: null }).sort({ _id: 1 }).exec();
   }
 
   ofGoals(workspaceId: Types.ObjectId, goalIds: Types.ObjectId[]): Promise<TargetDocument[]> {
     return this.model
-      .find({ workspaceId, goalId: { $in: goalIds } })
+      .find({ workspaceId, goalId: { $in: goalIds }, deletedAt: null })
       .sort({ _id: 1 })
       .exec();
+  }
+
+  /**
+   * Targets that left with each goal, matched by the stamp the two share, so a
+   * goal in the trash still shows the targets it took away.
+   */
+  trashedOfGoals(
+    workspaceId: Types.ObjectId,
+    goals: { _id: Types.ObjectId; deletedAt: Date | null }[],
+  ): Promise<TargetDocument[]> {
+    const pairs = goals
+      .filter((goal): goal is { _id: Types.ObjectId; deletedAt: Date } => goal.deletedAt !== null)
+      .map((goal) => ({ goalId: goal._id, deletedAt: goal.deletedAt }));
+
+    if (pairs.length === 0) {
+      return Promise.resolve([]);
+    }
+
+    return this.model.find({ workspaceId, $or: pairs }).sort({ _id: 1 }).exec();
   }
 
   async create(
@@ -51,6 +70,7 @@ export class TargetsService {
     const existing = await this.model.countDocuments({
       workspaceId: ctx.workspaceId,
       goalId: goal._id,
+      deletedAt: null,
     });
 
     if (existing >= MAX_TARGETS_PER_GOAL) {
@@ -127,11 +147,31 @@ export class TargetsService {
   ): Promise<void> {
     const target = await this.requireTarget(ctx, goal, targetId);
 
-    await this.model.deleteOne({ _id: target._id }).exec();
+    target.deletedAt = new Date();
+    await target.save();
   }
 
-  async removeOfGoal(workspaceId: Types.ObjectId, goalId: Types.ObjectId): Promise<void> {
-    await this.model.deleteMany({ workspaceId, goalId }).exec();
+  /** Soft-deletes every live target of the goal with the goal's own stamp. */
+  async removeOfGoal(workspaceId: Types.ObjectId, goalId: Types.ObjectId, at: Date): Promise<void> {
+    await this.model
+      .updateMany({ workspaceId, goalId, deletedAt: null }, { $set: { deletedAt: at } })
+      .exec();
+  }
+
+  /** Brings back only the targets that left with the goal, by the shared stamp. */
+  async restoreOfGoal(
+    workspaceId: Types.ObjectId,
+    goalId: Types.ObjectId,
+    at: Date,
+  ): Promise<void> {
+    await this.model
+      .updateMany({ workspaceId, goalId, deletedAt: at }, { $set: { deletedAt: null } })
+      .exec();
+  }
+
+  /** Permanent delete of every target of the goals, used by the purge job. */
+  async purgeOfGoals(workspaceId: Types.ObjectId, goalIds: Types.ObjectId[]): Promise<void> {
+    await this.model.deleteMany({ workspaceId, goalId: { $in: goalIds } }).exec();
   }
 
   /**
@@ -147,6 +187,7 @@ export class TargetsService {
       .find({
         workspaceId,
         type: 'tasks',
+        deletedAt: null,
         $or: [{ taskIds: taskId }, ...(listIds.length ? [{ listId: { $in: listIds } }] : [])],
       })
       .exec();
@@ -202,7 +243,7 @@ export class TargetsService {
     targetId: Types.ObjectId,
   ): Promise<TargetDocument> {
     const target = await this.model
-      .findOne({ _id: targetId, workspaceId: ctx.workspaceId, goalId: goal._id })
+      .findOne({ _id: targetId, workspaceId: ctx.workspaceId, goalId: goal._id, deletedAt: null })
       .exec();
 
     if (!target) {

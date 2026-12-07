@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { AutomationsModule } from '../automations/automations.module';
 import { CalendarModule } from '../calendar/calendar.module';
+import { GoalsModule } from '../goals/goals.module';
 import { IntegrationsModule } from '../integrations/integrations.module';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { TasksModule } from '../tasks/tasks.module';
@@ -20,6 +21,7 @@ import { JobRun, JobRunSchema } from './schemas/job-run.schema';
     MongooseModule.forFeature([{ name: JobRun.name, schema: JobRunSchema }]),
     AutomationsModule,
     CalendarModule,
+    GoalsModule,
     IntegrationsModule,
     NotificationsModule,
     TasksModule,

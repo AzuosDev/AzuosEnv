@@ -1,13 +1,19 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { CursorPage, buildCursorPage, decodeObjectIdCursor } from '../../common/pagination/cursor';
 import { DEFAULT_PAGE_SIZE } from '../../common/pagination/pagination-query.dto';
 import { PermissionContext } from '../hierarchy/permission.service';
+import { retentionCutoff } from '../trash/trash-fields';
 import { MembersService } from '../workspaces/members.service';
 import { CreateGoalDto, GoalQueryDto, UpdateGoalDto } from './dto/goal.dto';
 import { goalPercent, targetPercent } from './goal-progress';
-import { DEFAULT_GOAL_COLOR } from './goals-fields';
+import { DEFAULT_GOAL_COLOR, MAX_GOAL_PURGE_SCAN } from './goals-fields';
 import { GoalFolder } from './schemas/goal-folder.schema';
 import { Goal, GoalDocument } from './schemas/goal.schema';
 import { TargetDocument } from './schemas/target.schema';
@@ -33,6 +39,14 @@ export class GoalsService {
     return new NotFoundException({ code: 'GOAL_NOT_FOUND', message: 'Meta não encontrada.' });
   }
 
+  /** Visible goal that the requester may not change: says so, instead of a 404. */
+  goalForbidden(): ForbiddenException {
+    return new ForbiddenException({
+      code: 'GOAL_FORBIDDEN',
+      message: 'Só quem criou a meta, os donos dela e os administradores podem alterá-la.',
+    });
+  }
+
   async create(ctx: PermissionContext, dto: CreateGoalDto): Promise<GoalDocument> {
     return this.model.create({
       workspaceId: ctx.workspaceId,
@@ -51,7 +65,7 @@ export class GoalsService {
   /** Visible goals of the workspace, newest first, with the progress of each one. */
   async list(ctx: PermissionContext, query: GoalQueryDto): Promise<CursorPage<GoalView>> {
     const limit = query.limit ?? DEFAULT_PAGE_SIZE;
-    const filter: Record<string, unknown> = this.visibleFilter(ctx);
+    const filter: Record<string, unknown> = this.visibleFilter(ctx, query.deleted ?? false);
 
     if (query.folderId) {
       filter.folderId = new Types.ObjectId(query.folderId);
@@ -71,10 +85,12 @@ export class GoalsService {
       .limit(limit + 1)
       .exec();
     const page = buildCursorPage(docs, limit, (doc) => ({ id: String(doc._id) }));
-    const targets = await this.targets.ofGoals(
-      ctx.workspaceId,
-      page.items.map((goal) => goal._id),
-    );
+    const targets = query.deleted
+      ? await this.targets.trashedOfGoals(ctx.workspaceId, page.items)
+      : await this.targets.ofGoals(
+          ctx.workspaceId,
+          page.items.map((goal) => goal._id),
+        );
 
     return {
       items: page.items.map((goal) => this.viewOf(goal, this.targetsOf(targets, goal._id))),
@@ -132,12 +148,80 @@ export class GoalsService {
     return this.viewOf(goal, await this.targets.ofGoal(ctx.workspaceId, goal._id));
   }
 
+  /**
+   * Trash of the goal: the goal and its live targets get the same stamp, so the
+   * restore brings back exactly what left. The purge job wipes it after 30 days.
+   */
   async remove(ctx: PermissionContext, goalId: Types.ObjectId): Promise<void> {
     const goal = await this.requireGoal(ctx, goalId, true);
+    const at = new Date();
 
-    goal.deletedAt = new Date();
+    goal.deletedAt = at;
     await goal.save();
-    await this.targets.removeOfGoal(ctx.workspaceId, goal._id);
+    await this.targets.removeOfGoal(ctx.workspaceId, goal._id, at);
+  }
+
+  /** Puts a goal of the trash back, with the targets deleted along with it. */
+  async restore(ctx: PermissionContext, goalId: Types.ObjectId): Promise<GoalView> {
+    const goal = await this.model
+      .findOne({
+        _id: goalId,
+        workspaceId: ctx.workspaceId,
+        deletedAt: { $gte: retentionCutoff(new Date()) },
+      })
+      .exec();
+
+    if (!goal || !this.canSee(ctx, goal)) {
+      throw this.goalNotFound();
+    }
+
+    if (!this.canWrite(ctx, goal)) {
+      throw this.goalForbidden();
+    }
+
+    const at = goal.deletedAt;
+
+    goal.deletedAt = null;
+    await goal.save();
+
+    if (at) {
+      await this.targets.restoreOfGoal(ctx.workspaceId, goal._id, at);
+    }
+
+    return this.viewOf(goal, await this.targets.ofGoal(ctx.workspaceId, goal._id));
+  }
+
+  /** Permanent delete of a goal that is already in the trash, with its targets. */
+  async purge(ctx: PermissionContext, goalId: Types.ObjectId): Promise<void> {
+    const goal = await this.model
+      .findOne({ _id: goalId, workspaceId: ctx.workspaceId, deletedAt: { $ne: null } })
+      .exec();
+
+    if (!goal || !this.canSee(ctx, goal)) {
+      throw this.goalNotFound();
+    }
+
+    if (!this.canWrite(ctx, goal)) {
+      throw this.goalForbidden();
+    }
+
+    await this.targets.purgeOfGoals(ctx.workspaceId, [goal._id]);
+    await this.model.deleteOne({ _id: goal._id }).exec();
+  }
+
+  /** Daily job: goals in the trash for over 30 days go away with their targets. */
+  async purgeExpired(now = new Date()): Promise<number> {
+    const expired = await this.model
+      .find({ deletedAt: { $lte: retentionCutoff(now) } })
+      .limit(MAX_GOAL_PURGE_SCAN)
+      .exec();
+
+    for (const goal of expired) {
+      await this.targets.purgeOfGoals(goal.workspaceId, [goal._id]);
+      await this.model.deleteOne({ _id: goal._id }).exec();
+    }
+
+    return expired.length;
   }
 
   /** The goal plus the permission to use it; writing it asks for ownership. */
@@ -155,7 +239,7 @@ export class GoalsService {
     }
 
     if (forWrite && !this.canWrite(ctx, goal)) {
-      throw this.goalNotFound();
+      throw this.goalForbidden();
     }
 
     return goal;
@@ -196,18 +280,23 @@ export class GoalsService {
     return !goal.private || this.canWrite(ctx, goal);
   }
 
-  /** The author and the owners of the goal are the ones that change it. */
+  /**
+   * The author, the owners and the administrators of the workspace change the
+   * goal; an admin has to be able to clean up a goal of whoever has left.
+   */
   private canWrite(ctx: PermissionContext, goal: GoalDocument): boolean {
     return (
+      ctx.role === 'owner' ||
+      ctx.role === 'admin' ||
       String(goal.createdBy) === String(ctx.userId) ||
       goal.ownerIds.some((ownerId) => String(ownerId) === String(ctx.userId))
     );
   }
 
-  private visibleFilter(ctx: PermissionContext): Record<string, unknown> {
+  private visibleFilter(ctx: PermissionContext, deleted = false): Record<string, unknown> {
     return {
       workspaceId: ctx.workspaceId,
-      deletedAt: null,
+      deletedAt: deleted ? { $gte: retentionCutoff(new Date()) } : null,
       $or: [{ private: false }, { createdBy: ctx.userId }, { ownerIds: ctx.userId }],
     };
   }

@@ -16,3 +16,6 @@ export const MAX_TARGETS_PER_GOAL = 50;
 export const CLOSED_STATUS_GROUPS = ['done', 'closed'] as const;
 
 export const DEFAULT_GOAL_COLOR = '#2563EB';
+
+/** Goals purged per cycle of the daily job that empties the goals trash. */
+export const MAX_GOAL_PURGE_SCAN = 200;

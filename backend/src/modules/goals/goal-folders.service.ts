@@ -7,6 +7,7 @@ import {
   PaginationQueryDto,
 } from '../../common/pagination/pagination-query.dto';
 import { PermissionContext } from '../hierarchy/permission.service';
+import { retentionCutoff } from '../trash/trash-fields';
 import { CreateGoalFolderDto, UpdateGoalFolderDto } from './dto/goal.dto';
 import { DEFAULT_GOAL_COLOR } from './goals-fields';
 import { Goal } from './schemas/goal.schema';
@@ -86,6 +87,15 @@ export class GoalFoldersService {
         { $set: { folderId: null } },
       )
       .exec();
+  }
+
+  /** Daily job: folders deleted over 30 days ago go away for good. */
+  async purgeExpired(now = new Date()): Promise<number> {
+    const result = await this.model
+      .deleteMany({ deletedAt: { $lte: retentionCutoff(now) } })
+      .exec();
+
+    return result.deletedCount;
   }
 
   private async require(
