@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { GoalFolder, GoalTarget, GoalView } from '@/api/types';
 import {
   canWriteGoal,
+  deletedLabel,
   dueFromInput,
   dueInputValue,
   formatTargetValue,
@@ -148,6 +149,28 @@ describe('permissão e pastas', () => {
     expect(canWriteGoal({ createdBy: 'u1', ownerIds: [] }, 'u1')).toBe(true);
     expect(canWriteGoal({ createdBy: 'u1', ownerIds: ['u2'] }, 'u2')).toBe(true);
     expect(canWriteGoal({ createdBy: 'u1', ownerIds: [] }, 'u3')).toBe(false);
+  });
+
+  it('o administrador e o dono do workspace escrevem qualquer meta', () => {
+    const goal = { createdBy: 'u1', ownerIds: [] };
+
+    expect(canWriteGoal(goal, 'u3', 'admin')).toBe(true);
+    expect(canWriteGoal(goal, 'u3', 'owner')).toBe(true);
+    expect(canWriteGoal(goal, 'u3', 'member')).toBe(false);
+    expect(canWriteGoal(goal, 'u3', 'guest')).toBe(false);
+  });
+
+  it('a meta na lixeira diz quando saiu', () => {
+    const day = 86_400_000;
+
+    expect(deletedLabel({ deletedAt: null })).toBeNull();
+    expect(deletedLabel({ deletedAt: new Date().toISOString() })).toBe('excluída hoje');
+    expect(deletedLabel({ deletedAt: new Date(Date.now() - day).toISOString() })).toBe(
+      'excluída ontem',
+    );
+    expect(deletedLabel({ deletedAt: new Date(Date.now() - 3 * day).toISOString() })).toBe(
+      'excluída há 3 dias',
+    );
   });
 
   it('as metas se agrupam por pasta, com "Sem pasta" no fim', () => {

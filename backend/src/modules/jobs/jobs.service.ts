@@ -7,6 +7,8 @@ import { WebhookDeliveryService } from '../integrations/webhooks/webhook-deliver
 import { NotificationsScheduler } from '../notifications/notifications.scheduler';
 import { RemindersService } from '../notifications/reminders.service';
 import { RecurrenceScheduler } from '../tasks/recurrence.scheduler';
+import { GoalFoldersService } from '../goals/goal-folders.service';
+import { GoalsService } from '../goals/goals.service';
 import { PurgeService } from '../trash/purge.service';
 import { WhatsappConnectionMonitor } from '../whatsapp/whatsapp-connection.monitor';
 import { JobRun } from './schemas/job-run.schema';
@@ -70,6 +72,8 @@ export class JobsService {
     recurrence: RecurrenceScheduler,
     whatsapp: WhatsappConnectionMonitor,
     purge: PurgeService,
+    goals: GoalsService,
+    goalFolders: GoalFoldersService,
   ) {
     this.jobs = [
       { name: 'webhooks', everyMs: 0, run: () => webhooks.runPending() },
@@ -85,7 +89,15 @@ export class JobsService {
       { name: 'whatsapp-connections', everyMs: 0, run: () => whatsapp.run() },
       { name: 'calendar-sync', everyMs: HOUR, run: () => calendar.syncAll() },
       { name: 'recurrence', everyMs: HOUR, run: () => recurrence.rollOverDue() },
-      { name: 'trash-purge', everyMs: DAY, run: () => purge.purgeExpired() },
+      {
+        name: 'trash-purge',
+        everyMs: DAY,
+        run: async () => {
+          await purge.purgeExpired();
+          await goals.purgeExpired();
+          await goalFolders.purgeExpired();
+        },
+      },
     ];
   }
 

@@ -36,12 +36,20 @@ export class Target {
 
   @Prop({ type: Types.ObjectId, ref: 'List', default: null })
   listId: Types.ObjectId | null;
+
+  /**
+   * Soft delete. A target deleted with its goal carries the same stamp as the
+   * goal, so restoring the goal brings back exactly the targets it took away.
+   */
+  @Prop({ type: Date, default: null })
+  deletedAt: Date | null;
 }
 
 export type TargetDocument = HydratedDocument<Target>;
 
 export const TargetSchema = SchemaFactory.createForClass(Target);
 
-TargetSchema.index({ workspaceId: 1, goalId: 1, _id: 1 });
-TargetSchema.index({ workspaceId: 1, type: 1, taskIds: 1 });
-TargetSchema.index({ workspaceId: 1, type: 1, listId: 1 });
+TargetSchema.index({ workspaceId: 1, goalId: 1, deletedAt: 1, _id: 1 });
+TargetSchema.index({ workspaceId: 1, type: 1, deletedAt: 1, taskIds: 1 });
+TargetSchema.index({ workspaceId: 1, type: 1, deletedAt: 1, listId: 1 });
+TargetSchema.index({ deletedAt: 1 });

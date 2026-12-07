@@ -3,6 +3,8 @@ import {
   Controller,
   Delete,
   Get,
+  HttpCode,
+  HttpStatus,
   Param,
   Patch,
   Post,
@@ -84,7 +86,7 @@ export class GoalFoldersController {
   @Delete(':folderId')
   @Roles('member')
   @ApiOkResponse({
-    description: 'Pasta excluída; as metas voltam para a raiz.',
+    description: 'Pasta excluída; as metas dela continuam, fora de pasta.',
     type: SuccessDto,
   })
   async remove(
@@ -149,12 +151,41 @@ export class GoalsController {
 
   @Delete(':goalId')
   @Roles('member')
-  @ApiOkResponse({ description: 'Meta excluída com os alvos dela.', type: SuccessDto })
+  @ApiOkResponse({
+    description: 'Meta e alvos dela para a lixeira; dá para restaurar por 30 dias.',
+    type: SuccessDto,
+  })
   async remove(
     @CurrentMembership() membership: RequestMembership,
     @Param('goalId', ParseObjectIdPipe) goalId: Types.ObjectId,
   ): Promise<{ success: true }> {
     await this.goals.remove(permissionContextFrom(membership), goalId);
+
+    return { success: true };
+  }
+
+  @Post(':goalId/restore')
+  @Roles('member')
+  @HttpCode(HttpStatus.OK)
+  @ApiOkResponse({ description: 'Meta restaurada da lixeira com os alvos.', type: GoalViewDto })
+  restore(
+    @CurrentMembership() membership: RequestMembership,
+    @Param('goalId', ParseObjectIdPipe) goalId: Types.ObjectId,
+  ): Promise<GoalView> {
+    return this.goals.restore(permissionContextFrom(membership), goalId);
+  }
+
+  @Delete(':goalId/permanent')
+  @Roles('member')
+  @ApiOkResponse({
+    description: 'Meta da lixeira apagada de vez, sem volta.',
+    type: SuccessDto,
+  })
+  async purge(
+    @CurrentMembership() membership: RequestMembership,
+    @Param('goalId', ParseObjectIdPipe) goalId: Types.ObjectId,
+  ): Promise<{ success: true }> {
+    await this.goals.purge(permissionContextFrom(membership), goalId);
 
     return { success: true };
   }

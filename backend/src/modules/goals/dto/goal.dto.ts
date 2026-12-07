@@ -136,4 +136,11 @@ export class GoalQueryDto extends PaginationQueryDto {
   @IsOptional()
   @IsBoolean()
   mine?: boolean;
+
+  @ApiPropertyOptional({
+    description: 'Só as metas na lixeira, excluídas nos últimos 30 dias.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  deleted?: boolean;
 }

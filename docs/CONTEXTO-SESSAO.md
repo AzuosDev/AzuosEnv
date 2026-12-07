@@ -1178,3 +1178,17 @@ Regra agora: o prazo vence no **deadline** — a hora marcada quando `dueHasTime
 Onde mudou: `notifications.scheduler.ts` (uma varredura só, classificando `dueSoon`/`overdue` pelo deadline — `dueSoon` passa a ser a última janela de 24 h antes dele), card `overdueList` do dashboard, `ai-agent-runner` (digest usa o fuso do agente ou do workspace) e `ai-tools` (`summarize_list`, `member_tasks`, `workload`, `list_overdue`). No front, `isLate` em `tasks/task-fields.ts` e `teamStats` da view Team. `dueBucket`/my-tasks já eram por dia e não mudaram.
 
 Validação: backend build, lint, 270 unit e 425 e2e verdes; front typecheck, lint, 638 unit e Playwright verdes.
+
+## Exclusão de metas: lixeira de 30 dias, ações à mão e pastas gerenciáveis (sessão de 2026-12-07)
+
+Pedido: a criação, o funcionamento e principalmente a exclusão das metas estavam confusos.
+
+**O que estava errado** — excluir uma meta só existia dentro do detalhe, num ícone de lixeira sem rótulo entre outros quatro botões; o hub não tinha nenhuma ação no cartão. A exclusão dizia "não se desfaz" mas era soft delete: a meta ficava para sempre com `deletedAt` e sem lugar nenhum para restaurar, enquanto os alvos eram apagados de vez. Pasta de metas só podia ser criada — nunca renomeada nem excluída pela tela. E quem não era autor nem dono recebia 404 "Meta não encontrada" numa meta visível na lista; nem o dono do workspace conseguia mexer.
+
+**Backend** — `Target` ganhou `deletedAt` (todas as consultas de alvo filtram por ele). `GoalsService.remove` carimba a meta e os alvos vivos com a **mesma data**, então o restore devolve exatamente o que saiu — alvo apagado à mão antes não volta. Rotas novas: `POST /goals/:goalId/restore` (200) e `DELETE /goals/:goalId/permanent`; `GET /goals?deleted=true` lista a lixeira (janela de 30 dias, `retentionCutoff` do módulo de lixeira). O job diário `trash-purge` passou a apagar de vez metas, alvos e pastas de metas vencidos (`GoalsService.purgeExpired`, `GoalFoldersService.purgeExpired`) — sem job novo, para não mexer no contrato do tique.
+
+Permissão: `canWrite` agora inclui `owner` e `admin` do workspace, e meta visível que o usuário não pode alterar responde **403 `GOAL_FORBIDDEN`** com a frase explicando quem pode, no lugar do 404 que mentia. 404 continua para meta de outro workspace e para meta privada de terceiro.
+
+**Front** — cartão do hub e detalhe ganharam o mesmo menu de ações (Editar meta · Concluir/Reabrir · Excluir meta); o ícone solto saiu. O diálogo de confirmação nomeia a meta, conta os alvos e diz que dá para restaurar por 30 dias; o toast de sucesso traz **Desfazer**. Chip **Lixeira** na barra de filtros lista as metas excluídas ("excluída há N dias") com Restaurar e Excluir de vez. As pastas ganharam menu no título da seção (Renomear · Excluir), com confirmação dizendo que as metas da pasta continuam, fora de pasta; o hub deixou de esconder as pastas quando ainda não há nenhuma meta. `canWriteGoal` recebe o papel no workspace, e as rotas de Metas carregam `workspaceQuery` no loader.
+
+Validação (2026-12-07): backend build, lint e 270 unit verdes; front typecheck, lint e 640 unit verdes.

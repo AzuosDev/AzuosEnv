@@ -91,7 +91,7 @@ test('cria a pasta e a meta pelo hub', async () => {
   await page.getByLabel('Nome').fill(FOLDER);
   await page.getByRole('button', { name: 'Criar pasta' }).click();
 
-  await expect(page.getByRole('button', { name: FOLDER })).toBeVisible();
+  await expect(page.getByRole('button', { name: FOLDER, exact: true })).toBeVisible();
 
   await page.getByRole('button', { name: 'Nova meta' }).first().click();
   await page.getByLabel('Nome').fill(GOAL);
@@ -176,5 +176,39 @@ test('o hub e o detalhe cabem em 360, 768 e 1280', async () => {
   await card.getByRole('button', { name: /Alvos \(/ }).click();
   await expect(card.getByText('2 de 2 tarefas')).toBeVisible();
 
+  await expectNoHorizontalScroll(page);
+});
+
+test('exclui a meta pelo cartão, restaura da lixeira e apaga a pasta sem perder a meta', async () => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(`/w/${wsId}/metas`);
+
+  await page.getByRole('button', { name: `Ações da meta ${GOAL}` }).click();
+  await page.getByRole('menuitem', { name: 'Excluir meta' }).click();
+  await page.getByRole('button', { name: 'Excluir', exact: true }).click();
+
+  await expect(page.getByRole('link', { name: GOAL })).toBeHidden();
+
+  const trash = page.getByRole('button', { name: 'Lixeira' });
+
+  await trash.click();
+  await expect(page.getByText(GOAL, { exact: true })).toBeVisible();
+
+  await page.getByRole('button', { name: `Ações da meta ${GOAL}` }).click();
+  await page.getByRole('menuitem', { name: 'Restaurar meta' }).click();
+
+  await expect(page.getByText(GOAL, { exact: true })).toBeHidden();
+
+  await trash.click();
+  await expect(page.getByRole('link', { name: GOAL })).toBeVisible();
+
+  await page.getByRole('button', { name: `Ações da pasta ${FOLDER}` }).click();
+  await page.getByRole('menuitem', { name: 'Excluir pasta' }).click();
+  await page.getByRole('button', { name: 'Excluir pasta' }).click();
+
+  await expect(page.getByRole('button', { name: FOLDER, exact: true })).toBeHidden();
+  await expect(
+    page.getByRole('region', { name: 'Sem pasta' }).getByRole('link', { name: GOAL }),
+  ).toBeVisible();
   await expectNoHorizontalScroll(page);
 });

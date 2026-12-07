@@ -1,6 +1,13 @@
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import type { Goal, GoalFolder, GoalTarget, GoalView, TargetType } from '@/api/types';
+import type {
+  Goal,
+  GoalFolder,
+  GoalTarget,
+  GoalView,
+  TargetType,
+  WorkspaceRole,
+} from '@/api/types';
 
 export const TARGET_TYPES: TargetType[] = ['number', 'boolean', 'currency', 'tasks'];
 
@@ -119,9 +126,35 @@ export function nextValue(target: GoalTarget, delta: number): number {
   return Math.min(high, Math.max(low, round(target.current + delta)));
 }
 
-/** O autor e os donos são quem muda a meta, como o backend exige. */
-export function canWriteGoal(goal: Pick<Goal, 'createdBy' | 'ownerIds'>, userId: string): boolean {
-  return goal.createdBy === userId || goal.ownerIds.includes(userId);
+/** O autor, os donos e os administradores mudam a meta, como o backend exige. */
+export function canWriteGoal(
+  goal: Pick<Goal, 'createdBy' | 'ownerIds'>,
+  userId: string,
+  role?: WorkspaceRole,
+): boolean {
+  return (
+    role === 'owner' ||
+    role === 'admin' ||
+    goal.createdBy === userId ||
+    goal.ownerIds.includes(userId)
+  );
+}
+
+/** Dias que a meta excluída fica na lixeira antes de o expurgo apagá-la. */
+export const GOAL_TRASH_DAYS = 30;
+
+/** "excluída hoje", "excluída há 3 dias": quanto falta para o expurgo. */
+export function deletedLabel(goal: Pick<Goal, 'deletedAt'>): string | null {
+  if (!goal.deletedAt) {
+    return null;
+  }
+
+  const days = Math.max(
+    0,
+    Math.floor((Date.now() - new Date(goal.deletedAt).getTime()) / 86_400_000),
+  );
+
+  return days === 0 ? 'excluída hoje' : days === 1 ? 'excluída ontem' : `excluída há ${days} dias`;
 }
 
 export interface GoalGroup {
