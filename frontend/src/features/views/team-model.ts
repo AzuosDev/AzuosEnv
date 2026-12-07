@@ -1,4 +1,5 @@
 import type { Activity, ActivityAction, Task } from '@/api/types';
+import { isLate } from '@/features/tasks/task-fields';
 
 export interface TeamStats {
   /** Tarefas em status do grupo "em andamento". */
@@ -36,9 +37,7 @@ export function teamStats(tasks: Task[], partial: boolean, now = new Date()): Te
       doing += 1;
     }
 
-    const due = task.dueAt ? new Date(task.dueAt) : null;
-
-    if (due && !Number.isNaN(due.getTime()) && due.getTime() < now.getTime()) {
+    if (isLate(task, now)) {
       late += 1;
     }
   }

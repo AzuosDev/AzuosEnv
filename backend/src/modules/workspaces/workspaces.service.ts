@@ -7,6 +7,7 @@ import {
   PaginationQueryDto,
 } from '../../common/pagination/pagination-query.dto';
 import { slugify } from '../../common/utils/slug';
+import { safeTimeZone } from '../../common/utils/timezone';
 import { CreateWorkspaceDto } from './dto/create-workspace.dto';
 import { UpdateWorkspaceDto } from './dto/update-workspace.dto';
 import { WorkspaceMember, WorkspaceMemberDocument } from './schemas/workspace-member.schema';
@@ -57,6 +58,13 @@ export class WorkspacesService {
     });
 
     return workspace;
+  }
+
+  /** Zone of the workspace, used by the crons that have no user in context. */
+  async timezoneOf(workspaceId: Types.ObjectId): Promise<string> {
+    const workspace = await this.model.findById(workspaceId).select('timezone').lean().exec();
+
+    return safeTimeZone(workspace?.timezone);
   }
 
   /** Workspaces where the user is an active member. */

@@ -398,6 +398,7 @@ describe('Inbox, lembretes e notificações', () => {
         name: 'Entregar sprint',
         assigneeIds: [fixture.member.userId],
         dueAt: new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString(),
+        dueHasTime: true,
       }).expect(201);
 
       await scheduler.runDueDates();
@@ -407,7 +408,7 @@ describe('Inbox, lembretes e notificações', () => {
       expect(await ofType(fixture, fixture.member.session, 'overdue')).toHaveLength(0);
     });
 
-    it('gera overdue para tarefa aberta com data passada', async () => {
+    it('gera overdue para tarefa aberta com hora já passada', async () => {
       const fixture = await setup();
       const scheduler = ctx.app.get(NotificationsScheduler);
 
@@ -415,9 +416,29 @@ describe('Inbox, lembretes e notificações', () => {
         name: 'Entregar sprint',
         assigneeIds: [fixture.member.userId],
         dueAt: new Date(Date.now() - 60 * 60 * 1000).toISOString(),
+        dueHasTime: true,
       }).expect(201);
 
       await scheduler.runDueDates();
+
+      expect(await ofType(fixture, fixture.member.session, 'overdue')).toHaveLength(1);
+    });
+
+    it('prazo de hoje sem hora só vira overdue depois do fim do dia', async () => {
+      const fixture = await setup();
+      const scheduler = ctx.app.get(NotificationsScheduler);
+
+      await createTask(fixture, fixture.owner, {
+        name: 'Entregar sprint',
+        assigneeIds: [fixture.member.userId],
+        dueAt: new Date().toISOString(),
+      }).expect(201);
+
+      await scheduler.runDueDates();
+
+      expect(await ofType(fixture, fixture.member.session, 'overdue')).toHaveLength(0);
+
+      await scheduler.runDueDates(new Date(Date.now() + 2 * 24 * 60 * 60 * 1000));
 
       expect(await ofType(fixture, fixture.member.session, 'overdue')).toHaveLength(1);
     });

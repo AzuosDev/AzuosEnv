@@ -43,6 +43,29 @@ describe('teamStats', () => {
     expect(stats.partial).toBe(false);
   });
 
+  it('prazo de hoje sem hora só atrasa depois da virada do dia', () => {
+    const today = teamStats([task('a', 'active', '2026-11-18T12:00:00')], false, NOW);
+
+    expect(today.late).toBe(0);
+
+    const tomorrow = teamStats(
+      [task('a', 'active', '2026-11-18T12:00:00')],
+      false,
+      new Date('2026-11-19T00:05:00'),
+    );
+
+    expect(tomorrow.late).toBe(1);
+  });
+
+  it('prazo com hora atrasa assim que a hora passa', () => {
+    const withTime = {
+      ...task('a', 'active', '2026-11-18T09:00:00'),
+      dueHasTime: true,
+    } as Task;
+
+    expect(teamStats([withTime], false, NOW).late).toBe(1);
+  });
+
   it('concluída com prazo vencido não conta como atrasada', () => {
     expect(teamStats([task('a', 'done', '2020-01-01T12:00:00.000Z')], false, NOW).late).toBe(0);
   });

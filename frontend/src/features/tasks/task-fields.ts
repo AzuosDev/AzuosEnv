@@ -1,7 +1,7 @@
 /** Profundidade máxima de subtarefas aceita pela API (tarefa raiz = 1). */
 export const MAX_SUBTASK_DEPTH = 5;
 
-import { format, isToday, isTomorrow, isYesterday } from 'date-fns';
+import { format, isToday, isTomorrow, isYesterday, startOfDay } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import type {
   StatusGroup,
@@ -101,6 +101,29 @@ export function statusTone(group: StatusGroup, color: string | undefined): Statu
   }
 
   return color ? toneFromColor(color) : 'neutral';
+}
+
+/**
+ * Atrasada só depois do prazo: a data sem hora vale o dia inteiro, então a
+ * tarefa de hoje só fica atrasada depois da virada do dia.
+ */
+export function isLate(
+  task: { dueAt: string | null; dueHasTime?: boolean },
+  now = new Date(),
+): boolean {
+  if (!task.dueAt) {
+    return false;
+  }
+
+  const date = new Date(task.dueAt);
+
+  if (Number.isNaN(date.getTime())) {
+    return false;
+  }
+
+  return task.dueHasTime
+    ? date.getTime() <= now.getTime()
+    : date.getTime() < startOfDay(now).getTime();
 }
 
 export type DueTone = 'danger' | 'warning' | 'muted';

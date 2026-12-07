@@ -1,6 +1,13 @@
 import { Types } from 'mongoose';
 import { TaskDocument } from './schemas/task.schema';
-import { compareByKey, dayWindow, dueBucket, isAfterCursor, sortKeyOf } from './task-grouping';
+import {
+  compareByKey,
+  dayWindow,
+  dueBucket,
+  isAfterCursor,
+  isOverdue,
+  sortKeyOf,
+} from './task-grouping';
 import { TaskPriority } from './task-fields';
 
 const TIMEZONE = 'America/Fortaleza';
@@ -33,6 +40,30 @@ describe('dueBucket', () => {
 
   it('sem data vai para noDate', () => {
     expect(dueBucket(null, window)).toBe('noDate');
+  });
+});
+
+describe('isOverdue', () => {
+  // 12:00 of 10/03 in Fortaleza (UTC-3), the instant a date without a time gets.
+  const dueAt = new Date('2026-03-10T15:00:00.000Z');
+
+  it.each([
+    ['2026-03-10T12:00:00.000Z', false],
+    ['2026-03-10T15:30:00.000Z', false],
+    ['2026-03-10T23:00:00.000Z', false],
+    ['2026-03-11T03:00:00.000Z', true],
+  ])('em %s a data de hoje sem hora está atrasada: %s', (now, expected) => {
+    expect(isOverdue({ dueAt, dueHasTime: false }, new Date(now), TIMEZONE)).toBe(expected);
+  });
+
+  it('com hora marcada atrasa assim que a hora passa', () => {
+    expect(
+      isOverdue({ dueAt, dueHasTime: true }, new Date('2026-03-10T15:30:00.000Z'), TIMEZONE),
+    ).toBe(true);
+  });
+
+  it('sem data nunca está atrasada', () => {
+    expect(isOverdue({ dueAt: null }, NOW, TIMEZONE)).toBe(false);
   });
 });
 
