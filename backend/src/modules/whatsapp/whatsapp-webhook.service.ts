@@ -168,6 +168,7 @@ export class WhatsappWebhookService {
           contacts: delivery.contacts,
           messages: delivery.messages,
           statuses: delivery.statuses,
+          updates: delivery.updates,
         },
       ]);
     });
@@ -231,6 +232,12 @@ export class WhatsappWebhookService {
 
       for (const message of change.messages) {
         await this.ingest(found.credentials, workspaceId, message, profiles);
+      }
+
+      // Depois das mensagens: a edição ou a reação pode vir na mesma entrega
+      // da mensagem que ela muda. Nenhuma delas passa pelo bot.
+      for (const update of change.updates) {
+        await this.messages.applyUpdate(workspaceId, update);
       }
     }
   }

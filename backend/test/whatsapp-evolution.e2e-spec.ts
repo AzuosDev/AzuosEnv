@@ -28,6 +28,9 @@ interface MessageBody extends IdBody {
   body: string;
   status: string;
   media: { mime: string; size: number; filename: string } | null;
+  editedAt: string | null;
+  revokedAt: string | null;
+  reactions: { emoji: string; from: string }[];
 }
 
 interface NotificationBody extends IdBody {
@@ -508,6 +511,124 @@ describe('WhatsApp — conexão pela Evolution', () => {
 
     expect(read.body.unreadCount).toBe(0);
     expect(fakeEvolution.reads).toEqual(['EVO.20']);
+  });
+
+  it('aplica edição, exclusão e reação do cliente na mensagem original', async () => {
+    const fixture = await setup();
+    const botUrl = `/api/v1/workspaces/${fixture.workspace.id}/whatsapp/bot`;
+
+    // Bot ligado e com regra: nenhuma das três mudanças pode disparar resposta.
+    await withAuth(http().put(botUrl), fixture.owner)
+      .send({ enabled: true, welcomeMessage: 'Olá!' })
+      .expect(200);
+    await withAuth(http().post(`${botUrl}/rules`), fixture.owner)
+      .send({
+        name: 'Pix',
+        trigger: { kind: 'contains', value: 'pix' },
+        reply: { kind: 'text', text: 'A chave é azuos@pix.' },
+      })
+      .expect(201);
+
+    await deliver(fixture, inbound('EVO.50', { conversation: 'quero o boleto' })).then((response) =>
+      expect(response.status).toBe(200),
+    );
+
+    const [conversation] = await conversations(fixture);
+    const sentByBot = fakeEvolution.sent.length;
+
+    // 1) Edição: troca o texto da original, marca "Editada" e não cria bolha.
+    await deliver(fixture, {
+      event: 'messages.upsert',
+      instance: INSTANCE,
+      data: {
+        key: { remoteJid: CONTACT_JID, id: 'EVO.50.EDIT', fromMe: false },
+        messageTimestamp: Math.floor(Date.now() / 1000),
+        message: {
+          protocolMessage: {
+            type: 'MESSAGE_EDIT',
+            key: { remoteJid: CONTACT_JID, id: 'EVO.50' },
+            editedMessage: { conversation: 'na verdade quero pagar por pix' },
+          },
+        },
+      },
+    }).then((response) => expect(response.status).toBe(200));
+
+    let messages = await messagesOf(fixture, conversation.id);
+    const edited = messages.find((message) => message.waMessageId === 'EVO.50');
+
+    expect(messages).toHaveLength(sentByBot + 1);
+    expect(edited?.body).toBe('na verdade quero pagar por pix');
+    expect(edited?.editedAt).not.toBeNull();
+    // A edição não passa pelo bot, mesmo casando com a regra do pix.
+    expect(fakeEvolution.sent).toHaveLength(sentByBot);
+
+    // 2) Reação: entra na mensagem alvo, sem bolha nova.
+    await deliver(fixture, {
+      event: 'messages.upsert',
+      instance: INSTANCE,
+      data: {
+        key: { remoteJid: CONTACT_JID, id: 'EVO.50.REACT', fromMe: false },
+        message: { reactionMessage: { text: '👍', key: { id: 'EVO.50' } } },
+      },
+    }).then((response) => expect(response.status).toBe(200));
+
+    messages = await messagesOf(fixture, conversation.id);
+
+    expect(messages).toHaveLength(sentByBot + 1);
+    expect(messages.find((message) => message.waMessageId === 'EVO.50')?.reactions).toMatchObject([
+      { emoji: '👍', from: CONTACT },
+    ]);
+
+    // 3) Apagada pelo cliente: a bolha fica, sem conteúdo.
+    await deliver(fixture, {
+      event: 'messages.upsert',
+      instance: INSTANCE,
+      data: {
+        key: { remoteJid: CONTACT_JID, id: 'EVO.50.DEL', fromMe: false },
+        message: { protocolMessage: { type: 'REVOKE', key: { id: 'EVO.50' } } },
+      },
+    }).then((response) => expect(response.status).toBe(200));
+
+    messages = await messagesOf(fixture, conversation.id);
+    const revoked = messages.find((message) => message.waMessageId === 'EVO.50');
+
+    expect(messages).toHaveLength(sentByBot + 1);
+    expect(revoked?.revokedAt).not.toBeNull();
+    expect(revoked?.body).toBe('');
+    expect(revoked?.type).not.toBe('unsupported');
+    expect(fakeEvolution.sent).toHaveLength(sentByBot);
+  });
+
+  it('ignora sem erro a mudança cuja mensagem original não existe', async () => {
+    const fixture = await setup();
+
+    await deliver(fixture, inbound('EVO.60', { conversation: 'oi' })).then((response) =>
+      expect(response.status).toBe(200),
+    );
+
+    const [conversation] = await conversations(fixture);
+    const orphan = await deliver(fixture, {
+      event: 'messages.upsert',
+      instance: INSTANCE,
+      data: {
+        key: { remoteJid: CONTACT_JID, id: 'EVO.60.EDIT', fromMe: false },
+        message: {
+          protocolMessage: {
+            type: 14,
+            key: { id: 'NAO.EXISTE' },
+            editedMessage: { conversation: 'texto novo' },
+          },
+        },
+      },
+    });
+
+    expect(orphan.status).toBe(200);
+    expect(orphan.body).toMatchObject({ received: true });
+
+    const messages = await messagesOf(fixture, conversation.id);
+
+    expect(messages).toHaveLength(1);
+    expect(messages[0]?.body).toBe('oi');
   });
 
   it('recusa o segredo errado com 404 e não cria conversa', async () => {

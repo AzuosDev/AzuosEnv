@@ -12,6 +12,7 @@ import {
 
 export const WA_MESSAGE_CREATED = 'whatsapp.message.created';
 export const WA_MESSAGE_STATUS = 'whatsapp.message.status';
+export const WA_MESSAGE_UPDATED = 'whatsapp.message.updated';
 export const WA_CONVERSATION_UPDATED = 'whatsapp.conversation.updated';
 export const WA_CONNECTION_STATE = 'whatsapp.connection.state';
 
@@ -27,6 +28,21 @@ export interface WaMessageCreatedEvent {
    * Mensagem inteira, como a API a devolve (sem a chave do storage). Vai no
    * evento para a tela poder mostrá-la na hora, sem outra ida ao servidor.
    */
+  message: Record<string, unknown>;
+}
+
+/**
+ * Mensagem que mudou depois de gravada: o cliente editou, apagou ou reagiu. A
+ * Central troca a bolha que já está na tela, sem mensagem nova.
+ */
+export interface WaMessageUpdatedEvent {
+  workspaceId: Types.ObjectId;
+  conversationId: Types.ObjectId;
+  messageId: Types.ObjectId;
+  /** O que mudou, para a tela saber o que destacar. */
+  kind: 'edit' | 'revoke' | 'reaction';
+  preview: string;
+  /** Mensagem inteira, como a API a devolve (sem a chave do storage). */
   message: Record<string, unknown>;
 }
 

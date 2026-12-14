@@ -92,6 +92,65 @@ export function inboundText(options: {
   };
 }
 
+/** Edição feita pelo cliente: o texto novo entra na mensagem original. */
+export function editedText(options: {
+  id: string;
+  from: string;
+  targetId: string;
+  body: string;
+}): Record<string, unknown> {
+  return {
+    event: 'messages.upsert',
+    instance: EVOLUTION_INSTANCE,
+    data: {
+      key: { remoteJid: `${options.from}@s.whatsapp.net`, id: options.id, fromMe: false },
+      messageTimestamp: Math.floor(Date.now() / 1000),
+      message: {
+        protocolMessage: {
+          type: 'MESSAGE_EDIT',
+          key: { id: options.targetId },
+          editedMessage: { conversation: options.body },
+        },
+      },
+    },
+  };
+}
+
+/** Reação do cliente a uma mensagem; vira selo da bolha, sem bolha nova. */
+export function reactionTo(options: {
+  id: string;
+  from: string;
+  targetId: string;
+  emoji: string;
+}): Record<string, unknown> {
+  return {
+    event: 'messages.upsert',
+    instance: EVOLUTION_INSTANCE,
+    data: {
+      key: { remoteJid: `${options.from}@s.whatsapp.net`, id: options.id, fromMe: false },
+      messageTimestamp: Math.floor(Date.now() / 1000),
+      message: { reactionMessage: { text: options.emoji, key: { id: options.targetId } } },
+    },
+  };
+}
+
+/** Mensagem apagada para todos pelo cliente. */
+export function revokedMessage(options: {
+  id: string;
+  from: string;
+  targetId: string;
+}): Record<string, unknown> {
+  return {
+    event: 'messages.upsert',
+    instance: EVOLUTION_INSTANCE,
+    data: {
+      key: { remoteJid: `${options.from}@s.whatsapp.net`, id: options.id, fromMe: false },
+      messageTimestamp: Math.floor(Date.now() / 1000),
+      message: { protocolMessage: { type: 'REVOKE', key: { id: options.targetId } } },
+    },
+  };
+}
+
 /** Mensagem de grupo, que o atendimento tem de ignorar. */
 export function inboundGroup(id: string): Record<string, unknown> {
   return {

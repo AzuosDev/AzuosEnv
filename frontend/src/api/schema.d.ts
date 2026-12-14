@@ -7812,6 +7812,13 @@ export interface components {
             title: string;
             message: string;
         };
+        WaMessageReaction: {
+            emoji: string;
+            /** @description wa_id de quem reagiu; vazio quando a reação saiu daqui. */
+            from: string;
+            /** Format: date-time */
+            at: string;
+        };
         WaMessage: {
             workspaceId: components["schemas"]["ObjectId"];
             conversationId: components["schemas"]["ObjectId"];
@@ -7836,6 +7843,20 @@ export interface components {
             /** @description Member who sent it; null on an inbound message or on a bot answer. */
             authorId: components["schemas"]["ObjectId"] | null;
             fromBot: boolean;
+            /**
+             * Format: date-time
+             * @description Quando o cliente editou o texto; a bolha mostra "Editada".
+             */
+            editedAt: string | null;
+            /**
+             * Format: date-time
+             * @description Quando o cliente apagou a mensagem para todos. Não é a lixeira do sistema
+             *     (por isso não é `deletedAt`): a bolha continua na conversa, mostrando
+             *     "Mensagem apagada" no lugar do conteúdo.
+             */
+            revokedAt: string | null;
+            /** @description Emojis que reagiram a esta mensagem, um por pessoa. */
+            reactions: components["schemas"]["WaMessageReaction"][];
             /** Format: date-time */
             sentAt: string;
         };

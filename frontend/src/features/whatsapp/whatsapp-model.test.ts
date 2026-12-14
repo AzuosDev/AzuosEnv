@@ -66,6 +66,9 @@ function message(extra: Partial<WaMessage> = {}): WaMessage {
     error: null,
     authorId: null,
     fromBot: false,
+    editedAt: null,
+    revokedAt: null,
+    reactions: [],
     sentAt: '2026-03-10T12:00:00.000Z',
     createdAt: '2026-03-10T12:00:00.000Z',
     updatedAt: '2026-03-10T12:00:00.000Z',
@@ -249,6 +252,25 @@ describe('mensagens da conversa', () => {
 
     expect(visibleMessages(items).map((item) => item.id)).toEqual(['m1']);
     expect(reactionsOf(items).get('wamid.1')).toEqual(['👍']);
+  });
+
+  it('a reação anexada à própria mensagem vira selo dela', () => {
+    const items = [
+      message({
+        id: 'm1',
+        waMessageId: 'wamid.1',
+        reactions: [{ emoji: '❤️', from: '5531999990000', at: '2026-03-10T12:01:00.000Z' }],
+      }),
+    ];
+
+    expect(visibleMessages(items).map((item) => item.id)).toEqual(['m1']);
+    expect(reactionsOf(items).get('wamid.1')).toEqual(['❤️']);
+  });
+
+  it('a mensagem apagada pelo cliente não mostra o conteúdo na prévia', () => {
+    expect(
+      previewOf(message({ body: 'o que eu disse antes', revokedAt: '2026-03-10T12:05:00.000Z' })),
+    ).toBe('Mensagem apagada');
   });
 });
 

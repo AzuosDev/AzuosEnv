@@ -4,8 +4,11 @@ import { connectWa } from './wa-cloud';
 import {
   connectionUpdate,
   deliverEvolution,
+  editedText,
   inboundGroup,
   inboundText,
+  reactionTo,
+  revokedMessage,
   qrCodeUpdate,
   saveEvolution,
   waitForStatus,
@@ -123,7 +126,65 @@ test.describe('Central do WhatsApp — Evolution', () => {
 
     await field.fill('Bom dia, Joana! Já verifico.');
     await pane.getByRole('button', { name: 'Enviar', exact: true }).click();
-    await expect(pane.getByText('Bom dia, Joana! Já verifico.')).toBeVisible({ timeout: 20_000 });
+    // A bolha otimista convive com a gravada até a resposta do envio chegar.
+    await expect(pane.getByText('Bom dia, Joana! Já verifico.').first()).toBeVisible({
+      timeout: 20_000,
+    });
+  });
+
+  test('mensagem editada, reagida e apagada pelo cliente mudam a própria bolha', async () => {
+    const openConversation = async () => {
+      await page.goto(`/w/${wsId}/whatsapp?aba=conversas`);
+      await page
+        .getByRole('button', { name: /Joana Evolution/ })
+        .first()
+        .click();
+
+      return page.getByRole('region', { name: /Conversa com Joana Evolution/ });
+    };
+
+    await deliverEvolution(
+      session,
+      webhookUrl,
+      editedText({
+        id: 'EVO.E2E.1.EDIT',
+        from: CONTACT,
+        targetId: 'EVO.E2E.1',
+        body: 'Bom dia! Na verdade é para amanhã.',
+      }),
+    );
+
+    let pane = await openConversation();
+
+    // A edição troca o texto da bolha; nada de "Mensagem não suportada".
+    await expect(pane.getByText('Bom dia! Na verdade é para amanhã.')).toBeVisible({
+      timeout: 20_000,
+    });
+    await expect(pane.getByText('Editada')).toBeVisible();
+    await expect(pane.getByText('Mensagem não suportada')).toHaveCount(0);
+    await expect(pane.getByText('Bom dia!', { exact: true })).toHaveCount(0);
+
+    await deliverEvolution(
+      session,
+      webhookUrl,
+      reactionTo({ id: 'EVO.E2E.1.REACT', from: CONTACT, targetId: 'EVO.E2E.1', emoji: '👍' }),
+    );
+
+    pane = await openConversation();
+
+    await expect(pane.getByText('👍')).toBeVisible({ timeout: 20_000 });
+    await expect(pane.getByText('Mensagem não suportada')).toHaveCount(0);
+
+    await deliverEvolution(
+      session,
+      webhookUrl,
+      revokedMessage({ id: 'EVO.E2E.1.DEL', from: CONTACT, targetId: 'EVO.E2E.1' }),
+    );
+
+    pane = await openConversation();
+
+    await expect(pane.getByText('Mensagem apagada')).toBeVisible({ timeout: 20_000 });
+    await expect(pane.getByText('Bom dia! Na verdade é para amanhã.')).toHaveCount(0);
   });
 
   test('desconectar devolve o QR Code e o cabeçalho avisa', async () => {

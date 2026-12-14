@@ -11,7 +11,7 @@ import type {
   WaMessageStatus,
 } from '@/api/types';
 import { useRealtimeRoom, useSocket, useSocketEvent } from '@/features/realtime/realtime';
-import { patchWaConversation, patchWaMessageStatus, putWaMessage } from '../cache';
+import { patchWaConversation, patchWaMessage, patchWaMessageStatus, putWaMessage } from '../cache';
 
 /** `message.new` da sala whatsapp:{wsId}; o chat usa o mesmo nome de evento. */
 interface WaMessageEvent {
@@ -23,6 +23,16 @@ interface WaMessageEvent {
   preview: string;
   authorId: string | null;
   /** Mensagem inteira: entra no cache sem outra chamada à API. */
+  message?: WaMessage;
+}
+
+/** Mensagem que mudou depois de gravada: editada, apagada ou com reação. */
+interface WaMessageUpdatedEvent {
+  workspaceId: string;
+  conversationId: string;
+  messageId: string;
+  kind: 'edit' | 'revoke' | 'reaction';
+  preview: string;
   message?: WaMessage;
 }
 
@@ -143,6 +153,23 @@ export function useWaRealtime(wsId: string, options: WaRealtimeOptions): void {
     if (event.direction === 'inbound' && event.conversationId !== open) {
       toast.info(`WhatsApp: ${event.preview || 'nova mensagem'}`);
     }
+  });
+
+  useSocketEvent<WaMessageUpdatedEvent>('message.updated', (event) => {
+    // O chat emite `message.updated` com outro formato na sala do canal.
+    if (event.workspaceId !== wsId || typeof event.conversationId !== 'string') {
+      return;
+    }
+
+    if (event.message) {
+      patchWaMessage(queryClient, wsId, event.conversationId, event.message);
+
+      return;
+    }
+
+    void queryClient.invalidateQueries({
+      queryKey: queryKeys.waMessages(wsId, event.conversationId),
+    });
   });
 
   useSocketEvent<WaStatusEvent>('message.status', (event) => {

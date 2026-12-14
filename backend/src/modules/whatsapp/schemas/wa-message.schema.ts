@@ -53,6 +53,22 @@ export class WaMessageError {
 
 export const WaMessageErrorSchema = SchemaFactory.createForClass(WaMessageError);
 
+/** Reação do WhatsApp: um emoji por pessoa, trocado a cada nova reação. */
+@Schema({ _id: false })
+export class WaMessageReaction {
+  @Prop({ type: String, required: true })
+  emoji: string;
+
+  /** wa_id de quem reagiu; vazio quando a reação saiu daqui. */
+  @Prop({ type: String, default: '' })
+  from: string;
+
+  @Prop({ type: Date, required: true })
+  at: Date;
+}
+
+export const WaMessageReactionSchema = SchemaFactory.createForClass(WaMessageReaction);
+
 @Schema({ collection: 'wa_messages', ...baseSchemaOptions })
 export class WaMessage {
   @Prop({ type: Types.ObjectId, ref: 'Workspace', required: true, index: true })
@@ -98,6 +114,22 @@ export class WaMessage {
 
   @Prop({ type: Boolean, default: false })
   fromBot: boolean;
+
+  /** Quando o cliente editou o texto; a bolha mostra "Editada". */
+  @Prop({ type: Date, default: null })
+  editedAt: Date | null;
+
+  /**
+   * Quando o cliente apagou a mensagem para todos. Não é a lixeira do sistema
+   * (por isso não é `deletedAt`): a bolha continua na conversa, mostrando
+   * "Mensagem apagada" no lugar do conteúdo.
+   */
+  @Prop({ type: Date, default: null })
+  revokedAt: Date | null;
+
+  /** Emojis que reagiram a esta mensagem, um por pessoa. */
+  @Prop({ type: [WaMessageReactionSchema], default: [] })
+  reactions: WaMessageReaction[];
 
   @Prop({ type: Date, required: true })
   sentAt: Date;

@@ -695,14 +695,23 @@ describe('Busca, favoritos, recentes, lixeira e recorrência', () => {
   });
 
   describe('recorrência', () => {
-    const dueAt = '2026-12-07T12:00:00.000Z';
+    // Datas no futuro: a próxima ocorrência é contada a partir da data da
+    // tarefa, nunca de hoje, então o teste não vence com o calendário.
+    const day = 24 * 60 * 60 * 1000;
+    const atHour = (time: number, hour: number): string =>
+      new Date(new Date(time).setUTCHours(hour, 0, 0, 0)).toISOString();
+    const first = Date.now() + 7 * day;
+    const dueAt = atHour(first, 12);
+    const startAt = atHour(first, 9);
+    const nextDueAt = atHour(first + 7 * day, 12);
+    const nextStartAt = atHour(first + 7 * day, 9);
 
     it('concluir uma semanal gera a próxima ocorrência na data correta', async () => {
       const fixture = await setup();
       const task = (
         await createTask(fixture, fixture.owner, {
           name: 'Fechar o caixa da semana',
-          startAt: '2026-12-07T09:00:00.000Z',
+          startAt,
           dueAt,
           recurrence: { rrule: 'FREQ=WEEKLY', mode: 'onComplete', createNew: true },
         }).expect(201)
@@ -732,8 +741,8 @@ describe('Busca, favoritos, recentes, lixeira e recorrência', () => {
       expect(closed?.statusGroup).toBe('done');
       expect(closed?.recurrence).toBeNull();
       expect(next?.name).toBe('Fechar o caixa da semana');
-      expect(next?.dueAt).toBe('2026-12-14T12:00:00.000Z');
-      expect(next?.startAt).toBe('2026-12-14T09:00:00.000Z');
+      expect(next?.dueAt).toBe(nextDueAt);
+      expect(next?.startAt).toBe(nextStartAt);
       expect(next?.statusGroup).toBe('notStarted');
       expect(next?.recurrence).toMatchObject({ rrule: 'FREQ=WEEKLY', mode: 'onComplete' });
     });
@@ -757,7 +766,7 @@ describe('Busca, favoritos, recentes, lixeira e recorrência', () => {
           .expect(200)
       ).body as TaskBody;
 
-      expect(updated.dueAt).toBe('2026-12-14T12:00:00.000Z');
+      expect(updated.dueAt).toBe(nextDueAt);
       expect(updated.statusGroup).toBe('notStarted');
       expect(updated.recurrence).toMatchObject({ createNew: false });
 
