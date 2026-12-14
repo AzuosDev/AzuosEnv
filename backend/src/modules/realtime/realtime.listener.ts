@@ -49,10 +49,12 @@ import {
   WA_CONVERSATION_UPDATED,
   WA_MESSAGE_CREATED,
   WA_MESSAGE_STATUS,
+  WA_MESSAGE_UPDATED,
   WaConnectionStateEvent,
   WaConversationUpdatedEvent,
   WaMessageCreatedEvent,
   WaMessageStatusEvent,
+  WaMessageUpdatedEvent,
 } from '../whatsapp/whatsapp-events';
 import {
   WHITEBOARD_CREATED,
@@ -217,6 +219,18 @@ export class RealtimeListener {
       authorId: event.authorId ? String(event.authorId) : null,
       // A mensagem inteira viaja no evento: a Central a mostra na hora, sem
       // uma volta ao servidor para buscar o que já está aqui.
+      message: event.message,
+    });
+  }
+
+  @OnEvent(WA_MESSAGE_UPDATED)
+  async onWaMessageUpdated(event: WaMessageUpdatedEvent): Promise<void> {
+    await this.realtime.publish(whatsappRooms(event.workspaceId), 'message.updated', {
+      workspaceId: String(event.workspaceId),
+      conversationId: String(event.conversationId),
+      messageId: String(event.messageId),
+      kind: event.kind,
+      preview: event.preview,
       message: event.message,
     });
   }

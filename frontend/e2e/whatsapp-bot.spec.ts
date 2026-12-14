@@ -177,7 +177,13 @@ test.describe('Central do WhatsApp — bot e configuração', () => {
     await expect(field).toHaveValue('Oi, Bia do Atalho! A tabela começa em R$ 2.500.');
 
     await page.getByRole('button', { name: 'Enviar', exact: true }).click();
-    await expect(page.getByText('Oi, Bia do Atalho! A tabela começa em R$ 2.500.')).toBeVisible();
+    // Só a bolha do painel: a prévia da lista repete o mesmo texto, e a bolha
+    // otimista convive com a gravada até a resposta do envio chegar.
+    await expect(
+      conversationPane(page, 'Bia do Atalho')
+        .getByText('Oi, Bia do Atalho! A tabela começa em R$ 2.500.')
+        .first(),
+    ).toBeVisible({ timeout: 20_000 });
   });
 
   test('horário fora do atendimento responde com a mensagem de ausência', async () => {

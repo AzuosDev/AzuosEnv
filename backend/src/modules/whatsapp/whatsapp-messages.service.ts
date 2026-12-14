@@ -24,7 +24,7 @@ import { SendWaMediaDto, SendWaTemplateDto, SendWaTextDto } from './dto/whatsapp
 import { WaContactDocument } from './schemas/wa-contact.schema';
 import { WaConversationDocument } from './schemas/wa-conversation.schema';
 import { WaMessage, WaMessageDocument } from './schemas/wa-message.schema';
-import { WaInboundMessage, WaInboundStatus } from './whatsapp-payload';
+import { WaInboundMessage, WaInboundStatus, WaMessageUpdate } from './whatsapp-payload';
 import { WhatsappBotSettingsService } from './whatsapp-bot-settings.service';
 import { WhatsappConnectionsService } from './whatsapp-connections.service';
 import { WhatsappContactsService } from './whatsapp-contacts.service';
@@ -32,8 +32,10 @@ import { WhatsappConversationsService } from './whatsapp-conversations.service';
 import {
   WA_MESSAGE_CREATED,
   WA_MESSAGE_STATUS,
+  WA_MESSAGE_UPDATED,
   WaMessageCreatedEvent,
   WaMessageStatusEvent,
+  WaMessageUpdatedEvent,
 } from './whatsapp-events';
 import {
   WA_MESSAGE_STATUSES,
@@ -372,6 +374,80 @@ export class WhatsappMessagesService {
 
       throw error;
     }
+  }
+
+  /**
+   * Edição, exclusão pelo cliente e reação sobre uma mensagem já gravada. Nada
+   * disso cria mensagem nova, e nada disso chega ao bot. Mensagem original que
+   * não existe (ou que já foi apagada) é ignorada sem erro: a entrega pode ser
+   * mais antiga do que a conversa guardada aqui.
+   */
+  async applyUpdate(
+    workspaceId: Types.ObjectId,
+    update: WaMessageUpdate,
+  ): Promise<WaMessageDocument | null> {
+    const message = await this.model
+      .findOne({ workspaceId, waMessageId: update.targetId })
+      .select('+media.storageKey')
+      .exec();
+
+    if (!message || message.revokedAt) {
+      this.logger.debug(`Mudança sem mensagem para aplicar (${update.targetId}).`);
+
+      return null;
+    }
+
+    if (update.kind === 'reaction') {
+      const others = message.reactions.filter((one) => one.from !== update.from);
+
+      message.reactions =
+        update.body.length > 0
+          ? [...others, { emoji: update.body, from: update.from, at: update.at }]
+          : others;
+    } else if (update.kind === 'edit') {
+      if (message.body === update.body) {
+        return null;
+      }
+
+      message.body = update.body;
+      message.editedAt = update.at;
+    } else {
+      await this.eraseMedia(message);
+
+      message.revokedAt = update.at;
+      message.body = '';
+      message.media = null;
+      message.payload = null;
+    }
+
+    await message.save();
+    await this.events.emitAsync(WA_MESSAGE_UPDATED, {
+      workspaceId,
+      conversationId: message.conversationId,
+      messageId: message._id,
+      kind: update.kind,
+      preview: message.body.slice(0, 120),
+      message: publicMessage(message),
+    } satisfies WaMessageUpdatedEvent);
+
+    return message;
+  }
+
+  /** Arquivo da mensagem que o cliente apagou: sai do storage junto. */
+  private async eraseMedia(message: WaMessageDocument): Promise<void> {
+    const key = message.media?.storageKey;
+
+    if (!key) {
+      return;
+    }
+
+    await this.storage.remove(key).catch((error: unknown) => {
+      this.logger.warn(
+        `Não foi possível apagar o arquivo da mensagem: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+    });
   }
 
   /** Applies a status callback; the status never walks back. */

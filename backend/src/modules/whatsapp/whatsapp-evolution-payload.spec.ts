@@ -209,6 +209,106 @@ describe('whatsapp-evolution-payload', () => {
     expect(qr.qrCode).toBe('data:image/png;base64,QQ==');
   });
 
+  it('lê a edição do cliente como mudança da mensagem original', () => {
+    const delivery = readEvolutionDelivery(
+      upsert({
+        key: { remoteJid: CONTACT, id: 'EDIT1', fromMe: false },
+        messageTimestamp: 1764200100,
+        message: {
+          protocolMessage: {
+            type: 'MESSAGE_EDIT',
+            key: { remoteJid: CONTACT, id: 'BAE5A1B2', fromMe: false },
+            editedMessage: { conversation: 'Bom dia, era outro endereço' },
+          },
+        },
+      }),
+    );
+
+    expect(delivery.messages).toEqual([]);
+    expect(delivery.updates).toHaveLength(1);
+    expect(delivery.updates[0]).toMatchObject({
+      kind: 'edit',
+      targetId: 'BAE5A1B2',
+      body: 'Bom dia, era outro endereço',
+      from: '5531999990000',
+    });
+  });
+
+  it('lê a edição com o tipo numérico e com o editedMessage por fora', () => {
+    const numeric = readEvolutionDelivery(
+      upsert({
+        key: { remoteJid: CONTACT, id: 'EDIT2', fromMe: false },
+        message: {
+          protocolMessage: {
+            type: 14,
+            key: { id: 'BAE5A1B2' },
+            editedMessage: { message: { extendedTextMessage: { text: 'texto novo' } } },
+          },
+        },
+      }),
+    );
+    const flattened = readEvolutionDelivery({
+      event: 'messages.update',
+      instance: 'azuos',
+      data: {
+        key: { remoteJid: CONTACT, id: 'BAE5A1B2', fromMe: false },
+        message: { editedMessage: { message: { conversation: 'texto corrigido' } } },
+      },
+    });
+
+    expect(numeric.updates[0]).toMatchObject({ kind: 'edit', body: 'texto novo' });
+    expect(flattened.updates[0]).toMatchObject({
+      kind: 'edit',
+      targetId: 'BAE5A1B2',
+      body: 'texto corrigido',
+    });
+    expect(flattened.ignored).toBeNull();
+  });
+
+  it('lê a exclusão pelo cliente e a reação sem criar mensagem', () => {
+    const revoked = readEvolutionDelivery(
+      upsert({
+        key: { remoteJid: CONTACT, id: 'DEL1', fromMe: false },
+        message: { protocolMessage: { type: 'REVOKE', key: { id: 'BAE5A1B2' } } },
+      }),
+    );
+    const numeric = readEvolutionDelivery(
+      upsert({
+        key: { remoteJid: CONTACT, id: 'DEL2', fromMe: false },
+        message: { protocolMessage: { type: 0, key: { id: 'BAE5A1B3' } } },
+      }),
+    );
+    const reaction = readEvolutionDelivery(
+      upsert({
+        key: { remoteJid: CONTACT, id: 'REACT1', fromMe: false },
+        message: { reactionMessage: { text: '👍', key: { id: 'BAE5A1B2' } } },
+      }),
+    );
+
+    expect(revoked.messages).toEqual([]);
+    expect(revoked.updates[0]).toMatchObject({ kind: 'revoke', targetId: 'BAE5A1B2' });
+    expect(numeric.updates[0]).toMatchObject({ kind: 'revoke', targetId: 'BAE5A1B3' });
+    expect(reaction.messages).toEqual([]);
+    expect(reaction.updates[0]).toMatchObject({
+      kind: 'reaction',
+      targetId: 'BAE5A1B2',
+      body: '👍',
+    });
+  });
+
+  it('descarta o protocolMessage que não é edição nem exclusão', () => {
+    const delivery = readEvolutionDelivery(
+      upsert({
+        key: { remoteJid: CONTACT, id: 'PROTO1', fromMe: false },
+        message: { protocolMessage: { type: 'HISTORY_SYNC_NOTIFICATION' } },
+      }),
+    );
+
+    expect(delivery.messages).toEqual([]);
+    expect(delivery.updates).toEqual([]);
+    expect(delivery.ignored).toBe('no-inbound-message');
+  });
+
   it('não age em evento que o módulo não trata', () => {
     const delivery = readEvolutionDelivery({
       event: 'presence.update',

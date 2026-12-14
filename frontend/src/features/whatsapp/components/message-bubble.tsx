@@ -1,8 +1,8 @@
 import { format, parseISO } from 'date-fns';
-import { AlertCircle, Bot, Check, CheckCheck, CornerUpLeft } from 'lucide-react';
+import { AlertCircle, Ban, Bot, Check, CheckCheck, CornerUpLeft } from 'lucide-react';
 import type { WaMessage } from '@/api/types';
 import { cn } from '@/lib/utils';
-import { WA_TYPE_LABEL, checkOf, previewOf } from '../whatsapp-model';
+import { WA_REVOKED_LABEL, WA_TYPE_LABEL, checkOf, previewOf } from '../whatsapp-model';
 import { WaMediaContent } from './wa-media';
 
 export interface MessageBubbleProps {
@@ -72,9 +72,12 @@ export function MessageBubble({
   onReply,
 }: MessageBubbleProps) {
   const outbound = message.direction === 'outbound';
-  const text = message.type === 'text' || message.type === 'template' ? message.body : '';
-  const caption = message.media?.caption ?? '';
-  const unsupported = message.type === 'unsupported' || message.type === 'contacts';
+  // Apagada pelo cliente: a bolha fica na conversa, sem conteúdo nenhum.
+  const revoked = message.revokedAt !== null;
+  const text =
+    !revoked && (message.type === 'text' || message.type === 'template') ? message.body : '';
+  const caption = revoked ? '' : (message.media?.caption ?? '');
+  const unsupported = !revoked && (message.type === 'unsupported' || message.type === 'contacts');
 
   return (
     <div className={cn('group flex w-full gap-1.5', outbound ? 'justify-end' : 'justify-start')}>
@@ -119,7 +122,14 @@ export function MessageBubble({
           </span>
         ) : null}
 
-        <WaMediaContent wsId={wsId} conversationId={conversationId} message={message} />
+        {revoked ? (
+          <p className="flex items-center gap-1 text-[13px] italic text-wa-muted">
+            <Ban className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            {WA_REVOKED_LABEL}
+          </p>
+        ) : (
+          <WaMediaContent wsId={wsId} conversationId={conversationId} message={message} />
+        )}
 
         {text === '' ? null : <p className="whitespace-pre-wrap break-words">{text}</p>}
         {caption === '' || message.type === 'document' ? null : (
@@ -130,6 +140,7 @@ export function MessageBubble({
         ) : null}
 
         <span className="mt-0.5 flex items-center justify-end gap-1 text-[11px] text-wa-muted">
+          {message.editedAt && !revoked ? <span>Editada</span> : null}
           <time dateTime={message.sentAt}>{timeLabel(message.sentAt)}</time>
           <StatusCheck message={message} />
         </span>

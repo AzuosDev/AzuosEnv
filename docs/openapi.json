@@ -31050,6 +31050,27 @@
           "message"
         ]
       },
+      "WaMessageReaction": {
+        "type": "object",
+        "properties": {
+          "emoji": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string",
+            "description": "wa_id de quem reagiu; vazio quando a reação saiu daqui."
+          },
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "emoji",
+          "from",
+          "at"
+        ]
+      },
       "WaMessage": {
         "type": "object",
         "properties": {
@@ -31144,6 +31165,25 @@
           "fromBot": {
             "type": "boolean"
           },
+          "editedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "Quando o cliente editou o texto; a bolha mostra \"Editada\"."
+          },
+          "revokedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "Quando o cliente apagou a mensagem para todos. Não é a lixeira do sistema\n(por isso não é `deletedAt`): a bolha continua na conversa, mostrando\n\"Mensagem apagada\" no lugar do conteúdo."
+          },
+          "reactions": {
+            "description": "Emojis que reagiram a esta mensagem, um por pessoa.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WaMessageReaction"
+            }
+          },
           "sentAt": {
             "format": "date-time",
             "type": "string"
@@ -31163,6 +31203,9 @@
           "error",
           "authorId",
           "fromBot",
+          "editedAt",
+          "revokedAt",
+          "reactions",
           "sentAt"
         ]
       },

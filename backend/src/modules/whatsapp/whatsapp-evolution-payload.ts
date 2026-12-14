@@ -1,6 +1,11 @@
 import { WaInstanceState, WaMessageStatus, WaMessageType } from './whatsapp-fields';
 import { isIgnorableJid, waIdFromJid } from './whatsapp-jid';
-import { WaInboundContact, WaInboundMessage, WaInboundStatus } from './whatsapp-payload';
+import {
+  WaInboundContact,
+  WaInboundMessage,
+  WaInboundStatus,
+  WaMessageUpdate,
+} from './whatsapp-payload';
 
 /**
  * One delivery of the Evolution webhook, flattened into the same shapes the
@@ -13,6 +18,8 @@ export interface WaEvolutionDelivery {
   contacts: WaInboundContact[];
   messages: WaInboundMessage[];
   statuses: WaInboundStatus[];
+  /** Edição, exclusão pelo cliente e reação sobre mensagens já gravadas. */
+  updates: WaMessageUpdate[];
   /** State of the instance, on a connection.update. */
   state: WaInstanceState | null;
   /** QR Code in base64, on a qrcode.updated. */
@@ -71,30 +78,61 @@ export function readEvolutionDelivery(body: Record<string, unknown>): WaEvolutio
     contacts: [],
     messages: [],
     statuses: [],
+    updates: [],
     state: null,
     qrCode: null,
     ignored: null,
   };
 
   if (event === 'messages.upsert' || event === 'send.message') {
-    const inbound = asObjects(body.data)
-      .map(readMessage)
-      .filter((one): one is WaInboundMessage => one !== null);
+    const entries = asObjects(body.data);
+    const inbound: WaInboundMessage[] = [];
+    const updates: WaMessageUpdate[] = [];
+
+    for (const entry of entries) {
+      const update = readUpdate(entry);
+
+      if (update) {
+        updates.push(update);
+        continue;
+      }
+
+      // Edição, exclusão e reação nunca viram bolha, nem quando falta o alvo:
+      // o protocolMessage que este módulo não trata também para aqui, em vez
+      // de virar uma mensagem "não suportada" na conversa.
+      if (touchesExisting(messageOf(entry))) {
+        continue;
+      }
+
+      const message = readMessage(entry);
+
+      if (message) {
+        inbound.push(message);
+      }
+    }
 
     return {
       ...empty,
-      contacts: contactsOf(asObjects(body.data)),
+      contacts: contactsOf(entries),
       messages: inbound,
-      ignored: inbound.length === 0 ? 'no-inbound-message' : null,
+      updates,
+      ignored: inbound.length === 0 && updates.length === 0 ? 'no-inbound-message' : null,
     };
   }
 
   if (event === 'messages.update') {
-    const statuses = asObjects(body.data)
-      .map(readStatus)
-      .filter((one): one is WaInboundStatus => one !== null);
+    const entries = asObjects(body.data);
+    const statuses = entries.map(readStatus).filter((one): one is WaInboundStatus => one !== null);
+    // A edição também chega por aqui: a Evolution repassa o update do Baileys
+    // com o conteúdo novo e a chave da mensagem original.
+    const updates = entries.map(readUpdate).filter((one): one is WaMessageUpdate => one !== null);
 
-    return { ...empty, statuses, ignored: statuses.length === 0 ? 'no-status' : null };
+    return {
+      ...empty,
+      statuses,
+      updates,
+      ignored: statuses.length === 0 && updates.length === 0 ? 'no-status' : null,
+    };
   }
 
   if (event === 'connection.update') {
@@ -149,7 +187,7 @@ function readMessage(raw: Record<string, unknown>): WaInboundMessage | null {
     return null;
   }
 
-  const message = asObject(raw.message) ?? {};
+  const message = messageOf(raw);
 
   return {
     waMessageId,
@@ -159,6 +197,127 @@ function readMessage(raw: Record<string, unknown>): WaInboundMessage | null {
     mediaBase64: readBase64(raw, message),
     ...contentOf(message),
   };
+}
+
+/**
+ * Conteúdo da entrada, no `messages.upsert` e no `messages.update`: neste a
+ * Evolution repassa o update do Baileys, com a mensagem dentro de `update`.
+ */
+function messageOf(raw: Record<string, unknown>): Record<string, unknown> {
+  return asObject(raw.message) ?? asObject(asObject(raw.update)?.message) ?? {};
+}
+
+/** `protocolMessage.type` da edição, por nome e pelo número do Baileys. */
+const EDIT_TYPES = new Set(['MESSAGE_EDIT', '14']);
+
+/** `protocolMessage.type` da exclusão para todos. */
+const REVOKE_TYPES = new Set(['REVOKE', '0']);
+
+/** O protocolMessage, solto ou embrulhado no editedMessage. */
+function protocolOf(message: Record<string, unknown>): Record<string, unknown> | null {
+  const direct = asObject(message.protocolMessage);
+
+  if (direct) {
+    return direct;
+  }
+
+  const edited = asObject(message.editedMessage);
+
+  return edited ? asObject(asObject(edited.message)?.protocolMessage) : null;
+}
+
+/** Texto simples de um nó de mensagem do Baileys. */
+function plainTextOf(node: Record<string, unknown> | null): string {
+  if (!node) {
+    return '';
+  }
+
+  return asString(node.conversation) || asString(asObject(node.extendedTextMessage)?.text);
+}
+
+/**
+ * Texto novo da edição. O conteúdo aparece em `protocolMessage.editedMessage`,
+ * nele dentro de `message`, ou direto no `editedMessage` da entrega — cada
+ * versão da Evolution achata o update do Baileys de um jeito.
+ */
+function editedTextOf(
+  message: Record<string, unknown>,
+  protocol: Record<string, unknown> | null,
+): string {
+  const inProtocol = asObject(protocol?.editedMessage);
+  const wrapper = asObject(message.editedMessage);
+
+  return (
+    plainTextOf(inProtocol) ||
+    plainTextOf(asObject(inProtocol?.message)) ||
+    plainTextOf(asObject(wrapper?.message)) ||
+    plainTextOf(wrapper)
+  );
+}
+
+/** Entrada que fala de outra mensagem e por isso nunca vira bolha. */
+function touchesExisting(message: Record<string, unknown>): boolean {
+  return (
+    asObject(message.protocolMessage) !== null ||
+    asObject(message.editedMessage) !== null ||
+    asObject(message.reactionMessage) !== null
+  );
+}
+
+/**
+ * Mudança sobre uma mensagem que já existe: edição, exclusão pelo cliente ou
+ * reação. Devolve null quando a entrada é uma mensagem comum ou um
+ * protocolMessage que este módulo não trata.
+ */
+function readUpdate(raw: Record<string, unknown>): WaMessageUpdate | null {
+  const key = asObject(raw.key) ?? {};
+
+  if (isIgnorableJid(asString(key.remoteJid))) {
+    return null;
+  }
+
+  const message = messageOf(raw);
+  const at = asDate(raw.messageTimestamp);
+  // `remoteJid` é o contato nos dois sentidos: a reação feita daqui (pelo
+  // celular pareado) fica sem autor, para não substituir a dele.
+  const from = asBoolean(key.fromMe) ? '' : waIdFromJid(asString(key.remoteJid));
+  const reaction = asObject(message.reactionMessage);
+
+  if (reaction) {
+    const targetId = asString(asObject(reaction.key)?.id);
+
+    return targetId.length > 0
+      ? { kind: 'reaction', targetId, body: asString(reaction.text), from, at }
+      : null;
+  }
+
+  const protocol = protocolOf(message);
+  const wrapped = asObject(message.editedMessage) !== null;
+
+  if (!protocol && !wrapped) {
+    return null;
+  }
+
+  // No `messages.update` a chave da entrega já é a da mensagem original.
+  const targetId = asString(asObject(protocol?.key)?.id) || asString(raw.keyId) || asString(key.id);
+
+  if (targetId.length === 0) {
+    return null;
+  }
+
+  const type = asString(protocol?.type) || String(protocol?.type ?? '');
+
+  if (REVOKE_TYPES.has(type.toUpperCase())) {
+    return { kind: 'revoke', targetId, body: '', from, at };
+  }
+
+  if (!EDIT_TYPES.has(type.toUpperCase()) && !wrapped) {
+    return null;
+  }
+
+  const body = editedTextOf(message, protocol);
+
+  return body.length > 0 ? { kind: 'edit', targetId, body, from, at } : null;
 }
 
 /** waMessageId of the quoted message, wherever the context sits. */
@@ -310,20 +469,6 @@ function contentOf(message: Record<string, unknown>): WaContent {
         id: asString(asObject(list.singleSelectReply)?.selectedRowId),
         title,
         description: asString(list.description),
-      },
-    };
-  }
-
-  const reaction = asObject(message.reactionMessage);
-
-  if (reaction) {
-    return {
-      ...EMPTY,
-      type: 'reaction',
-      body: asString(reaction.text),
-      payload: {
-        emoji: asString(reaction.text),
-        messageId: asString(asObject(reaction.key)?.id),
       },
     };
   }

@@ -56,6 +56,27 @@ export function withMessage(
   return { ...data, pages: [{ ...first, items: [message, ...first.items] }, ...pages.slice(1)] };
 }
 
+/**
+ * Mensagem que mudou depois de gravada (editada, apagada pelo cliente ou com
+ * reação nova) no lugar da antiga. O que não está no cache é ignorado.
+ */
+export function withUpdatedMessage(
+  data: WaPages<WaMessage> | undefined,
+  message: WaMessage,
+): WaPages<WaMessage> | undefined {
+  if (!data) {
+    return data;
+  }
+
+  return {
+    ...data,
+    pages: data.pages.map((page) => ({
+      ...page,
+      items: page.items.map((item) => (item.id === message.id ? message : item)),
+    })),
+  };
+}
+
 /** Novo status de uma mensagem; o que não existe no cache é ignorado. */
 export function withMessageStatus(
   data: WaPages<WaMessage> | undefined,
@@ -169,6 +190,9 @@ export function optimisticWaMessage(input: {
     error: null,
     authorId: input.authorId ?? null,
     fromBot: false,
+    editedAt: null,
+    revokedAt: null,
+    reactions: [],
     sentAt: now,
     createdAt: now,
     updatedAt: now,
@@ -215,6 +239,53 @@ export function putWaMessage(
 ): void {
   client.setQueryData<WaPages<WaMessage>>(queryKeys.waMessages(wsId, conversationId), (data) =>
     withMessage(data, message, replaceId),
+  );
+}
+
+/**
+ * Mensagem alterada: troca a bolha na conversa e, quando ela é a última da
+ * conversa, a prévia da linha da lista.
+ */
+export function patchWaMessage(
+  client: QueryClient,
+  wsId: string,
+  conversationId: string,
+  message: WaMessage,
+): void {
+  client.setQueryData<WaPages<WaMessage>>(queryKeys.waMessages(wsId, conversationId), (data) =>
+    withUpdatedMessage(data, message),
+  );
+
+  for (const [key, data] of client.getQueriesData<WaPages<WaConversationItem>>({
+    queryKey: listPrefix(wsId),
+  })) {
+    if (!data) {
+      continue;
+    }
+
+    client.setQueryData<WaPages<WaConversationItem>>(key, (current) =>
+      current
+        ? {
+            ...current,
+            pages: current.pages.map((page) => ({
+              ...page,
+              items: page.items.map((item) =>
+                item.id === conversationId && item.lastMessage?.id === message.id
+                  ? { ...item, lastMessage: message }
+                  : item,
+              ),
+            })),
+          }
+        : current,
+    );
+  }
+
+  client.setQueryData<WaConversationItem>(
+    queryKeys.waConversation(wsId, conversationId),
+    (current) =>
+      current && current.lastMessage?.id === message.id
+        ? { ...current, lastMessage: message }
+        : current,
   );
 }
 

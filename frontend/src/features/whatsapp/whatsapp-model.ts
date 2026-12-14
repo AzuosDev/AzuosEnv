@@ -215,10 +215,17 @@ export const WA_TYPE_LABEL: Record<WaMessage['type'], string> = {
   unsupported: 'Mensagem não suportada',
 };
 
+/** O que a bolha e a prévia mostram no lugar do conteúdo apagado. */
+export const WA_REVOKED_LABEL = 'Mensagem apagada';
+
 /** Prévia da conversa na lista: o texto, ou o tipo quando não há texto. */
 export function previewOf(message: WaMessage | null): string {
   if (!message) {
     return 'Nenhuma mensagem ainda';
+  }
+
+  if (message.revokedAt) {
+    return WA_REVOKED_LABEL;
   }
 
   if (message.type === 'reaction') {
@@ -239,10 +246,21 @@ export function isReaction(message: WaMessage): boolean {
   return message.type === 'reaction';
 }
 
+/**
+ * Emojis de cada mensagem. A Evolution anexa a reação na própria mensagem
+ * alvo; a Cloud API ainda a manda como mensagem citando a original.
+ */
 export function reactionsOf(messages: WaMessage[]): Map<string, string[]> {
   const byMessage = new Map<string, string[]>();
 
   for (const message of messages) {
+    if (message.waMessageId && message.reactions.length > 0) {
+      byMessage.set(
+        message.waMessageId,
+        message.reactions.map((reaction) => reaction.emoji),
+      );
+    }
+
     if (!isReaction(message) || !message.replyTo || message.body === '') {
       continue;
     }

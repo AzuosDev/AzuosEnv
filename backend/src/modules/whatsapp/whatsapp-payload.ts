@@ -26,6 +26,25 @@ export interface WaInboundStatus {
   error: { code: string; title: string; message: string } | null;
 }
 
+/** Kinds of change a delivery may apply to a message that is already stored. */
+export const WA_MESSAGE_UPDATE_KINDS = ['edit', 'revoke', 'reaction'] as const;
+export type WaMessageUpdateKind = (typeof WA_MESSAGE_UPDATE_KINDS)[number];
+
+/**
+ * Mudança numa mensagem que já existe: o cliente editou o texto, apagou a
+ * mensagem para todos ou reagiu a ela. Nenhuma delas cria mensagem nova.
+ */
+export interface WaMessageUpdate {
+  kind: WaMessageUpdateKind;
+  /** waMessageId da mensagem original. */
+  targetId: string;
+  /** Texto novo da edição; emoji da reação (vazio retira a reação). */
+  body: string;
+  /** wa_id de quem reagiu; vazio quando a reação é nossa. */
+  from: string;
+  at: Date;
+}
+
 export interface WaInboundContact {
   waId: string;
   profileName: string;
@@ -37,6 +56,8 @@ export interface WaWebhookChange {
   contacts: WaInboundContact[];
   messages: WaInboundMessage[];
   statuses: WaInboundStatus[];
+  /** Edições, exclusões pelo cliente e reações sobre mensagens já gravadas. */
+  updates: WaMessageUpdate[];
 }
 
 function asObject(value: unknown): Record<string, unknown> | null {
@@ -100,6 +121,9 @@ export function readChanges(body: Record<string, unknown>): WaWebhookChange[] {
       contacts: readContacts(value),
       messages: readMessages(value),
       statuses: readStatuses(value),
+      // A Cloud API entrega a reação como mensagem própria; só a Evolution
+      // manda edição, exclusão e reação como mudança de outra mensagem.
+      updates: [],
     });
   }
 
