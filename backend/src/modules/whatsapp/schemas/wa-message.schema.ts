@@ -131,6 +131,15 @@ export class WaMessage {
   @Prop({ type: [WaMessageReactionSchema], default: [] })
   reactions: WaMessageReaction[];
 
+  /**
+   * `messageContextInfo.messageSecret` da entrega, em base64: é a chave que
+   * abre a edição cifrada desta mensagem. Segredo, então nunca sai nas
+   * respostas da API (`select: false`, e removido do JSON público).
+   */
+  @ApiHideProperty()
+  @Prop({ type: String, default: '', select: false })
+  messageSecret: string;
+
   @Prop({ type: Date, required: true })
   sentAt: Date;
 }

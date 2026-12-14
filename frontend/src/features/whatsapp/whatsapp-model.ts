@@ -241,6 +241,47 @@ export function previewOf(message: WaMessage | null): string {
   return caption ? `${WA_TYPE_LABEL[message.type]}: ${caption}` : WA_TYPE_LABEL[message.type];
 }
 
+/** Menu de botões ou de lista, como a bolha o mostra. */
+export interface WaInteractive {
+  header: string;
+  body: string;
+  footer: string;
+  options: { id: string; title: string }[];
+}
+
+function textOf(value: unknown): string {
+  return typeof value === 'string' ? value : '';
+}
+
+/**
+ * Conteúdo do menu que mandamos (ou da resposta que o cliente tocou). Sem isso
+ * a bolha do tipo `interactive` sairia vazia: o texto mora no payload, não no
+ * corpo da mensagem.
+ */
+export function interactiveOf(message: WaMessage): WaInteractive | null {
+  if (message.type !== 'interactive' || message.revokedAt) {
+    return null;
+  }
+
+  const payload = (message.payload ?? {}) as Record<string, unknown>;
+  const raw: unknown[] = Array.isArray(payload.options) ? payload.options : [];
+  const options = raw
+    .map((one) => {
+      const option = (one ?? {}) as Record<string, unknown>;
+
+      return { id: textOf(option.id), title: textOf(option.title) };
+    })
+    .filter((option) => option.title.length > 0);
+  const menu = {
+    header: textOf(payload.header),
+    body: textOf(payload.body) || message.body,
+    footer: textOf(payload.footer),
+    options,
+  };
+
+  return menu.header || menu.body || menu.footer || options.length > 0 ? menu : null;
+}
+
 /** Reações chegam como mensagem própria e aparecem na bolha que citam. */
 export function isReaction(message: WaMessage): boolean {
   return message.type === 'reaction';

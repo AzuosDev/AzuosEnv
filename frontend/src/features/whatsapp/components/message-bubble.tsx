@@ -3,7 +3,13 @@ import { AlertCircle, Ban, Check, CheckCheck, CornerUpLeft } from 'lucide-react'
 import type { ReactNode } from 'react';
 import type { WaMessage } from '@/api/types';
 import { cn } from '@/lib/utils';
-import { WA_REVOKED_LABEL, WA_TYPE_LABEL, checkOf, previewOf } from '../whatsapp-model';
+import {
+  WA_REVOKED_LABEL,
+  WA_TYPE_LABEL,
+  checkOf,
+  interactiveOf,
+  previewOf,
+} from '../whatsapp-model';
 import { WaMediaContent } from './wa-media';
 
 export interface MessageBubbleProps {
@@ -83,6 +89,7 @@ export function MessageBubble({
   const caption = revoked ? '' : (message.media?.caption ?? '');
   const unsupported = !revoked && (message.type === 'unsupported' || message.type === 'contacts');
   const audio = !revoked && message.type === 'audio';
+  const menu = interactiveOf(message);
 
   // Selo do bot, "Editada", horário e checks moram todos na mesma linha, no fim
   // do texto, como no WhatsApp.
@@ -105,7 +112,8 @@ export function MessageBubble({
     <span className={cn(metaClass, 'float-right ml-2 translate-y-[4px]')}>{metaContent}</span>
   );
   const rowMeta = <span className={cn(metaClass, 'ml-auto')}>{metaContent}</span>;
-  const hasBody = text !== '' || (caption !== '' && message.type !== 'document') || unsupported;
+  const hasBody =
+    text !== '' || (caption !== '' && message.type !== 'document') || unsupported || menu !== null;
 
   const replyButton = (
     <button
@@ -186,6 +194,36 @@ export function MessageBubble({
             {WA_TYPE_LABEL[message.type]}
             {floatingMeta}
           </p>
+        ) : null}
+        {menu ? (
+          <div className="text-[14.2px] leading-[19px]">
+            {menu.header === '' ? null : <p className="font-semibold">{menu.header}</p>}
+            {menu.body === '' ? null : (
+              <p className="whitespace-pre-wrap break-words">
+                {menu.body}
+                {menu.footer === '' && menu.options.length === 0 ? floatingMeta : null}
+              </p>
+            )}
+            {menu.footer === '' ? null : (
+              <p className="mt-[2px] text-[13px] leading-[17px] text-wa-muted">
+                {menu.footer}
+                {menu.options.length === 0 ? floatingMeta : null}
+              </p>
+            )}
+            {menu.options.length === 0 ? null : (
+              <ul className="mt-[6px] space-y-[2px] border-t border-wa-line pt-[6px]">
+                {menu.options.map((option) => (
+                  <li
+                    key={option.id || option.title}
+                    className="rounded-[6px] px-2 py-[5px] text-center text-[14px] leading-[19px] text-wa-accent"
+                  >
+                    {option.title}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {menu.options.length > 0 ? <span className="flex">{rowMeta}</span> : null}
+          </div>
         ) : null}
 
         {hasBody || revoked || audio ? null : <span className="flex">{rowMeta}</span>}

@@ -24,6 +24,7 @@ import { SendWaMediaDto, SendWaTemplateDto, SendWaTextDto } from './dto/whatsapp
 import { WaContactDocument } from './schemas/wa-contact.schema';
 import { WaConversationDocument } from './schemas/wa-conversation.schema';
 import { WaMessage, WaMessageDocument } from './schemas/wa-message.schema';
+import { openSealedEdit } from './wa-edit-seal';
 import { WaInboundMessage, WaInboundStatus, WaMessageUpdate } from './whatsapp-payload';
 import { WhatsappBotSettingsService } from './whatsapp-bot-settings.service';
 import { WhatsappConnectionsService } from './whatsapp-connections.service';
@@ -360,6 +361,7 @@ export class WhatsappMessagesService {
         media,
         payload: message.payload,
         replyTo: message.replyTo,
+        messageSecret: message.messageSecret,
         status: 'delivered',
         sentAt: message.sentAt,
       });
@@ -388,7 +390,7 @@ export class WhatsappMessagesService {
   ): Promise<WaMessageDocument | null> {
     const message = await this.model
       .findOne({ workspaceId, waMessageId: update.targetId })
-      .select('+media.storageKey')
+      .select('+media.storageKey +messageSecret')
       .exec();
 
     if (!message || message.revokedAt) {
@@ -405,11 +407,21 @@ export class WhatsappMessagesService {
           ? [...others, { emoji: update.body, from: update.from, at: update.at }]
           : others;
     } else if (update.kind === 'edit') {
-      if (message.body === update.body) {
+      // A edição cifrada traz o texto no envelope; o `messageSecret` que o abre
+      // está nesta mensagem. Sem ele (ou sem conseguir abrir), fica só o
+      // carimbo de editada: é melhor avisar o atendente do que mentir.
+      const body = update.sealed
+        ? openSealedEdit(message.messageSecret, update.sealed, update.targetId)
+        : update.body;
+
+      if (body.length > 0 && message.body === body) {
         return null;
       }
 
-      message.body = update.body;
+      if (body.length > 0) {
+        message.body = body;
+      }
+
       message.editedAt = update.at;
     } else {
       await this.eraseMedia(message);
@@ -680,6 +692,9 @@ function statusesBehind(next: WaMessageStatus): WaMessageStatus[] {
 function publicMessage(message: WaMessageDocument): Record<string, unknown> {
   const json = message.toJSON() as unknown as Record<string, unknown>;
   const media = json.media;
+
+  // Segredo da edição cifrada: nunca sai daqui, nem na API nem no tempo real.
+  delete json.messageSecret;
 
   if (media && typeof media === 'object') {
     delete (media as Record<string, unknown>).storageKey;

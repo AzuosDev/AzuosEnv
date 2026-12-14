@@ -195,8 +195,24 @@ function readMessage(raw: Record<string, unknown>): WaInboundMessage | null {
     sentAt: asDate(raw.messageTimestamp),
     replyTo: quotedIdOf(message),
     mediaBase64: readBase64(raw, message),
+    // Guardado para abrir a edição cifrada que pode chegar depois.
+    messageSecret: asBase64(asObject(message.messageContextInfo)?.messageSecret),
     ...contentOf(message),
   };
+}
+
+/**
+ * Bytes do webhook em base64. A Evolution manda ora a string pronta, ora o
+ * Buffer serializado em JSON (`{ type: 'Buffer', data: [...] }`).
+ */
+function asBase64(value: unknown): string {
+  if (typeof value === 'string') {
+    return value;
+  }
+
+  const bytes = Array.isArray(value) ? value : asObject(value)?.data;
+
+  return Array.isArray(bytes) ? Buffer.from(bytes as number[]).toString('base64') : '';
 }
 
 /**
@@ -260,8 +276,57 @@ function touchesExisting(message: Record<string, unknown>): boolean {
   return (
     asObject(message.protocolMessage) !== null ||
     asObject(message.editedMessage) !== null ||
-    asObject(message.reactionMessage) !== null
+    asObject(message.reactionMessage) !== null ||
+    asObject(message.secretEncryptedMessage) !== null
   );
+}
+
+/** `secretEncType` da edição, por nome e pelo número do protocolo. */
+const SEALED_EDIT_TYPES = new Set(['MESSAGE_EDIT', '2']);
+
+/**
+ * Edição que chega cifrada: o envelope diz qual mensagem muda, mas o texto só
+ * abre com o `messageSecret` da original — por isso ele sobe em `sealed` e
+ * quem decifra é o serviço, que tem o banco à mão.
+ */
+function readSealedEdit(
+  raw: Record<string, unknown>,
+  key: Record<string, unknown>,
+  from: string,
+  at: Date,
+): WaMessageUpdate | null {
+  const sealed = asObject(messageOf(raw).secretEncryptedMessage);
+
+  if (!sealed) {
+    return null;
+  }
+
+  const type = asString(sealed.secretEncType) || String(sealed.secretEncType ?? '');
+
+  if (type.length > 0 && !SEALED_EDIT_TYPES.has(type.toUpperCase())) {
+    return null;
+  }
+
+  const targetKey = asObject(sealed.targetMessageKey) ?? {};
+  const targetId = asString(targetKey.id);
+
+  if (targetId.length === 0) {
+    return null;
+  }
+
+  const encPayload = asBase64(sealed.encPayload);
+  const encIv = asBase64(sealed.encIv);
+  // Numa conversa de duas pessoas quem editou é quem mandou; a edição da nossa
+  // própria mensagem não abre (o JID daqui não vem no envelope) e fica só com
+  // o carimbo de editada.
+  const editorJid = asString(key.participant) || asString(key.remoteJid);
+  const originalSenderJid =
+    asString(targetKey.participant) || asString(targetKey.remoteJid) || editorJid;
+  const update: WaMessageUpdate = { kind: 'edit', targetId, body: '', from, at };
+
+  return encPayload.length > 0 && encIv.length > 0 && editorJid.length > 0
+    ? { ...update, sealed: { encPayload, encIv, originalSenderJid, editorJid } }
+    : update;
 }
 
 /**
@@ -281,6 +346,12 @@ function readUpdate(raw: Record<string, unknown>): WaMessageUpdate | null {
   // `remoteJid` é o contato nos dois sentidos: a reação feita daqui (pelo
   // celular pareado) fica sem autor, para não substituir a dele.
   const from = asBoolean(key.fromMe) ? '' : waIdFromJid(asString(key.remoteJid));
+  const sealed = readSealedEdit(raw, key, from, at);
+
+  if (sealed) {
+    return sealed;
+  }
+
   const reaction = asObject(message.reactionMessage);
 
   if (reaction) {
