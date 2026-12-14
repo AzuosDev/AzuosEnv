@@ -17,6 +17,11 @@ export interface WaInboundMessage {
   /** File already inside the delivery, as Evolution sends it. */
   mediaBase64: string | null;
   payload: Record<string, unknown> | null;
+  /**
+   * `messageContextInfo.messageSecret` em base64, quando vem. É a chave que
+   * abre a edição cifrada desta mensagem; a Cloud API não tem equivalente.
+   */
+  messageSecret: string;
 }
 
 export interface WaInboundStatus {
@@ -38,11 +43,31 @@ export interface WaMessageUpdate {
   kind: WaMessageUpdateKind;
   /** waMessageId da mensagem original. */
   targetId: string;
-  /** Texto novo da edição; emoji da reação (vazio retira a reação). */
+  /**
+   * Texto novo da edição; emoji da reação (vazio retira a reação). Vazio numa
+   * edição quer dizer que o texto não veio: só carimba o "Editada".
+   */
   body: string;
   /** wa_id de quem reagiu; vazio quando a reação é nossa. */
   from: string;
   at: Date;
+  /**
+   * Edição que chegou cifrada (`secretEncryptedMessage`): o texto só sai com o
+   * `messageSecret` da mensagem original, que está no banco.
+   */
+  sealed?: WaSealedEdit;
+}
+
+/** Envelope cifrado da edição, como o WhatsApp manda desde 2025. */
+export interface WaSealedEdit {
+  /** Texto cifrado em base64, com os 16 bytes da tag do GCM no fim. */
+  encPayload: string;
+  /** Nonce do GCM em base64, 12 bytes. */
+  encIv: string;
+  /** JID de quem mandou a mensagem original, sem o sufixo do aparelho. */
+  originalSenderJid: string;
+  /** JID de quem editou. */
+  editorJid: string;
 }
 
 export interface WaInboundContact {
@@ -159,6 +184,7 @@ function readMessage(raw: Record<string, unknown>): WaInboundMessage | null {
     sentAt: asDate(raw.timestamp),
     replyTo: asString(asObject(raw.context)?.id) || null,
     mediaBase64: null,
+    messageSecret: '',
     mediaId: null,
     mime: null,
     caption: '',

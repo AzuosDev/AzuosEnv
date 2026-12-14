@@ -1,3 +1,4 @@
+import { createCipheriv, hkdfSync, randomBytes } from 'node:crypto';
 import request from 'supertest';
 import { getModelToken } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
@@ -50,6 +51,58 @@ const API_KEY = 'chave-da-evolution';
 const INSTANCE = 'azuos-atendimento';
 const CONTACT = '5531999990000';
 const CONTACT_JID = `${CONTACT}@s.whatsapp.net`;
+
+/* Edição cifrada: o WhatsApp manda o texto novo dentro de um envelope AES-GCM
+   com chave derivada do `messageSecret` da mensagem original. --------------- */
+
+function varint(value: number): Buffer {
+  const bytes: number[] = [];
+  let rest = value;
+
+  do {
+    const byte = rest & 0x7f;
+
+    rest >>>= 7;
+    bytes.push(rest > 0 ? byte | 0x80 : byte);
+  } while (rest > 0);
+
+  return Buffer.from(bytes);
+}
+
+function lengthField(field: number, content: Buffer): Buffer {
+  return Buffer.concat([varint((field << 3) | 2), varint(content.length), content]);
+}
+
+/** `Message{ protocolMessage{ type: MESSAGE_EDIT, editedMessage{ conversation } } }`. */
+function editedProto(text: string): Buffer {
+  const edited = lengthField(1, Buffer.from(text, 'utf8'));
+  const protocol = Buffer.concat([Buffer.from([0x10, 0x0e]), lengthField(14, edited)]);
+
+  return lengthField(12, protocol);
+}
+
+function sealEdit(
+  secret: Buffer,
+  targetId: string,
+  text: string,
+): { encPayload: string; encIv: string } {
+  const info = Buffer.concat([
+    Buffer.from(targetId, 'utf8'),
+    Buffer.from(CONTACT_JID, 'utf8'),
+    Buffer.from(CONTACT_JID, 'utf8'),
+    Buffer.from('Message Edit', 'utf8'),
+  ]);
+  const key = Buffer.from(hkdfSync('sha256', secret, Buffer.alloc(0), info, 32));
+  const iv = randomBytes(12);
+  const cipher = createCipheriv('aes-256-gcm', key, iv);
+  const body = Buffer.concat([
+    cipher.update(editedProto(text)),
+    cipher.final(),
+    cipher.getAuthTag(),
+  ]);
+
+  return { encPayload: body.toString('base64'), encIv: iv.toString('base64') };
+}
 const PIXEL = Buffer.from('conteudo-da-imagem').toString('base64');
 
 /** Evolution API scripted by each test; nothing leaves the process. */
@@ -597,6 +650,101 @@ describe('WhatsApp — conexão pela Evolution', () => {
     expect(revoked?.body).toBe('');
     expect(revoked?.type).not.toBe('unsupported');
     expect(fakeEvolution.sent).toHaveLength(sentByBot);
+  });
+
+  it('abre a edição cifrada com o segredo guardado da mensagem original', async () => {
+    const fixture = await setup();
+    const botUrl = `/api/v1/workspaces/${fixture.workspace.id}/whatsapp/bot`;
+    const secret = randomBytes(32);
+
+    await withAuth(http().put(botUrl), fixture.owner)
+      .send({ enabled: true, welcomeMessage: 'Olá!' })
+      .expect(200);
+    await withAuth(http().post(`${botUrl}/rules`), fixture.owner)
+      .send({
+        name: 'Pix',
+        trigger: { kind: 'contains', value: 'pix' },
+        reply: { kind: 'text', text: 'A chave é azuos@pix.' },
+      })
+      .expect(201);
+
+    await deliver(
+      fixture,
+      inbound('EVO.55', {
+        conversation: 'quero o boleto',
+        messageContextInfo: { messageSecret: secret.toString('base64') },
+      }),
+    ).then((response) => expect(response.status).toBe(200));
+
+    const [conversation] = await conversations(fixture);
+    const sentByBot = fakeEvolution.sent.length;
+
+    await deliver(fixture, {
+      event: 'messages.upsert',
+      instance: INSTANCE,
+      data: {
+        key: { remoteJid: CONTACT_JID, id: 'EVO.55.SEAL', fromMe: false },
+        messageTimestamp: Math.floor(Date.now() / 1000),
+        message: {
+          messageContextInfo: {},
+          secretEncryptedMessage: {
+            targetMessageKey: { remoteJid: CONTACT_JID, fromMe: false, id: 'EVO.55' },
+            secretEncType: 'MESSAGE_EDIT',
+            ...sealEdit(secret, 'EVO.55', 'na verdade quero pagar por pix'),
+          },
+        },
+      },
+    }).then((response) => expect(response.status).toBe(200));
+
+    const messages = await messagesOf(fixture, conversation.id);
+    const edited = messages.find((message) => message.waMessageId === 'EVO.55');
+
+    // Nenhuma bolha nova, muito menos "Mensagem não suportada".
+    expect(messages).toHaveLength(sentByBot + 1);
+    expect(edited?.body).toBe('na verdade quero pagar por pix');
+    expect(edited?.editedAt).not.toBeNull();
+    expect(edited?.type).toBe('text');
+    // Segredo da edição nunca sai na API.
+    expect(edited).not.toHaveProperty('messageSecret');
+    // E a edição não passa pelo bot, mesmo casando com a regra do pix.
+    expect(fakeEvolution.sent).toHaveLength(sentByBot);
+  });
+
+  it('carimba só "Editada" quando o envelope cifrado não abre', async () => {
+    const fixture = await setup();
+
+    await deliver(
+      fixture,
+      inbound('EVO.56', {
+        conversation: 'texto original',
+        messageContextInfo: { messageSecret: randomBytes(32).toString('base64') },
+      }),
+    ).then((response) => expect(response.status).toBe(200));
+
+    const [conversation] = await conversations(fixture);
+
+    await deliver(fixture, {
+      event: 'messages.upsert',
+      instance: INSTANCE,
+      data: {
+        key: { remoteJid: CONTACT_JID, id: 'EVO.56.SEAL', fromMe: false },
+        message: {
+          secretEncryptedMessage: {
+            targetMessageKey: { remoteJid: CONTACT_JID, fromMe: false, id: 'EVO.56' },
+            secretEncType: 'MESSAGE_EDIT',
+            // Envelope de outra chave: não abre.
+            ...sealEdit(randomBytes(32), 'EVO.56', 'não abre'),
+          },
+        },
+      },
+    }).then((response) => expect(response.status).toBe(200));
+
+    const messages = await messagesOf(fixture, conversation.id);
+    const edited = messages.find((message) => message.waMessageId === 'EVO.56');
+
+    expect(messages).toHaveLength(1);
+    expect(edited?.body).toBe('texto original');
+    expect(edited?.editedAt).not.toBeNull();
   });
 
   it('ignora sem erro a mudança cuja mensagem original não existe', async () => {

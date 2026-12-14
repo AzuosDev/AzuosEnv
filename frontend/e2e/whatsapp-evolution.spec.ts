@@ -7,8 +7,10 @@ import {
   editedText,
   inboundGroup,
   inboundText,
+  messageSecret,
   reactionTo,
   revokedMessage,
+  sealedEdit,
   qrCodeUpdate,
   saveEvolution,
   waitForStatus,
@@ -185,6 +187,47 @@ test.describe('Central do WhatsApp — Evolution', () => {
 
     await expect(pane.getByText('Mensagem apagada')).toBeVisible({ timeout: 20_000 });
     await expect(pane.getByText('Bom dia! Na verdade é para amanhã.')).toHaveCount(0);
+  });
+
+  test('edição cifrada pelo WhatsApp também troca o texto da bolha', async () => {
+    // Desde 2025 o aplicativo manda a edição num envelope cifrado; o texto novo
+    // só sai com o segredo que veio junto da mensagem original.
+    const secret = messageSecret();
+
+    await deliverEvolution(
+      session,
+      webhookUrl,
+      inboundText({
+        id: 'EVO.E2E.2',
+        from: CONTACT,
+        name: 'Joana Evolution',
+        body: 'Pode ser às 14h?',
+        messageSecret: secret,
+      }),
+    );
+    await deliverEvolution(
+      session,
+      webhookUrl,
+      sealedEdit({
+        id: 'EVO.E2E.2.SEAL',
+        from: CONTACT,
+        targetId: 'EVO.E2E.2',
+        body: 'Pode ser às 16h?',
+        secret,
+      }),
+    );
+
+    await page.goto(`/w/${wsId}/whatsapp?aba=conversas`);
+    await page
+      .getByRole('button', { name: /Joana Evolution/ })
+      .first()
+      .click();
+
+    const pane = page.getByRole('region', { name: /Conversa com Joana Evolution/ });
+
+    await expect(pane.getByText('Pode ser às 16h?')).toBeVisible({ timeout: 20_000 });
+    await expect(pane.getByText('Pode ser às 14h?')).toHaveCount(0);
+    await expect(pane.getByText('Mensagem não suportada')).toHaveCount(0);
   });
 
   test('desconectar devolve o QR Code e o cabeçalho avisa', async () => {

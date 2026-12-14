@@ -296,6 +296,68 @@ describe('whatsapp-evolution-payload', () => {
     });
   });
 
+  it('trata a edição cifrada como mudança e guarda o envelope', () => {
+    const delivery = readEvolutionDelivery(
+      upsert({
+        key: { remoteJid: CONTACT, id: 'SEAL1', fromMe: false },
+        message: {
+          messageContextInfo: {},
+          secretEncryptedMessage: {
+            targetMessageKey: { remoteJid: CONTACT, fromMe: false, id: 'BAE5A1B2' },
+            encPayload: 'ZW5jcnlwdGVk',
+            encIv: 'aXZpdml2aXZpdml2',
+            secretEncType: 'MESSAGE_EDIT',
+          },
+        },
+      }),
+    );
+
+    expect(delivery.messages).toEqual([]);
+    expect(delivery.updates[0]).toMatchObject({
+      kind: 'edit',
+      targetId: 'BAE5A1B2',
+      body: '',
+      sealed: {
+        encPayload: 'ZW5jcnlwdGVk',
+        encIv: 'aXZpdml2aXZpdml2',
+        originalSenderJid: CONTACT,
+        editorJid: CONTACT,
+      },
+    });
+  });
+
+  it('guarda o messageSecret da mensagem recebida, que abre a edição depois', () => {
+    const delivery = readEvolutionDelivery(
+      upsert({
+        key: { remoteJid: CONTACT, id: 'SECRET1', fromMe: false },
+        message: {
+          conversation: 'Bom dia!',
+          messageContextInfo: { messageSecret: 'c2VncmVkbw==' },
+        },
+      }),
+    );
+
+    expect(delivery.messages[0]).toMatchObject({
+      waMessageId: 'SECRET1',
+      body: 'Bom dia!',
+      messageSecret: 'c2VncmVkbw==',
+    });
+  });
+
+  it('aceita o segredo serializado como Buffer em JSON', () => {
+    const delivery = readEvolutionDelivery(
+      upsert({
+        key: { remoteJid: CONTACT, id: 'SECRET2', fromMe: false },
+        message: {
+          conversation: 'Boa tarde!',
+          messageContextInfo: { messageSecret: { type: 'Buffer', data: [1, 2, 3] } },
+        },
+      }),
+    );
+
+    expect(delivery.messages[0]?.messageSecret).toBe(Buffer.from([1, 2, 3]).toString('base64'));
+  });
+
   it('descarta o protocolMessage que não é edição nem exclusão', () => {
     const delivery = readEvolutionDelivery(
       upsert({

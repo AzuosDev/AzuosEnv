@@ -10,6 +10,7 @@ import {
   formatWaNumber,
   groupWaMessagesByDay,
   hoursError,
+  interactiveOf,
   isTimeOfDay,
   maxMenuOptions,
   mergeWaMessagePages,
@@ -457,5 +458,53 @@ describe('abas da F20', () => {
       'contatos',
     ]);
     expect(visibleWaTabs('atendente').map((tab) => tab.id)).toEqual(['conversas', 'contatos']);
+  });
+});
+
+describe('interactiveOf', () => {
+  it('lê o menu do bot para a bolha não sair vazia', () => {
+    const menu = interactiveOf(
+      message({
+        type: 'interactive',
+        body: 'Escolha por onde começar:',
+        payload: {
+          kind: 'buttons',
+          header: 'Azuos Dev',
+          body: 'Escolha por onde começar:',
+          footer: 'Sistemas • Automações • Resultados',
+          options: [
+            { id: '1', title: 'Quero um orçamento' },
+            { id: '2', title: 'Conhecer os sistemas' },
+          ],
+        },
+      }),
+    );
+
+    expect(menu).toMatchObject({
+      header: 'Azuos Dev',
+      body: 'Escolha por onde começar:',
+      footer: 'Sistemas • Automações • Resultados',
+    });
+    expect(menu?.options.map((option) => option.title)).toEqual([
+      'Quero um orçamento',
+      'Conhecer os sistemas',
+    ]);
+  });
+
+  it('cai no corpo da mensagem quando o payload não traz texto', () => {
+    const menu = interactiveOf(
+      message({ type: 'interactive', body: 'Quero um orçamento', payload: null }),
+    );
+
+    expect(menu).toMatchObject({ body: 'Quero um orçamento', options: [] });
+  });
+
+  it('não é menu o que não é interativo, nem o menu apagado', () => {
+    expect(interactiveOf(message({ type: 'text', body: 'oi' }))).toBeNull();
+    expect(
+      interactiveOf(
+        message({ type: 'interactive', body: 'Menu', revokedAt: '2026-12-14T12:00:00.000Z' }),
+      ),
+    ).toBeNull();
   });
 });

@@ -1,3 +1,4 @@
+import { createCipheriv, hkdfSync, randomBytes } from 'node:crypto';
 import { expect } from '@playwright/test';
 import { API_URL, nextIp, type AdminApi } from './helpers';
 
@@ -79,6 +80,8 @@ export function inboundText(options: {
   from: string;
   name: string;
   body: string;
+  /** Segredo da mensagem, em base64: é o que abre a edição cifrada dela. */
+  messageSecret?: string;
 }): Record<string, unknown> {
   return {
     event: 'messages.upsert',
@@ -87,7 +90,85 @@ export function inboundText(options: {
       key: { remoteJid: `${options.from}@s.whatsapp.net`, id: options.id, fromMe: false },
       pushName: options.name,
       messageTimestamp: Math.floor(Date.now() / 1000),
-      message: { conversation: options.body },
+      message: {
+        conversation: options.body,
+        messageContextInfo: options.messageSecret
+          ? { messageSecret: options.messageSecret }
+          : undefined,
+      },
+    },
+  };
+}
+
+/** Segredo novo de uma mensagem, do tamanho que o protocolo exige. */
+export function messageSecret(): string {
+  return randomBytes(32).toString('base64');
+}
+
+function varint(value: number): Buffer {
+  const bytes: number[] = [];
+  let rest = value;
+
+  do {
+    const byte = rest & 0x7f;
+
+    rest >>>= 7;
+    bytes.push(rest > 0 ? byte | 0x80 : byte);
+  } while (rest > 0);
+
+  return Buffer.from(bytes);
+}
+
+function lengthField(field: number, content: Buffer): Buffer {
+  return Buffer.concat([varint((field << 3) | 2), varint(content.length), content]);
+}
+
+/**
+ * Edição cifrada, como o WhatsApp manda desde 2025: o texto novo vai num
+ * `Message{ protocolMessage{ MESSAGE_EDIT, editedMessage } }` fechado em
+ * AES-256-GCM, com chave derivada do segredo da mensagem original.
+ */
+export function sealedEdit(options: {
+  id: string;
+  from: string;
+  targetId: string;
+  body: string;
+  secret: string;
+}): Record<string, unknown> {
+  const jid = `${options.from}@s.whatsapp.net`;
+  const info = Buffer.concat([
+    Buffer.from(options.targetId, 'utf8'),
+    Buffer.from(jid, 'utf8'),
+    Buffer.from(jid, 'utf8'),
+    Buffer.from('Message Edit', 'utf8'),
+  ]);
+  const key = Buffer.from(
+    hkdfSync('sha256', Buffer.from(options.secret, 'base64'), Buffer.alloc(0), info, 32),
+  );
+  const iv = randomBytes(12);
+  const cipher = createCipheriv('aes-256-gcm', key, iv);
+  const edited = lengthField(1, Buffer.from(options.body, 'utf8'));
+  const plain = lengthField(
+    12,
+    Buffer.concat([Buffer.from([0x10, 0x0e]), lengthField(14, edited)]),
+  );
+  const sealed = Buffer.concat([cipher.update(plain), cipher.final(), cipher.getAuthTag()]);
+
+  return {
+    event: 'messages.upsert',
+    instance: EVOLUTION_INSTANCE,
+    data: {
+      key: { remoteJid: jid, id: options.id, fromMe: false },
+      messageTimestamp: Math.floor(Date.now() / 1000),
+      message: {
+        messageContextInfo: {},
+        secretEncryptedMessage: {
+          targetMessageKey: { remoteJid: jid, fromMe: false, id: options.targetId },
+          secretEncType: 'MESSAGE_EDIT',
+          encPayload: sealed.toString('base64'),
+          encIv: iv.toString('base64'),
+        },
+      },
     },
   };
 }
