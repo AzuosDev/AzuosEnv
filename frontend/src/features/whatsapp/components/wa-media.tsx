@@ -1,8 +1,23 @@
-import { Download, FileText, MapPin, Pause, Play } from 'lucide-react';
+import { Download, FileText, MapPin, Mic, Pause, Play, User } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import type { WaMessage } from '@/api/types';
 import { Spinner } from '@/components/ui/spinner';
+import { cn } from '@/lib/utils';
 import { downloadWaMedia } from '../api';
+import {
+  cachedWaveform,
+  markWaAudioHeard,
+  nextWaAudioRate,
+  pauseOtherWaAudio,
+  playNextWaAudio,
+  pseudoPeaks,
+  registerWaAudio,
+  waAudioRateLabel,
+  wasWaAudioHeard,
+  waveformOf,
+} from '../wa-audio';
+import { initialsOf } from '../whatsapp-model';
 
 /**
  * Bytes do arquivo da mensagem como URL local. O arquivo vem pela API porque o
@@ -60,6 +75,10 @@ export interface WaMediaProps {
   wsId: string;
   conversationId: string;
   message: WaMessage;
+  /** Horário e checks da bolha; o player do áudio os mostra no próprio rodapé. */
+  meta?: ReactNode;
+  /** Nome do contato, para as iniciais do avatar do áudio recebido. */
+  contactName?: string;
 }
 
 function sizeLabel(bytes: number): string {
@@ -135,13 +154,111 @@ function WaVideoBubble({ wsId, conversationId, message }: WaMediaProps) {
   );
 }
 
-/** Player do áudio: tocar/pausar, posição e duração, sem depender do nativo. */
-function WaAudioBubble({ wsId, conversationId, message }: WaMediaProps) {
+/** Avatar de 40 px com o microfone, ou a pílula de velocidade enquanto toca. */
+function WaAudioAside({
+  outbound,
+  contactName,
+  heard,
+  playing,
+  rate,
+  onRate,
+}: {
+  outbound: boolean;
+  contactName: string;
+  heard: boolean;
+  playing: boolean;
+  rate: number;
+  onRate: () => void;
+}) {
+  if (playing) {
+    return (
+      <button
+        type="button"
+        onClick={onRate}
+        aria-label={`Velocidade do áudio: ${waAudioRateLabel(rate)}`}
+        className="relative flex h-10 min-w-[40px] shrink-0 items-center justify-center rounded-full bg-wa-header px-2 text-[12px] font-semibold text-wa-text before:absolute before:-inset-[2px] before:content-['']"
+      >
+        {waAudioRateLabel(rate)}
+      </button>
+    );
+  }
+
+  return (
+    <span className="relative block h-10 w-10 shrink-0">
+      <span className="flex h-10 w-10 items-center justify-center rounded-full bg-wa-header text-[13px] font-semibold text-wa-muted">
+        {outbound ? (
+          <User className="h-5 w-5" aria-hidden="true" />
+        ) : (
+          initialsOf(contactName || 'Cliente')
+        )}
+      </span>
+      <Mic
+        className={cn(
+          'absolute bottom-0 h-3.5 w-3.5',
+          outbound ? 'left-0' : 'right-0',
+          heard ? 'text-wa-read' : 'text-wa-accent',
+        )}
+        aria-hidden="true"
+      />
+    </span>
+  );
+}
+
+/** Player do áudio no estilo do WhatsApp: onda, posição e velocidade. */
+function WaAudioBubble({ wsId, conversationId, message, meta, contactName = '' }: WaMediaProps) {
   const { url, failed } = useWaBlobUrl(wsId, conversationId, message.id, true);
   const audioRef = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
   const [position, setPosition] = useState(0);
   const [duration, setDuration] = useState(0);
+  const [rate, setRate] = useState(1);
+  const [heard, setHeard] = useState(() => wasWaAudioHeard(message.id));
+  const [peaks, setPeaks] = useState<number[]>(
+    () => cachedWaveform(message.id) ?? pseudoPeaks(message.id),
+  );
+  const outbound = message.direction === 'outbound';
+
+  // Só um áudio toca por vez e, ao terminar, segue para o próximo do mesmo
+  // remetente: o registro guarda este player enquanto a bolha está na tela.
+  useEffect(
+    () =>
+      registerWaAudio(message.id, {
+        sentAt: message.sentAt,
+        direction: message.direction,
+        play: () => {
+          void audioRef.current?.play();
+        },
+        pause: () => {
+          audioRef.current?.pause();
+        },
+      }),
+    [message.id, message.sentAt, message.direction],
+  );
+
+  // A onda real sai do arquivo decodificado uma única vez por mensagem.
+  useEffect(() => {
+    if (!url || cachedWaveform(message.id)) {
+      return;
+    }
+
+    let cancelled = false;
+
+    void fetch(url)
+      .then((response) => response.blob())
+      .then((blob) => waveformOf(message.id, blob))
+      .then((result) => {
+        if (!cancelled) {
+          setPeaks(result);
+        }
+      })
+      .catch(() => {
+        // Sem decodificação, ficam as barras determinísticas do id.
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [url, message.id]);
 
   if (failed) {
     return <p className="text-[13px] text-wa-muted">Não foi possível carregar o áudio.</p>;
@@ -149,63 +266,110 @@ function WaAudioBubble({ wsId, conversationId, message }: WaMediaProps) {
 
   if (!url) {
     return (
-      <div className="flex h-11 items-center">
+      <div className="flex h-[52px] w-[260px] max-w-full items-center">
         <Spinner label="Carregando o áudio" />
       </div>
     );
   }
 
-  const toggle = (): void => {
-    const audio = audioRef.current;
+  const total = Number.isFinite(duration) && duration > 0 ? duration : 0;
+  const progress = total > 0 ? Math.min(1, position / total) : 0;
+  const aside = (
+    <WaAudioAside
+      outbound={outbound}
+      contactName={contactName}
+      heard={heard}
+      playing={playing}
+      rate={rate}
+      onRate={() => {
+        const next = nextWaAudioRate(rate);
 
-    if (!audio) {
-      return;
-    }
+        setRate(next);
 
-    if (audio.paused) {
-      void audio.play();
-    } else {
-      audio.pause();
+        if (audioRef.current) {
+          audioRef.current.playbackRate = next;
+        }
+      }}
+    />
+  );
+
+  const seek = (seconds: number): void => {
+    setPosition(seconds);
+
+    if (audioRef.current) {
+      audioRef.current.currentTime = seconds;
     }
   };
 
   return (
-    <div className="flex min-w-[200px] items-center gap-2">
-      <button
-        type="button"
-        onClick={toggle}
-        aria-label={playing ? 'Pausar o áudio' : 'Tocar o áudio'}
-        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-wa-accent text-wa-panel"
-      >
-        {playing ? (
-          <Pause className="h-4 w-4" aria-hidden="true" />
-        ) : (
-          <Play className="h-4 w-4" aria-hidden="true" />
-        )}
-      </button>
+    <div className="flex w-[300px] max-w-full flex-col">
+      <div className="flex items-center gap-2">
+        {outbound ? null : aside}
 
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <input
-          type="range"
-          min={0}
-          max={Math.max(1, Math.floor(duration))}
-          value={Math.floor(position)}
-          aria-label="Posição do áudio"
-          onChange={(event) => {
+        <button
+          type="button"
+          onClick={() => {
             const audio = audioRef.current;
-            const next = Number(event.target.value);
 
-            setPosition(next);
+            if (!audio) {
+              return;
+            }
 
-            if (audio) {
-              audio.currentTime = next;
+            if (audio.paused) {
+              void audio.play();
+            } else {
+              audio.pause();
             }
           }}
-          className="h-1.5 w-full accent-[var(--wa-accent)]"
-        />
+          aria-label={playing ? 'Pausar o áudio' : 'Tocar o áudio'}
+          className="relative flex h-6 w-6 shrink-0 items-center justify-center text-wa-muted before:absolute before:-inset-[10px] before:content-[''] hover:text-wa-text"
+        >
+          {playing ? (
+            <Pause className="h-6 w-6" aria-hidden="true" />
+          ) : (
+            <Play className="h-6 w-6" aria-hidden="true" />
+          )}
+        </button>
+
+        <div className="relative flex h-[26px] min-w-0 flex-1 items-center gap-[2px]">
+          {peaks.map((peak, index) => (
+            <span
+              key={`${message.id}-${String(index)}`}
+              className={cn(
+                'min-w-[2px] flex-1 rounded-full',
+                index / peaks.length <= progress ? 'bg-wa-accent' : 'bg-wa-muted',
+              )}
+              style={{ height: `${String(Math.round(peak * 100))}%` }}
+            />
+          ))}
+
+          <span
+            className="pointer-events-none absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-wa-accent"
+            style={{ left: `${String(progress * 100)}%` }}
+          />
+
+          <input
+            type="range"
+            min={0}
+            max={Math.max(1, Math.floor(total))}
+            step={1}
+            value={Math.floor(position)}
+            aria-label="Posição do áudio"
+            onChange={(event) => {
+              seek(Number(event.target.value));
+            }}
+            className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+          />
+        </div>
+
+        {outbound ? aside : null}
+      </div>
+
+      <div className="mt-0.5 flex items-center justify-between gap-2">
         <span className="text-[11px] text-wa-muted">
-          {clockLabel(position)} / {clockLabel(duration)}
+          {clockLabel(playing || position > 0 ? position : total)}
         </span>
+        {meta}
       </div>
 
       <audio
@@ -214,6 +378,9 @@ function WaAudioBubble({ wsId, conversationId, message }: WaMediaProps) {
         preload="metadata"
         onPlay={() => {
           setPlaying(true);
+          setHeard(true);
+          markWaAudioHeard(message.id);
+          pauseOtherWaAudio(message.id);
         }}
         onPause={() => {
           setPlaying(false);
@@ -227,6 +394,7 @@ function WaAudioBubble({ wsId, conversationId, message }: WaMediaProps) {
         onEnded={() => {
           setPlaying(false);
           setPosition(0);
+          playNextWaAudio(message.id);
         }}
       >
         <track kind="captions" />
@@ -318,7 +486,7 @@ function WaLocationBubble({ message }: { message: WaMessage }) {
 }
 
 /** Conteúdo da bolha que não é texto puro. */
-export function WaMediaContent({ wsId, conversationId, message }: WaMediaProps) {
+export function WaMediaContent({ wsId, conversationId, message, meta, contactName }: WaMediaProps) {
   if (message.type === 'image' || message.type === 'sticker') {
     return <WaImageBubble wsId={wsId} conversationId={conversationId} message={message} />;
   }
@@ -328,7 +496,15 @@ export function WaMediaContent({ wsId, conversationId, message }: WaMediaProps) 
   }
 
   if (message.type === 'audio') {
-    return <WaAudioBubble wsId={wsId} conversationId={conversationId} message={message} />;
+    return (
+      <WaAudioBubble
+        wsId={wsId}
+        conversationId={conversationId}
+        message={message}
+        meta={meta}
+        contactName={contactName ?? ''}
+      />
+    );
   }
 
   if (message.type === 'document') {

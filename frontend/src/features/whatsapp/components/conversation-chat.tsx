@@ -211,7 +211,7 @@ export function ConversationChat({
         ) : null}
 
         {days.map((day) => (
-          <div key={day.day} className="flex flex-col gap-1.5">
+          <div key={day.day} className="flex flex-col">
             <p className="my-2 self-center rounded-lg bg-wa-panel px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-wa-muted">
               {dayLabel(day.day)}
             </p>
@@ -227,6 +227,7 @@ export function ConversationChat({
                   wsId={wsId}
                   conversationId={conversation.id}
                   message={message}
+                  contactName={name}
                   quoted={message.replyTo ? (byWaId.get(message.replyTo) ?? null) : null}
                   reactions={message.waMessageId ? (reactions.get(message.waMessageId) ?? []) : []}
                   tail={tail}
