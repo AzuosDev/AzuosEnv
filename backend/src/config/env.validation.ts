@@ -18,6 +18,10 @@ export const envValidationSchema = Joi.object({
   // Segredo do tique das tarefas de fundo (POST /api/v1/jobs/tick). Vazio
   // esconde a rota: em host de processo quem agenda é o @Cron.
   JOBS_SECRET: Joi.string().allow('').default(''),
+  // Segredo do resumo diário de prazos por WhatsApp
+  // (POST /api/v1/internal/notifications/daily-digest), chamado pelo crontab da
+  // VPS às 08:00 de America/Fortaleza. Vazio esconde a rota (404).
+  CRON_SECRET: Joi.string().allow('').default(''),
   // Origins allowed on the public form routes (site of Azuos Dev).
   PUBLIC_FORM_ORIGINS: Joi.string().allow('').default(''),
   APP_URL: Joi.string().uri().default('http://localhost:5173'),

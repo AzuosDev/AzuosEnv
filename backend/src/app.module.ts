@@ -45,6 +45,7 @@ import { TrashModule } from './modules/trash/trash.module';
 import { TasksModule } from './modules/tasks/tasks.module';
 import { UsersModule } from './modules/users/users.module';
 import { ViewsModule } from './modules/views/views.module';
+import { WaAlertsModule } from './modules/wa-alerts/wa-alerts.module';
 import { WhatsappModule } from './modules/whatsapp/whatsapp.module';
 import { WhiteboardsModule } from './modules/whiteboards/whiteboards.module';
 import { WorkspacesModule } from './modules/workspaces/workspaces.module';
@@ -119,6 +120,7 @@ import { WorkspacesModule } from './modules/workspaces/workspaces.module';
     IntegrationsModule,
     JobsModule,
     WhatsappModule,
+    WaAlertsModule,
     ImportModule,
   ],
   providers: [

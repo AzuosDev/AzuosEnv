@@ -5,6 +5,7 @@ import {
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { Types } from 'mongoose';
 import { verifyBody } from '../integrations/webhooks/webhook-signature';
 import { WaCredentials } from './providers/whatsapp.provider';
@@ -17,7 +18,10 @@ import { WhatsappContactsService } from './whatsapp-contacts.service';
 import { WhatsappConversationsService } from './whatsapp-conversations.service';
 import { WhatsappMessagesService } from './whatsapp-messages.service';
 import { WaEvolutionDelivery, readEvolutionDelivery } from './whatsapp-evolution-payload';
+import { WA_INBOUND_RECEIVED, WaInboundReceivedEvent } from './whatsapp-events';
+import { brazilNumberVariants } from './whatsapp-jid';
 import { WaWebhookChange, readChanges, readPhoneNumberId } from './whatsapp-payload';
+import { WhatsappTeamNumbersService } from './whatsapp-team-numbers.service';
 
 export interface WaWebhookVerification {
   mode: string | undefined;
@@ -72,6 +76,8 @@ export class WhatsappWebhookService {
     private readonly conversations: WhatsappConversationsService,
     private readonly messages: WhatsappMessagesService,
     private readonly bot: WhatsappBotService,
+    private readonly teamNumbers: WhatsappTeamNumbersService,
+    private readonly events: EventEmitter2,
   ) {}
 
   /** Handshake of the subscription: the challenge comes back in plain text. */
@@ -248,6 +254,17 @@ export class WhatsappWebhookService {
     message: WaWebhookChange['messages'][number],
     profiles: Map<string, string>,
   ): Promise<void> {
+    // Anti-laço: o número de alerta da equipe nunca vira conversa, nunca chega
+    // ao bot e nunca casa com regra. Sem isso o aviso que a equipe recebe
+    // voltaria como mensagem de cliente e geraria outro aviso.
+    // As duas formas do número brasileiro: o perfil pode ter sido salvo com o
+    // nono dígito e o JID chegar sem ele, ou o contrário.
+    if (await this.teamNumbers.isTeamNumber(workspaceId, brazilNumberVariants(message.from))) {
+      this.logger.debug('Mensagem de número de alerta da equipe ignorada.');
+
+      return;
+    }
+
     const contact = await this.contacts.upsertFromInbound(
       workspaceId,
       message.from,
@@ -279,5 +296,16 @@ export class WhatsappWebhookService {
     // Com a conversa já atualizada: a janela de 24 h é lida de `lastInboundAt`,
     // que esta mensagem acabou de abrir.
     await this.bot.handleInbound(updated, stored, credentials);
+
+    // Depois do bot: quem ouve o evento precisa do estado em que ele deixou a
+    // conversa para saber se ainda há alguém esperando a equipe.
+    await this.events.emitAsync(WA_INBOUND_RECEIVED, {
+      workspaceId,
+      conversationId: conversation._id,
+      messageId: stored._id,
+      contactId: contact._id,
+      preview: stored.body,
+      opened: created && !conversation.assigneeId,
+    } satisfies WaInboundReceivedEvent);
   }
 }

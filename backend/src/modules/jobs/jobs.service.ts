@@ -10,6 +10,7 @@ import { RecurrenceScheduler } from '../tasks/recurrence.scheduler';
 import { GoalFoldersService } from '../goals/goal-folders.service';
 import { GoalsService } from '../goals/goals.service';
 import { PurgeService } from '../trash/purge.service';
+import { WaAlertsService } from '../wa-alerts/wa-alerts.service';
 import { WhatsappConnectionMonitor } from '../whatsapp/whatsapp-connection.monitor';
 import { JobRun } from './schemas/job-run.schema';
 
@@ -71,6 +72,7 @@ export class JobsService {
     calendar: CalendarSyncService,
     recurrence: RecurrenceScheduler,
     whatsapp: WhatsappConnectionMonitor,
+    waAlerts: WaAlertsService,
     purge: PurgeService,
     goals: GoalsService,
     goalFolders: GoalFoldersService,
@@ -87,6 +89,7 @@ export class JobsService {
       },
       { name: 'automations', everyMs: 0, run: () => automations.runDueTriggers() },
       { name: 'whatsapp-connections', everyMs: 0, run: () => whatsapp.run() },
+      { name: 'wa-alerts', everyMs: 0, run: () => waAlerts.drain() },
       { name: 'calendar-sync', everyMs: HOUR, run: () => calendar.syncAll() },
       { name: 'recurrence', everyMs: HOUR, run: () => recurrence.rollOverDue() },
       {

@@ -15,6 +15,33 @@ export const WA_MESSAGE_STATUS = 'whatsapp.message.status';
 export const WA_MESSAGE_UPDATED = 'whatsapp.message.updated';
 export const WA_CONVERSATION_UPDATED = 'whatsapp.conversation.updated';
 export const WA_CONNECTION_STATE = 'whatsapp.connection.state';
+export const WA_INBOUND_RECEIVED = 'whatsapp.inbound.received';
+export const WA_CONVERSATION_ASSIGNED = 'whatsapp.conversation.assigned';
+
+/**
+ * Mensagem do cliente já gravada, com a conversa no estado em que o bot a
+ * deixou. Sai uma vez por mensagem que entra e é o que diz à equipe que há algo
+ * esperando: `opened` separa a conversa que acabou de nascer da que já existia.
+ */
+export interface WaInboundReceivedEvent {
+  workspaceId: Types.ObjectId;
+  conversationId: Types.ObjectId;
+  messageId: Types.ObjectId;
+  contactId: Types.ObjectId;
+  preview: string;
+  /** True quando foi esta mensagem que abriu a conversa. */
+  opened: boolean;
+}
+
+/** Conversa que passou a ter dono: o atendente recebeu o atendimento. */
+export interface WaConversationAssignedEvent {
+  workspaceId: Types.ObjectId;
+  conversationId: Types.ObjectId;
+  contactId: Types.ObjectId;
+  assigneeId: Types.ObjectId;
+  /** Quem transferiu; null quando foi o bot. */
+  actorId: Types.ObjectId | null;
+}
 
 export interface WaMessageCreatedEvent {
   workspaceId: Types.ObjectId;

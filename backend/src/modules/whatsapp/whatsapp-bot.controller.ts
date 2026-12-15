@@ -29,13 +29,18 @@ import {
   CreateWaBotRuleDto,
   CreateWaQuickReplyDto,
   SaveWaBotSettingsDto,
+  SaveWaTeamAlertsDto,
   UpdateWaBotRuleDto,
   UpdateWaQuickReplyDto,
   WaOverviewQueryDto,
   WaQuickReplyQueryDto,
 } from './dto/whatsapp-bot.dto';
 import { WaBotRule, WaBotRuleDocument } from './schemas/wa-bot-rule.schema';
-import { WaBotSettings, WaBotSettingsDocument } from './schemas/wa-bot-settings.schema';
+import {
+  WaBotSettings,
+  WaBotSettingsDocument,
+  WaTeamAlerts,
+} from './schemas/wa-bot-settings.schema';
 import { WaQuickReply, WaQuickReplyDocument } from './schemas/wa-quick-reply.schema';
 import { WhatsappAccessService } from './whatsapp-access.service';
 import { WhatsappBotSettingsService } from './whatsapp-bot-settings.service';
@@ -265,5 +270,46 @@ export class WhatsappOverviewController {
     await this.access.require(ctx, 'supervisor');
 
     return this.metrics.overview(ctx, query);
+  }
+}
+
+/**
+ * Avisos de atendimento que a equipe recebe por WhatsApp (Central do WhatsApp >
+ * Equipe). Os toggles são do workspace; o número e os assuntos de cada pessoa
+ * ficam no perfil dela.
+ */
+@ApiTags('whatsapp')
+@ApiBearerAuth()
+@ApiWorkspaceParam()
+@UseGuards(WorkspaceGuard)
+@Controller('workspaces/:wsId/whatsapp/team-alerts')
+export class WhatsappTeamAlertsController {
+  constructor(
+    private readonly access: WhatsappAccessService,
+    private readonly settings: WhatsappBotSettingsService,
+  ) {}
+
+  @Get()
+  @ApiOkResponse({ description: 'Avisos de atendimento da equipe.', type: WaTeamAlerts })
+  async get(@CurrentMembership() membership: RequestMembership): Promise<WaTeamAlerts> {
+    const ctx = ctxOf(membership);
+
+    await this.access.require(ctx, 'gestor');
+
+    return this.settings.teamAlerts(ctx.workspaceId);
+  }
+
+  @Put()
+  @Audit('whatsapp.team-alerts.saved', 'integration')
+  @ApiOkResponse({ description: 'Avisos salvos.', type: WaTeamAlerts })
+  async save(
+    @CurrentMembership() membership: RequestMembership,
+    @Body() dto: SaveWaTeamAlertsDto,
+  ): Promise<WaTeamAlerts> {
+    const ctx = ctxOf(membership);
+
+    await this.access.require(ctx, 'gestor');
+
+    return this.settings.saveTeamAlerts(ctx, dto);
   }
 }

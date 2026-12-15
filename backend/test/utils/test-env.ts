@@ -42,6 +42,8 @@ export const TEST_ENV: Record<string, string> = {
   AI_MONTHLY_TOKEN_BUDGET: '100000',
   // Segredo do tique das tarefas de fundo; a suíte exercita a rota com ele.
   JOBS_SECRET: 'test-jobs-secret',
+  // Segredo do resumo diário por WhatsApp; a suíte exercita a rota com ele.
+  CRON_SECRET: 'test-cron-secret',
 };
 
 export const TEST_DB_NAME = 'azuos-env-test';

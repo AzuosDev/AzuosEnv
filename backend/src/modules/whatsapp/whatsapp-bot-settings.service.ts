@@ -6,6 +6,7 @@ import { WorkspaceMember } from '../workspaces/schemas/workspace-member.schema';
 import {
   CreateWaBotRuleDto,
   SaveWaBotSettingsDto,
+  SaveWaTeamAlertsDto,
   UpdateWaBotRuleDto,
   WaBotRuleActionDto,
   WaBotRuleReplyDto,
@@ -17,8 +18,23 @@ import {
   WaBotRuleDocument,
   WaBotRuleReply,
 } from './schemas/wa-bot-rule.schema';
-import { WaBotSettings, WaBotSettingsDocument } from './schemas/wa-bot-settings.schema';
+import {
+  WaBotSettings,
+  WaBotSettingsDocument,
+  WaTeamAlerts,
+} from './schemas/wa-bot-settings.schema';
+import { DEFAULT_WA_ALERT_COOLDOWN_MINUTES } from '../wa-alerts/wa-alert-fields';
 import { MAX_WA_BUTTONS, MAX_WA_LIST_ROWS, WaMenuKind } from './whatsapp-fields';
+
+/** Avisos de atendimento de um workspace que nunca salvou as configurações. */
+function defaultTeamAlerts(): WaTeamAlerts {
+  return {
+    newConversation: true,
+    transfer: true,
+    awaitingReply: true,
+    cooldownMinutes: DEFAULT_WA_ALERT_COOLDOWN_MINUTES,
+  };
+}
 
 /** Triggers whose `value` carries the thing to match. */
 const VALUE_TRIGGERS = ['keyword', 'contains', 'regex', 'menuOption'] as const;
@@ -56,6 +72,32 @@ export class WhatsappBotSettingsService {
     }
 
     return this.model.create({ workspaceId });
+  }
+
+  /**
+   * Avisos de atendimento da equipe. Moram no mesmo documento das configurações
+   * do bot: é um por workspace e a aba Equipe lê e grava só este pedaço.
+   */
+  async teamAlerts(workspaceId: Types.ObjectId): Promise<WaTeamAlerts> {
+    const settings = await this.find(workspaceId);
+
+    return settings?.teamAlerts ?? defaultTeamAlerts();
+  }
+
+  async saveTeamAlerts(ctx: PermissionContext, dto: SaveWaTeamAlertsDto): Promise<WaTeamAlerts> {
+    const settings = await this.get(ctx.workspaceId);
+    const current = settings.teamAlerts ?? defaultTeamAlerts();
+
+    settings.teamAlerts = {
+      newConversation: dto.newConversation ?? current.newConversation,
+      transfer: dto.transfer ?? current.transfer,
+      awaitingReply: dto.awaitingReply ?? current.awaitingReply,
+      cooldownMinutes: dto.cooldownMinutes ?? current.cooldownMinutes,
+    };
+    settings.updatedBy = ctx.userId;
+    await settings.save();
+
+    return settings.teamAlerts;
   }
 
   /** Minutes an answer of an attendant pauses the bot for; 0 means never. */

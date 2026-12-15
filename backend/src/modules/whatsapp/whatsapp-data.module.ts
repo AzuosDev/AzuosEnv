@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
+import { User, UserSchema } from '../users/schemas/user.schema';
 import {
   WorkspaceMember,
   WorkspaceMemberSchema,
@@ -13,6 +14,7 @@ import { WaConversation, WaConversationSchema } from './schemas/wa-conversation.
 import { WaMessage, WaMessageSchema } from './schemas/wa-message.schema';
 import { WaQuickReply, WaQuickReplySchema } from './schemas/wa-quick-reply.schema';
 import { WhatsappAccessService } from './whatsapp-access.service';
+import { WhatsappTeamNumbersService } from './whatsapp-team-numbers.service';
 
 /**
  * Collections of the whatsapp module. Separate from WhatsappModule so the realtime
@@ -30,9 +32,10 @@ import { WhatsappAccessService } from './whatsapp-access.service';
       { name: WaBotRule.name, schema: WaBotRuleSchema },
       { name: WaQuickReply.name, schema: WaQuickReplySchema },
       { name: WorkspaceMember.name, schema: WorkspaceMemberSchema },
+      { name: User.name, schema: UserSchema },
     ]),
   ],
-  providers: [WhatsappAccessService],
-  exports: [MongooseModule, WhatsappAccessService],
+  providers: [WhatsappAccessService, WhatsappTeamNumbersService],
+  exports: [MongooseModule, WhatsappAccessService, WhatsappTeamNumbersService],
 })
 export class WhatsappDataModule {}

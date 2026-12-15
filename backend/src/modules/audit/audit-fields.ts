@@ -45,6 +45,7 @@ export const AUDIT_ACTIONS = [
   'whatsapp.bot.saved',
   'whatsapp.bot.rule.saved',
   'whatsapp.bot.rule.deleted',
+  'whatsapp.team-alerts.saved',
 ] as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
