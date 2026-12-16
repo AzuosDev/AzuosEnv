@@ -125,7 +125,15 @@ const REASON_TITLES: Record<WaAlertReason, string> = {
   awaitingReply: 'Cliente aguardando resposta',
 };
 
-export function waAlertReasonTitle(reason: WaAlertReason): string {
+/**
+ * Título do aviso. A transferência tem dois donos possíveis: o atendente que
+ * recebeu a conversa e, quando o bot só devolve para a fila, a equipe inteira.
+ */
+export function waAlertReasonTitle(reason: WaAlertReason, toQueue = false): string {
+  if (reason === 'transfer' && toQueue) {
+    return 'Conversa transferida para a equipe';
+  }
+
   return REASON_TITLES[reason];
 }
 
@@ -136,6 +144,8 @@ export interface WaAttendanceAlertText {
   preview: string;
   conversationId: string;
   frontendUrl: string;
+  /** Transferência sem dono: o aviso vai para a fila, não para uma pessoa. */
+  toQueue?: boolean;
 }
 
 export function attendanceAlertText(input: WaAttendanceAlertText): string {
@@ -143,7 +153,7 @@ export function attendanceAlertText(input: WaAttendanceAlertText): string {
   const name = input.contactName.trim().length > 0 ? input.contactName.trim() : 'Contato';
 
   return [
-    `🔔 *${waAlertReasonTitle(input.reason)}*`,
+    `🔔 *${waAlertReasonTitle(input.reason, input.toQueue ?? false)}*`,
     `👤 ${name} (${displayPhone(input.contactWaId)})`,
     `💬 "${previewOf(input.preview)}"`,
     `👉 ${base}/whatsapp/conversas/${input.conversationId}`,

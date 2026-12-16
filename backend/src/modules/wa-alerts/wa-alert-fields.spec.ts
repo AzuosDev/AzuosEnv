@@ -55,6 +55,20 @@ describe('texto dos avisos por WhatsApp', () => {
     );
   });
 
+  it('avisa a equipe quando a transferência não tem dono', () => {
+    const text = attendanceAlertText({
+      reason: 'transfer',
+      contactName: 'Ana Cliente',
+      contactWaId: '5531999990000',
+      preview: 'Quero falar com alguém',
+      conversationId: '665f1f77bcf86cd799439011',
+      frontendUrl: FRONT,
+      toQueue: true,
+    });
+
+    expect(text.startsWith('🔔 *Conversa transferida para a equipe*')).toBe(true);
+  });
+
   it('usa um contato genérico quando o nome está vazio', () => {
     const text = attendanceAlertText({
       reason: 'newConversation',

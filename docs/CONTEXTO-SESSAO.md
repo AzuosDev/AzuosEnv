@@ -1252,3 +1252,12 @@ Próxima etapa (front): `/whatsapp/conversas/:id` e `/t/:customId` abrindo diret
 **Links diretos** — rotas novas `/t/:customId` e `/whatsapp/conversas/:id`, dentro do grupo `_app`: sem sessão o próprio grupo manda para o login com `next` e volta ao link. A tarefa acha o workspace pelo prefixo do id (`AZD-12` → `taskPrefix`); a conversa, que não tem prefixo, é perguntada a cada workspace da conta até um responder (quem não tem acesso ao módulo recebe 404). Não achou: tela **Sem acesso** com saída para a lista de workspaces.
 
 Validação (2026-12-16): front typecheck, lint, 660 unit (77 arquivos) e os 5 e2e novos de `avisos-whatsapp.spec.ts` verdes, inclusive a rolagem horizontal em 360/768/1280.
+
+### Aviso de transferência quando o bot devolve para a fila (sessão de 2026-12-16)
+O aviso de transferência só saía por `whatsapp.conversation.assigned`, que exige um dono: quando o bot roda `transferToHuman` ("Falar com a equipe") a conversa vai para a fila **sem atendente**, e ninguém era avisado. Entra o evento `whatsapp.conversation.handoff`, emitido por `notifyHandoff` no mesmo ponto em que o bot já chamava `notifyNewConversation`, e o ouvinte `onHandoff` avisa todo mundo que alcança a Central com o alerta de Atendimento ligado. O título muda conforme o destino: `Conversa transferida para você` com dono, `Conversa transferida para a equipe` na fila (`waAlertReasonTitle(reason, toQueue)`).
+
+Não duplica: o cooldown da conversa segura o `awaitingReply` que viria logo atrás na mesma mensagem, porque `inCooldown` conta qualquer linha recente da caixa de saída daquela conversa.
+
+A Evolution falsa de `wa-alerts.e2e-spec.ts` agora numera os ids por um contador próprio (`issued`), não por `sent.length`: limpar `sent` no meio do teste repetia `EVO.OUT.1` e estourava o índice único de `wa_messages`.
+
+Validação (2026-12-16): backend build, lint, 298 unit (52 suítes) e e2e completo verdes, com um teste novo em cada camada.

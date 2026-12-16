@@ -307,6 +307,7 @@ export class WhatsappBotService {
 
     if (!conversation.assigneeId) {
       await this.conversations.notifyNewConversation(conversation);
+      await this.conversations.notifyHandoff(conversation);
     }
   }
 
