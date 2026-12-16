@@ -21,8 +21,10 @@ import { WhatsappAccessService } from './whatsapp-access.service';
 import { WhatsappContactsService } from './whatsapp-contacts.service';
 import {
   WA_CONVERSATION_ASSIGNED,
+  WA_CONVERSATION_HANDOFF,
   WA_CONVERSATION_UPDATED,
   WaConversationAssignedEvent,
+  WaConversationHandoffEvent,
   WaConversationUpdatedEvent,
 } from './whatsapp-events';
 import { MAX_WA_SCAN, WaAccessLevel, hasWaLevelAtLeast } from './whatsapp-fields';
@@ -471,6 +473,18 @@ export class WhatsappConversationsService {
     } satisfies WaConversationAssignedEvent);
 
     await this.deliver(conversation, [assigneeId], actorId, 'whatsappAssigned', 'atribuída a você');
+  }
+
+  /**
+   * Conversa devolvida para a fila pelo bot: ninguém ficou com ela, então o
+   * evento sai daqui para a equipe toda ser avisada.
+   */
+  async notifyHandoff(conversation: WaConversationDocument): Promise<void> {
+    await this.events.emitAsync(WA_CONVERSATION_HANDOFF, {
+      workspaceId: conversation.workspaceId,
+      conversationId: conversation._id,
+      contactId: conversation.contactId,
+    } satisfies WaConversationHandoffEvent);
   }
 
   /** New conversation in the queue: everyone who triages it is told. */

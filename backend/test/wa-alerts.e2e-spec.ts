@@ -53,6 +53,8 @@ const instanceStatus: WaInstanceStatus = {
 /** Evolution falsa: guarda o que saiu e pode ser quebrada de propósito. */
 const fakeEvolution = {
   sent: [] as WaOutbound[],
+  /** Ids emitidos, sempre crescendo: limpar `sent` não pode repetir um id. */
+  issued: 0,
   /** Quantas das próximas chamadas de envio devem falhar. */
   failures: 0,
   send: (_credentials: unknown, message: WaOutbound): Promise<string> => {
@@ -63,8 +65,9 @@ const fakeEvolution = {
     }
 
     fakeEvolution.sent.push(message);
+    fakeEvolution.issued += 1;
 
-    return Promise.resolve(`EVO.OUT.${String(fakeEvolution.sent.length)}`);
+    return Promise.resolve(`EVO.OUT.${String(fakeEvolution.issued)}`);
   },
   inboundMedia: () => Promise.resolve(null),
   markRead: (): Promise<void> => Promise.resolve(),
@@ -392,6 +395,45 @@ describe('Avisos da equipe por WhatsApp', () => {
       expect(sent[0].to).toBe('5585988880002');
       expect(sent[0].text).toContain('🔔 *Conversa transferida para você*');
       expect(sent[0].text).toContain(`/whatsapp/conversas/${conversationId}`);
+    });
+
+    it('o bot que larga a conversa na fila avisa a equipe toda', async () => {
+      const fixture = await setup();
+      const botUrl = `/api/v1/workspaces/${fixture.workspace.id}/whatsapp/bot`;
+
+      await withAuth(http().put(botUrl), fixture.owner)
+        .send({
+          enabled: true,
+          welcomeMessage: 'Oi! Aqui é da Azuos Dev.',
+          handoffMessage: 'Já passei para a equipe.',
+        })
+        .expect(200);
+      await withAuth(http().post(`${botUrl}/rules`), fixture.owner)
+        .send({
+          name: 'Falar com a equipe',
+          trigger: { kind: 'contains', value: 'atendente' },
+          reply: { kind: 'none' },
+          actions: [{ kind: 'transferToHuman' }],
+        })
+        .expect(201);
+
+      // A conversa nasce com o bot: o aviso de conversa nova sai e some da fila.
+      await deliver(fixture, 'MSG-1', 'oi');
+      await waitForSent(2);
+      fakeEvolution.sent = [];
+
+      await deliver(fixture, 'MSG-2', 'quero falar com um atendente');
+
+      // Três saídas: a resposta do bot ao cliente e um aviso por pessoa.
+      const sent = await waitForSent(3);
+      const alerts = sent.filter((message) => (message.text ?? '').includes('🔔'));
+
+      expect(alerts.map((message) => message.to).sort()).toEqual([
+        '5585988880001',
+        '5585988880002',
+      ]);
+      expect(alerts[0].text).toContain('🔔 *Conversa transferida para a equipe*');
+      expect(alerts[0].text).toContain(`/whatsapp/conversas/${await conversationIdOf()}`);
     });
 
     it('o cooldown segura o aviso de cliente aguardando', async () => {

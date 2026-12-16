@@ -17,6 +17,7 @@ export const WA_CONVERSATION_UPDATED = 'whatsapp.conversation.updated';
 export const WA_CONNECTION_STATE = 'whatsapp.connection.state';
 export const WA_INBOUND_RECEIVED = 'whatsapp.inbound.received';
 export const WA_CONVERSATION_ASSIGNED = 'whatsapp.conversation.assigned';
+export const WA_CONVERSATION_HANDOFF = 'whatsapp.conversation.handoff';
 
 /**
  * Mensagem do cliente já gravada, com a conversa no estado em que o bot a
@@ -41,6 +42,16 @@ export interface WaConversationAssignedEvent {
   assigneeId: Types.ObjectId;
   /** Quem transferiu; null quando foi o bot. */
   actorId: Types.ObjectId | null;
+}
+
+/**
+ * Conversa que o bot largou na fila: saiu do turno do bot sem ganhar dono. É a
+ * outra metade da transferência, a que não tem um atendente para avisar.
+ */
+export interface WaConversationHandoffEvent {
+  workspaceId: Types.ObjectId;
+  conversationId: Types.ObjectId;
+  contactId: Types.ObjectId;
 }
 
 export interface WaMessageCreatedEvent {

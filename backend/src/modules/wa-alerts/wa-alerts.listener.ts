@@ -20,8 +20,10 @@ import { WhatsappAccessService } from '../whatsapp/whatsapp-access.service';
 import { WhatsappBotSettingsService } from '../whatsapp/whatsapp-bot-settings.service';
 import {
   WA_CONVERSATION_ASSIGNED,
+  WA_CONVERSATION_HANDOFF,
   WA_INBOUND_RECEIVED,
   WaConversationAssignedEvent,
+  WaConversationHandoffEvent,
   WaInboundReceivedEvent,
 } from '../whatsapp/whatsapp-events';
 import { WorkspacesService } from '../workspaces/workspaces.service';
@@ -124,6 +126,29 @@ export class WaAlertsListener {
   }
 
   /**
+   * Transferência sem dono: o bot largou a conversa na fila, então quem é
+   * avisado é todo mundo que atende.
+   */
+  @OnEvent(WA_CONVERSATION_HANDOFF)
+  async onHandoff(event: WaConversationHandoffEvent): Promise<void> {
+    await this.guard(async () => {
+      const alerts = await this.botSettings.teamAlerts(event.workspaceId);
+
+      if (!alerts.transfer) {
+        return;
+      }
+
+      const conversation = await this.conversations.findById(event.conversationId).exec();
+
+      if (!conversation || conversation.assigneeId) {
+        return;
+      }
+
+      await this.attendance(conversation, 'transfer', '');
+    });
+  }
+
+  /**
    * Destinatários do atendimento: o atendente da conversa; sem dono, todo mundo
    * que alcança a Central.
    */
@@ -133,6 +158,7 @@ export class WaAlertsListener {
     preview: string,
     forced?: Types.ObjectId[],
   ): Promise<void> {
+    const toQueue = reason === 'transfer' && !conversation.assigneeId;
     const recipients =
       forced ??
       (conversation.assigneeId
@@ -151,6 +177,7 @@ export class WaAlertsListener {
       preview: preview || (await this.lastInboundPreview(conversation)),
       conversationId: String(conversation._id),
       frontendUrl: this.alerts.frontendUrl(),
+      toQueue,
     });
 
     await this.alerts.queueAlerts(
