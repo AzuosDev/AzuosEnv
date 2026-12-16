@@ -4154,6 +4154,22 @@ export interface paths {
         patch: operations["WhatsappQuickRepliesController_update"];
         trace?: never;
     };
+    "/api/v1/workspaces/{wsId}/whatsapp/team-alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["WhatsappTeamAlertsController_get"];
+        put: operations["WhatsappTeamAlertsController_save"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{wsId}/whatsapp/overview": {
         parameters: {
             query?: never;
@@ -4467,6 +4483,16 @@ export interface components {
             /** @description Membros ativos do workspace. */
             memberIds?: string[];
         };
+        UpdateWhatsappAlertsDto: {
+            /** @description Atendimento da Central do WhatsApp. */
+            attendance?: boolean;
+            /** @description Tarefas atribuídas a você. */
+            assigned?: boolean;
+            /** @description Menções em comentários. */
+            mentions?: boolean;
+            /** @description Resumo diário de prazos. */
+            dueDates?: boolean;
+        };
         UpdateProfileDto: {
             /** @example Felipe Souza */
             name?: string;
@@ -4482,6 +4508,18 @@ export interface components {
             locale?: string;
             /** @enum {string} */
             theme?: "dark" | "light" | "system";
+            /**
+             * @description WhatsApp para alertas, em E.164; string vazia desliga os avisos.
+             * @example +5585999990000
+             */
+            whatsappAlertPhone?: string;
+            whatsappAlerts?: components["schemas"]["UpdateWhatsappAlertsDto"];
+        };
+        WhatsappAlertsDto: {
+            attendance: boolean;
+            assigned: boolean;
+            mentions: boolean;
+            dueDates: boolean;
         };
         AuthUserDto: {
             id: string;
@@ -4510,6 +4548,12 @@ export interface components {
              *     ]
              */
             authProviders: ("password" | "google")[];
+            /**
+             * @description WhatsApp para alertas, em E.164; vazio desliga.
+             * @example
+             */
+            whatsappAlertPhone: string;
+            whatsappAlerts: components["schemas"]["WhatsappAlertsDto"];
             /** Format: date-time */
             lastLoginAt?: string;
             /** Format: date-time */
@@ -5659,7 +5703,7 @@ export interface components {
             /** @description Who receives the entry; never the actor. */
             userId: components["schemas"]["ObjectId"];
             /** @enum {string} */
-            type: "invited" | "overdue" | "assigned" | "mentioned" | "commented" | "statusChanged" | "dueSoon" | "reminder" | "commentAssigned" | "automation" | "chatMention" | "chatMessage" | "formSubmitted" | "aiSummary" | "whatsappMessage" | "whatsappAssigned" | "whatsappConnection";
+            type: "invited" | "assigned" | "overdue" | "mentioned" | "commented" | "statusChanged" | "dueSoon" | "reminder" | "commentAssigned" | "automation" | "chatMention" | "chatMessage" | "formSubmitted" | "aiSummary" | "whatsappMessage" | "whatsappAssigned" | "whatsappConnection";
             /** @enum {string} */
             entityType: "message" | "comment" | "workspace" | "task" | "reminder" | "whatsappConversation";
             entityId: components["schemas"]["ObjectId"];
@@ -6706,7 +6750,7 @@ export interface components {
             /** @description Identifies the event instance; the due-date cron uses it to avoid refiring. */
             eventId: string;
             /** @enum {string} */
-            status: "success" | "skipped" | "failed";
+            status: "failed" | "success" | "skipped";
             error: string | null;
             actionsExecuted: number;
             durationMs: number;
@@ -7629,7 +7673,7 @@ export interface components {
                 [key: string]: unknown;
             };
             /** @enum {string} */
-            status: "success" | "pending" | "failed";
+            status: "pending" | "failed" | "success";
             attempts: number;
             statusCode: number | null;
             error: string | null;
@@ -7838,7 +7882,7 @@ export interface components {
             /** @description waMessageId of the quoted message. */
             replyTo: string | null;
             /** @enum {string} */
-            status: "read" | "delivered" | "pending" | "sent" | "failed";
+            status: "pending" | "sent" | "failed" | "read" | "delivered";
             error: components["schemas"]["WaMessageError"] | null;
             /** @description Member who sent it; null on an inbound message or on a bot answer. */
             authorId: components["schemas"]["ObjectId"] | null;
@@ -8045,6 +8089,16 @@ export interface components {
             holidays: components["schemas"]["WaHoliday"][];
             awayMessage: string;
         };
+        WaTeamAlerts: {
+            /** @description Conversa nova entrou na Central. */
+            newConversation: boolean;
+            /** @description Conversa transferida para um atendente. */
+            transfer: boolean;
+            /** @description Mensagem nova do cliente esperando resposta. */
+            awaitingReply: boolean;
+            /** @description Minutos sem repetir aviso da mesma conversa. */
+            cooldownMinutes: number;
+        };
         WaBotSettings: {
             workspaceId: components["schemas"]["ObjectId"];
             enabled: boolean;
@@ -8057,6 +8111,7 @@ export interface components {
             closingMessage: string;
             ai: components["schemas"]["WaBotAi"];
             hours: components["schemas"]["WaBotHours"];
+            teamAlerts: components["schemas"]["WaTeamAlerts"];
             updatedBy: components["schemas"]["ObjectId"] | null;
         };
         WaMenuOptionDto: {
@@ -8266,6 +8321,16 @@ export interface components {
             mediaMime?: string;
             filename?: string;
         };
+        SaveWaTeamAlertsDto: {
+            /** @description Avisar quando uma conversa nova entra. */
+            newConversation?: boolean;
+            /** @description Avisar o atendente que recebeu a conversa. */
+            transfer?: boolean;
+            /** @description Avisar quando o cliente escreve e fica esperando. */
+            awaitingReply?: boolean;
+            /** @description Minutos sem repetir aviso da mesma conversa (padrão 10). */
+            cooldownMinutes?: number;
+        };
         WaStatusCountsDto: {
             open: number;
             waiting: number;
@@ -8387,7 +8452,7 @@ export interface operations {
                 limit?: number;
                 /** @description Cursor retornado em nextCursor. */
                 cursor?: string;
-                action?: "workspace.updated" | "workspace.deleted" | "workspace.ownership.transferred" | "workspace.exported" | "workspace.imported" | "member.role.changed" | "member.deactivated" | "invite.created" | "invite.revoked" | "team.deleted" | "resource.purged" | "integration.github.created" | "integration.github.updated" | "integration.github.deleted" | "integration.google.disconnected" | "webhook.created" | "webhook.updated" | "webhook.deleted" | "webhook.redelivered" | "integration.google.calendar.changed" | "whatsapp.connection.saved" | "whatsapp.connection.tested" | "whatsapp.connection.connected" | "whatsapp.connection.adopted" | "whatsapp.connection.disconnected" | "whatsapp.connection.restarted" | "whatsapp.access.changed" | "whatsapp.bot.saved" | "whatsapp.bot.rule.saved" | "whatsapp.bot.rule.deleted";
+                action?: "workspace.updated" | "workspace.deleted" | "workspace.ownership.transferred" | "workspace.exported" | "workspace.imported" | "member.role.changed" | "member.deactivated" | "invite.created" | "invite.revoked" | "team.deleted" | "resource.purged" | "integration.github.created" | "integration.github.updated" | "integration.github.deleted" | "integration.google.disconnected" | "webhook.created" | "webhook.updated" | "webhook.deleted" | "webhook.redelivered" | "integration.google.calendar.changed" | "whatsapp.connection.saved" | "whatsapp.connection.tested" | "whatsapp.connection.connected" | "whatsapp.connection.adopted" | "whatsapp.connection.disconnected" | "whatsapp.connection.restarted" | "whatsapp.access.changed" | "whatsapp.bot.saved" | "whatsapp.bot.rule.saved" | "whatsapp.bot.rule.deleted" | "whatsapp.team-alerts.saved";
                 actorId?: string;
             };
             header?: never;
@@ -17934,6 +17999,56 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WaQuickReply"];
+                };
+            };
+        };
+    };
+    WhatsappTeamAlertsController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace do recurso. */
+                wsId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Avisos de atendimento da equipe. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WaTeamAlerts"];
+                };
+            };
+        };
+    };
+    WhatsappTeamAlertsController_save: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace do recurso. */
+                wsId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveWaTeamAlertsDto"];
+            };
+        };
+        responses: {
+            /** @description Avisos salvos. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WaTeamAlerts"];
                 };
             };
         };

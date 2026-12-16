@@ -8,6 +8,7 @@ import { toast } from '@/components/ui/toast';
 import { membersQuery } from '@/features/settings/api';
 import { grantWaAccess, revokeWaAccess, waAccessQuery } from '../api';
 import { WA_LEVELS, WA_LEVEL_LABEL, initialsOf } from '../whatsapp-model';
+import { TeamAlertsCard } from './team-alerts-card';
 
 export interface TeamTabProps {
   wsId: string;
@@ -60,6 +61,8 @@ export function TeamTab({ wsId }: TeamTabProps) {
       <p className="text-[13px] text-wa-muted">
         Quem não tem nível não enxerga o módulo. Dono e administrador são gestores pelo cargo.
       </p>
+
+      <TeamAlertsCard wsId={wsId} />
 
       <ul className="flex flex-col overflow-hidden rounded-2xl border border-wa-line bg-wa-panel">
         {(access.data ?? []).map((entry) => {
