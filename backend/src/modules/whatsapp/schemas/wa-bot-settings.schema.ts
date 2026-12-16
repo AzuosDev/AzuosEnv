@@ -1,12 +1,39 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument, Types } from 'mongoose';
 import { baseSchemaOptions } from '../../../common/schemas/base-schema-options';
+import { DEFAULT_WA_ALERT_COOLDOWN_MINUTES } from '../../wa-alerts/wa-alert-fields';
 import {
   DEFAULT_WA_AI_ANSWER_CHARS,
   DEFAULT_WA_BOT_PAUSE_MINUTES,
   WA_MENU_KINDS,
   WaMenuKind,
 } from '../whatsapp-fields';
+
+/**
+ * Avisos de atendimento que a equipe recebe por WhatsApp. São gerais do
+ * workspace (aba Equipe da Central); cada pessoa ainda decide no próprio perfil
+ * se quer receber avisos de atendimento.
+ */
+@Schema({ _id: false })
+export class WaTeamAlerts {
+  /** Conversa nova entrou na Central. */
+  @Prop({ type: Boolean, default: true })
+  newConversation: boolean;
+
+  /** Conversa transferida para um atendente. */
+  @Prop({ type: Boolean, default: true })
+  transfer: boolean;
+
+  /** Mensagem nova do cliente esperando resposta. */
+  @Prop({ type: Boolean, default: true })
+  awaitingReply: boolean;
+
+  /** Minutos sem repetir aviso da mesma conversa. */
+  @Prop({ type: Number, default: DEFAULT_WA_ALERT_COOLDOWN_MINUTES })
+  cooldownMinutes: number;
+}
+
+export const WaTeamAlertsSchema = SchemaFactory.createForClass(WaTeamAlerts);
 
 /** One button or one row of the interactive menu. */
 @Schema({ _id: false })
@@ -158,6 +185,9 @@ export class WaBotSettings {
 
   @Prop({ type: WaBotHoursSchema, default: () => ({}) })
   hours: WaBotHours;
+
+  @Prop({ type: WaTeamAlertsSchema, default: () => ({}) })
+  teamAlerts: WaTeamAlerts;
 
   @Prop({ type: Types.ObjectId, ref: 'User', default: null })
   updatedBy: Types.ObjectId | null;

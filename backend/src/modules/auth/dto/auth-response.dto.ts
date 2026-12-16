@@ -1,5 +1,20 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
+/** Toggles de "WhatsApp para alertas" do perfil. */
+export class WhatsappAlertsDto {
+  @ApiProperty()
+  attendance: boolean;
+
+  @ApiProperty()
+  assigned: boolean;
+
+  @ApiProperty()
+  mentions: boolean;
+
+  @ApiProperty()
+  dueDates: boolean;
+}
+
 /** Usuário autenticado como ele chega ao front. */
 export class AuthUserDto {
   @ApiProperty()
@@ -30,6 +45,12 @@ export class AuthUserDto {
     example: ['password'],
   })
   authProviders: string[];
+
+  @ApiProperty({ description: 'WhatsApp para alertas, em E.164; vazio desliga.', example: '' })
+  whatsappAlertPhone: string;
+
+  @ApiProperty({ type: WhatsappAlertsDto })
+  whatsappAlerts: WhatsappAlertsDto;
 
   @ApiPropertyOptional({ format: 'date-time' })
   lastLoginAt?: string;

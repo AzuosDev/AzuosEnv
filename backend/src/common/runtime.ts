@@ -20,3 +20,19 @@ export function schedulersEnabled(): boolean {
 export function isServerless(): boolean {
   return Boolean(process.env.VERCEL);
 }
+
+/**
+ * Trabalho que precisa terminar depois da resposta. Na Vercel a função pode ser
+ * congelada assim que o 200 sai, então quem segura a instância é o `waitUntil`
+ * do runtime; fora dela o processo continua vivo e basta deixar a promessa
+ * correndo. Em nenhum dos dois casos o chamador espera.
+ */
+export function runAfterResponse(work: Promise<unknown>): void {
+  if (!isServerless()) {
+    return;
+  }
+
+  // Import tardio: fora da Vercel o pacote nunca é carregado, e no cold start
+  // ele só entra quando há mesmo trabalho de fundo.
+  void import('@vercel/functions').then(({ waitUntil }) => waitUntil(work)).catch(() => undefined);
+}

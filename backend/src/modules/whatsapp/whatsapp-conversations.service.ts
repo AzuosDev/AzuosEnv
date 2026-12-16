@@ -19,7 +19,12 @@ import { WaConversation, WaConversationDocument } from './schemas/wa-conversatio
 import { WaMessage, WaMessageDocument } from './schemas/wa-message.schema';
 import { WhatsappAccessService } from './whatsapp-access.service';
 import { WhatsappContactsService } from './whatsapp-contacts.service';
-import { WA_CONVERSATION_UPDATED, WaConversationUpdatedEvent } from './whatsapp-events';
+import {
+  WA_CONVERSATION_ASSIGNED,
+  WA_CONVERSATION_UPDATED,
+  WaConversationAssignedEvent,
+  WaConversationUpdatedEvent,
+} from './whatsapp-events';
 import { MAX_WA_SCAN, WaAccessLevel, hasWaLevelAtLeast } from './whatsapp-fields';
 
 /**
@@ -447,12 +452,24 @@ export class WhatsappConversationsService {
     } satisfies WaConversationUpdatedEvent);
   }
 
-  /** Inbox entry for whoever answers the conversation. */
+  /**
+   * Inbox entry for whoever answers the conversation. É também o único lugar por
+   * onde passa toda transferência (a da tela e a da regra do bot), então o
+   * evento de domínio da atribuição sai daqui.
+   */
   async notifyAssignee(
     conversation: WaConversationDocument,
     assigneeId: Types.ObjectId,
     actorId: Types.ObjectId | null,
   ): Promise<void> {
+    await this.events.emitAsync(WA_CONVERSATION_ASSIGNED, {
+      workspaceId: conversation.workspaceId,
+      conversationId: conversation._id,
+      contactId: conversation.contactId,
+      assigneeId,
+      actorId,
+    } satisfies WaConversationAssignedEvent);
+
     await this.deliver(conversation, [assigneeId], actorId, 'whatsappAssigned', 'atribuída a você');
   }
 

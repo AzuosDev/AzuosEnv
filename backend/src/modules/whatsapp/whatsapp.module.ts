@@ -32,6 +32,7 @@ import {
   WhatsappBotController,
   WhatsappOverviewController,
   WhatsappQuickRepliesController,
+  WhatsappTeamAlertsController,
 } from './whatsapp-bot.controller';
 import {
   WhatsappAccessController,
@@ -66,6 +67,7 @@ import {
     WhatsappContactsController,
     WhatsappBotController,
     WhatsappQuickRepliesController,
+    WhatsappTeamAlertsController,
     WhatsappOverviewController,
     WhatsappWebhookController,
     WhatsappEvolutionWebhookController,
@@ -87,6 +89,13 @@ import {
     WhatsappTasksService,
     WhatsappWebhookService,
   ],
-  exports: [WhatsappWebhookService, WhatsappConnectionMonitor],
+  exports: [
+    WhatsappWebhookService,
+    WhatsappConnectionMonitor,
+    WhatsappConnectionsService,
+    WhatsappBotSettingsService,
+    WhatsappProviders,
+    WhatsappDataModule,
+  ],
 })
 export class WhatsappModule {}

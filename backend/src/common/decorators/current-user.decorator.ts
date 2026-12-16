@@ -11,6 +11,9 @@ export interface AuthenticatedUser {
   theme: string;
   /** Ways this account can sign in: `password`, `google` or both. */
   authProviders: string[];
+  /** "WhatsApp para alertas" do perfil, em E.164; vazio desliga os avisos. */
+  whatsappAlertPhone: string;
+  whatsappAlerts: { attendance: boolean; assigned: boolean; mentions: boolean; dueDates: boolean };
   lastLoginAt?: Date;
   createdAt?: Date;
   updatedAt?: Date;

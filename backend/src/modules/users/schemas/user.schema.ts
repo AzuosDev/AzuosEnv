@@ -2,6 +2,29 @@ import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { ApiHideProperty } from '@nestjs/swagger';
 import { HydratedDocument } from 'mongoose';
 import { baseSchemaOptions } from '../../../common/schemas/base-schema-options';
+import { WaAlertTopics, defaultWaAlertTopics } from '../../wa-alerts/wa-alert-fields';
+
+/** Assuntos dos avisos por WhatsApp; cada um é um toggle do perfil. */
+@Schema({ _id: false })
+export class UserWhatsappAlerts implements WaAlertTopics {
+  /** Atendimento da Central: conversa nova, transferência e cliente esperando. */
+  @Prop({ type: Boolean, default: true })
+  attendance: boolean;
+
+  /** Tarefa atribuída ao usuário. */
+  @Prop({ type: Boolean, default: true })
+  assigned: boolean;
+
+  /** Menção em comentário. */
+  @Prop({ type: Boolean, default: true })
+  mentions: boolean;
+
+  /** Resumo diário dos prazos. */
+  @Prop({ type: Boolean, default: true })
+  dueDates: boolean;
+}
+
+export const UserWhatsappAlertsSchema = SchemaFactory.createForClass(UserWhatsappAlerts);
 
 export const USER_THEMES = ['dark', 'light', 'system'] as const;
 export type UserTheme = (typeof USER_THEMES)[number];
@@ -44,6 +67,16 @@ export class User {
 
   @Prop({ type: String, enum: USER_THEMES, default: DEFAULT_THEME })
   theme: UserTheme;
+
+  /**
+   * "WhatsApp para alertas": número em E.164, só dígitos. Vazio desliga todo
+   * aviso por WhatsApp para esta conta.
+   */
+  @Prop({ type: String, default: '', trim: true, index: true })
+  whatsappAlertPhone: string;
+
+  @Prop({ type: UserWhatsappAlertsSchema, default: () => defaultWaAlertTopics() })
+  whatsappAlerts: UserWhatsappAlerts;
 
   @Prop()
   lastLoginAt?: Date;

@@ -18,6 +18,10 @@ import {
 } from 'class-validator';
 import { PaginationQueryDto } from '../../../common/pagination/pagination-query.dto';
 import {
+  DEFAULT_WA_ALERT_COOLDOWN_MINUTES,
+  MAX_WA_ALERT_COOLDOWN_MINUTES,
+} from '../../wa-alerts/wa-alert-fields';
+import {
   MAX_WA_AI_ANSWER_CHARS,
   MAX_WA_BOT_PAUSE_MINUTES,
   MAX_WA_KNOWLEDGE_CHARS,
@@ -511,4 +515,35 @@ export class WaOverviewQueryDto {
   @IsOptional()
   @IsDateString()
   to?: string;
+}
+
+/** Toggles gerais de aviso de atendimento (Central do WhatsApp > Equipe). */
+export class SaveWaTeamAlertsDto {
+  @ApiPropertyOptional({ description: 'Avisar quando uma conversa nova entra.' })
+  @IsOptional()
+  @IsBoolean()
+  newConversation?: boolean;
+
+  @ApiPropertyOptional({ description: 'Avisar o atendente que recebeu a conversa.' })
+  @IsOptional()
+  @IsBoolean()
+  transfer?: boolean;
+
+  @ApiPropertyOptional({ description: 'Avisar quando o cliente escreve e fica esperando.' })
+  @IsOptional()
+  @IsBoolean()
+  awaitingReply?: boolean;
+
+  @ApiPropertyOptional({
+    description: `Minutos sem repetir aviso da mesma conversa (padrão ${String(
+      DEFAULT_WA_ALERT_COOLDOWN_MINUTES,
+    )}).`,
+    minimum: 0,
+    maximum: MAX_WA_ALERT_COOLDOWN_MINUTES,
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(MAX_WA_ALERT_COOLDOWN_MINUTES)
+  cooldownMinutes?: number;
 }

@@ -78,6 +78,7 @@ describe('POST /api/v1/jobs/tick', () => {
       'notifications',
       'automations',
       'whatsapp-connections',
+      'wa-alerts',
     ]);
   });
 });

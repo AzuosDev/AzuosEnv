@@ -7,6 +7,7 @@ import { IntegrationsModule } from '../integrations/integrations.module';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { TasksModule } from '../tasks/tasks.module';
 import { TrashModule } from '../trash/trash.module';
+import { WaAlertsModule } from '../wa-alerts/wa-alerts.module';
 import { WhatsappModule } from '../whatsapp/whatsapp.module';
 import { JobsController } from './jobs.controller';
 import { JobsService } from './jobs.service';
@@ -27,6 +28,7 @@ import { JobRun, JobRunSchema } from './schemas/job-run.schema';
     TasksModule,
     TrashModule,
     WhatsappModule,
+    WaAlertsModule,
   ],
   controllers: [JobsController],
   providers: [JobsService],

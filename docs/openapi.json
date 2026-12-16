@@ -61,7 +61,8 @@
                 "whatsapp.access.changed",
                 "whatsapp.bot.saved",
                 "whatsapp.bot.rule.saved",
-                "whatsapp.bot.rule.deleted"
+                "whatsapp.bot.rule.deleted",
+                "whatsapp.team-alerts.saved"
               ]
             }
           },
@@ -18680,6 +18681,88 @@
         ]
       }
     },
+    "/api/v1/workspaces/{wsId}/whatsapp/team-alerts": {
+      "get": {
+        "operationId": "WhatsappTeamAlertsController_get",
+        "parameters": [
+          {
+            "name": "wsId",
+            "required": true,
+            "in": "path",
+            "description": "Workspace do recurso.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-fA-F]{24}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Avisos de atendimento da equipe.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WaTeamAlerts"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "whatsapp"
+        ]
+      },
+      "put": {
+        "operationId": "WhatsappTeamAlertsController_save",
+        "parameters": [
+          {
+            "name": "wsId",
+            "required": true,
+            "in": "path",
+            "description": "Workspace do recurso.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-fA-F]{24}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveWaTeamAlertsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Avisos salvos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WaTeamAlerts"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "whatsapp"
+        ]
+      }
+    },
     "/api/v1/workspaces/{wsId}/whatsapp/overview": {
       "get": {
         "operationId": "WhatsappOverviewController_overview",
@@ -19646,6 +19729,27 @@
           }
         }
       },
+      "UpdateWhatsappAlertsDto": {
+        "type": "object",
+        "properties": {
+          "attendance": {
+            "type": "boolean",
+            "description": "Atendimento da Central do WhatsApp."
+          },
+          "assigned": {
+            "type": "boolean",
+            "description": "Tarefas atribuídas a você."
+          },
+          "mentions": {
+            "type": "boolean",
+            "description": "Menções em comentários."
+          },
+          "dueDates": {
+            "type": "boolean",
+            "description": "Resumo diário de prazos."
+          }
+        }
+      },
       "UpdateProfileDto": {
         "type": "object",
         "properties": {
@@ -19681,8 +19785,39 @@
               "system"
             ],
             "type": "string"
+          },
+          "whatsappAlertPhone": {
+            "type": "string",
+            "description": "WhatsApp para alertas, em E.164; string vazia desliga os avisos.",
+            "example": "+5585999990000"
+          },
+          "whatsappAlerts": {
+            "$ref": "#/components/schemas/UpdateWhatsappAlertsDto"
           }
         }
+      },
+      "WhatsappAlertsDto": {
+        "type": "object",
+        "properties": {
+          "attendance": {
+            "type": "boolean"
+          },
+          "assigned": {
+            "type": "boolean"
+          },
+          "mentions": {
+            "type": "boolean"
+          },
+          "dueDates": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "attendance",
+          "assigned",
+          "mentions",
+          "dueDates"
+        ]
       },
       "AuthUserDto": {
         "type": "object",
@@ -19734,6 +19869,14 @@
               ]
             }
           },
+          "whatsappAlertPhone": {
+            "type": "string",
+            "description": "WhatsApp para alertas, em E.164; vazio desliga.",
+            "example": ""
+          },
+          "whatsappAlerts": {
+            "$ref": "#/components/schemas/WhatsappAlertsDto"
+          },
           "lastLoginAt": {
             "type": "string",
             "format": "date-time"
@@ -19754,7 +19897,9 @@
           "timezone",
           "locale",
           "theme",
-          "authProviders"
+          "authProviders",
+          "whatsappAlertPhone",
+          "whatsappAlerts"
         ]
       },
       "SetPasswordDto": {
@@ -23584,8 +23729,8 @@
           "type": {
             "enum": [
               "invited",
-              "overdue",
               "assigned",
+              "overdue",
               "mentioned",
               "commented",
               "statusChanged",
@@ -27257,9 +27402,9 @@
           "status": {
             "type": "string",
             "enum": [
+              "failed",
               "success",
-              "skipped",
-              "failed"
+              "skipped"
             ]
           },
           "error": {
@@ -30485,9 +30630,9 @@
           },
           "status": {
             "enum": [
-              "success",
               "pending",
-              "failed"
+              "failed",
+              "success"
             ],
             "type": "string"
           },
@@ -31135,11 +31280,11 @@
           },
           "status": {
             "enum": [
-              "read",
-              "delivered",
               "pending",
               "sent",
-              "failed"
+              "failed",
+              "read",
+              "delivered"
             ],
             "type": "string"
           },
@@ -31835,6 +31980,33 @@
           "awayMessage"
         ]
       },
+      "WaTeamAlerts": {
+        "type": "object",
+        "properties": {
+          "newConversation": {
+            "type": "boolean",
+            "description": "Conversa nova entrou na Central."
+          },
+          "transfer": {
+            "type": "boolean",
+            "description": "Conversa transferida para um atendente."
+          },
+          "awaitingReply": {
+            "type": "boolean",
+            "description": "Mensagem nova do cliente esperando resposta."
+          },
+          "cooldownMinutes": {
+            "type": "number",
+            "description": "Minutos sem repetir aviso da mesma conversa."
+          }
+        },
+        "required": [
+          "newConversation",
+          "transfer",
+          "awaitingReply",
+          "cooldownMinutes"
+        ]
+      },
       "WaBotSettings": {
         "type": "object",
         "properties": {
@@ -31867,6 +32039,9 @@
           "hours": {
             "$ref": "#/components/schemas/WaBotHours"
           },
+          "teamAlerts": {
+            "$ref": "#/components/schemas/WaTeamAlerts"
+          },
           "updatedBy": {
             "nullable": true,
             "type": "object",
@@ -31887,6 +32062,7 @@
           "closingMessage",
           "ai",
           "hours",
+          "teamAlerts",
           "updatedBy"
         ]
       },
@@ -32663,6 +32839,29 @@
             "type": "string",
             "minLength": 0,
             "maxLength": 200
+          }
+        }
+      },
+      "SaveWaTeamAlertsDto": {
+        "type": "object",
+        "properties": {
+          "newConversation": {
+            "type": "boolean",
+            "description": "Avisar quando uma conversa nova entra."
+          },
+          "transfer": {
+            "type": "boolean",
+            "description": "Avisar o atendente que recebeu a conversa."
+          },
+          "awaitingReply": {
+            "type": "boolean",
+            "description": "Avisar quando o cliente escreve e fica esperando."
+          },
+          "cooldownMinutes": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1440,
+            "description": "Minutos sem repetir aviso da mesma conversa (padrão 10)."
           }
         }
       },

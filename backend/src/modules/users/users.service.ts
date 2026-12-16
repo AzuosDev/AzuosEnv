@@ -9,6 +9,7 @@ import { forgetCachedUser } from '../auth/user-cache';
 import { Model, Types } from 'mongoose';
 import { AuthenticatedUser } from '../../common/decorators/current-user.decorator';
 import { escapeRegex } from '../../common/utils/regex';
+import { digitsOf, topicsOf } from '../wa-alerts/wa-alert-fields';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { AuthProvider, User, UserDocument } from './schemas/user.schema';
 
@@ -53,6 +54,8 @@ export function toAuthenticatedUser(user: UserDocument): AuthenticatedUser {
     locale: user.locale,
     theme: user.theme,
     authProviders: user.authProviders ?? ['password'],
+    whatsappAlertPhone: user.whatsappAlertPhone ?? '',
+    whatsappAlerts: topicsOf(user.whatsappAlerts),
     lastLoginAt: user.lastLoginAt,
     createdAt: user.get('createdAt') as Date | undefined,
     updatedAt: user.get('updatedAt') as Date | undefined,
@@ -277,6 +280,9 @@ export class UsersService {
   async updateProfile(id: string, dto: UpdateProfileDto): Promise<UserDocument> {
     const user = await this.getById(id);
 
+    // Lido antes do Object.assign: depois dele o subdocumento já é o do corpo.
+    const topics = topicsOf(user.whatsappAlerts);
+
     // The DTO instance carries every optional field, so the unset ones must not overwrite.
     Object.assign(
       user,
@@ -286,6 +292,22 @@ export class UsersService {
     // An empty avatarUrl removes the picture: the initials take over again.
     if (dto.avatarUrl === '') {
       user.avatarUrl = undefined;
+    }
+
+    // O número vai para o banco só com dígitos: é assim que o provedor o recebe
+    // e é assim que o anti-laço do webhook o compara.
+    if (dto.whatsappAlertPhone !== undefined) {
+      user.whatsappAlertPhone = digitsOf(dto.whatsappAlertPhone);
+    }
+
+    // Só os toggles presentes no corpo mudam; o resto fica como estava.
+    if (dto.whatsappAlerts) {
+      user.whatsappAlerts = {
+        ...topics,
+        ...Object.fromEntries(
+          Object.entries(dto.whatsappAlerts).filter(([, value]) => value !== undefined),
+        ),
+      };
     }
 
     forgetCachedUser(id);
