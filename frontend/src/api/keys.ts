@@ -153,6 +153,8 @@ export const queryKeys = {
   waAccess: (workspaceId: string) => ['workspaces', workspaceId, 'whatsapp', 'access'] as const,
   waMyAccess: (workspaceId: string) =>
     ['workspaces', workspaceId, 'whatsapp', 'access', 'me'] as const,
+  waTeamAlerts: (workspaceId: string) =>
+    ['workspaces', workspaceId, 'whatsapp', 'team-alerts'] as const,
   waConnection: (workspaceId: string) =>
     ['workspaces', workspaceId, 'whatsapp', 'connection'] as const,
   waQrCode: (workspaceId: string) =>

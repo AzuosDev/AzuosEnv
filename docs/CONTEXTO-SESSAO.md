@@ -1245,3 +1245,10 @@ Env: só `CRON_SECRET` entrou (`.env.example` atualizado); os links usam o `FRON
 Validação (2026-12-15): backend build, lint, 297 unit (52 suítes) e 456 e2e (28 suítes) verdes, inclusive os 22 testes novos de `wa-alerts.e2e-spec.ts`; `docs/openapi.json` regerado (372 endpoints).
 
 Próxima etapa (front): `/whatsapp/conversas/:id` e `/t/:customId` abrindo direto do link — sem sessão, login e volta ao link; sem acesso, tela "Sem acesso" — e a aba de avisos no perfil e na Central do WhatsApp.
+
+### Front dos avisos por WhatsApp (sessão de 2026-12-16)
+**Perfil › Notificações** ganhou o cartão **WhatsApp para alertas**: o número pessoal e os quatro assuntos (Atendimento · Tarefas atribuídas · Menções · Prazos), num `PATCH /users/me` só. O campo aceita máscara e normaliza para E.164 antes de mandar (`whatsapp-alerts.ts`, com teste); vazio desliga os avisos. **Central do WhatsApp › Equipe** ganhou o cartão **Avisos por WhatsApp** (gestor): os três toggles de atendimento salvam na hora e o intervalo da mesma conversa salva ao sair do campo, por `GET|PUT /whatsapp/team-alerts`.
+
+**Links diretos** — rotas novas `/t/:customId` e `/whatsapp/conversas/:id`, dentro do grupo `_app`: sem sessão o próprio grupo manda para o login com `next` e volta ao link. A tarefa acha o workspace pelo prefixo do id (`AZD-12` → `taskPrefix`); a conversa, que não tem prefixo, é perguntada a cada workspace da conta até um responder (quem não tem acesso ao módulo recebe 404). Não achou: tela **Sem acesso** com saída para a lista de workspaces.
+
+Validação (2026-12-16): front typecheck, lint, 660 unit (77 arquivos) e os 5 e2e novos de `avisos-whatsapp.spec.ts` verdes, inclusive a rolagem horizontal em 360/768/1280.

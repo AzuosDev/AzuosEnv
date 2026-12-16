@@ -694,6 +694,10 @@ export type WaHoursDay = components['schemas']['WaHoursDay'];
 export type WaHoursRange = components['schemas']['WaHoursRange'];
 export type WaHoliday = components['schemas']['WaHoliday'];
 
+export type WaTeamAlerts = components['schemas']['WaTeamAlerts'];
+export type SaveWaTeamAlertsInput = components['schemas']['SaveWaTeamAlertsDto'];
+export type WhatsappAlerts = components['schemas']['WhatsappAlertsDto'];
+
 export type WaBotRule = Doc<components['schemas']['WaBotRule']>;
 export type WaBotTrigger = components['schemas']['WaBotRuleTrigger']['kind'];
 export type WaBotReplyKind = components['schemas']['WaBotRuleReply']['kind'];

@@ -85,6 +85,7 @@ export const AUDIT_ACTIONS: AuditAction[] = [
   'whatsapp.bot.saved',
   'whatsapp.bot.rule.saved',
   'whatsapp.bot.rule.deleted',
+  'whatsapp.team-alerts.saved',
 ];
 
 export const AUDIT_ACTION_LABEL: Record<AuditAction, string> = {
@@ -118,6 +119,7 @@ export const AUDIT_ACTION_LABEL: Record<AuditAction, string> = {
   'whatsapp.bot.saved': 'Bot do WhatsApp salvo',
   'whatsapp.bot.rule.saved': 'Regra do bot salva',
   'whatsapp.bot.rule.deleted': 'Regra do bot removida',
+  'whatsapp.team-alerts.saved': 'Avisos da equipe salvos',
 };
 
 export const AUDIT_ENTITY_LABEL: Record<AuditEntityType, string> = {

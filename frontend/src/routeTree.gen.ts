@@ -24,6 +24,7 @@ import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
 import { Route as ConviteTokenRouteImport } from './routes/convite.$token'
 import { Route as FTokenRouteImport } from './routes/f.$token'
 import { Route as RedefinirSenhaTokenRouteImport } from './routes/redefinir-senha.$token'
+import { Route as AppTCustomIdRouteImport } from './routes/_app.t.$customId'
 import { Route as AppWWsIdRouteImport } from './routes/_app.w.$wsId'
 import { Route as PDocTokenRouteImport } from './routes/p.doc.$token'
 import { Route as AppWWsIdIndexRouteImport } from './routes/_app.w.$wsId.index'
@@ -39,6 +40,7 @@ import { Route as AppWWsIdPlannerRouteImport } from './routes/_app.w.$wsId.plann
 import { Route as AppWWsIdTimesheetsRouteImport } from './routes/_app.w.$wsId.timesheets'
 import { Route as AppWWsIdTudoRouteImport } from './routes/_app.w.$wsId.tudo'
 import { Route as AppWWsIdWhatsappRouteImport } from './routes/_app.w.$wsId.whatsapp'
+import { Route as AppWhatsappConversasConversationIdRouteImport } from './routes/_app.whatsapp.conversas.$conversationId'
 import { Route as AppWWsIdConfiguracoesIndexRouteImport } from './routes/_app.w.$wsId.configuracoes.index'
 import { Route as AppWWsIdConfiguracoesAuditoriaRouteImport } from './routes/_app.w.$wsId.configuracoes.auditoria'
 import { Route as AppWWsIdConfiguracoesCamposRouteImport } from './routes/_app.w.$wsId.configuracoes.campos'
@@ -140,6 +142,11 @@ const RedefinirSenhaTokenRoute = RedefinirSenhaTokenRouteImport.update({
   path: '/redefinir-senha/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppTCustomIdRoute = AppTCustomIdRouteImport.update({
+  id: '/t/$customId',
+  path: '/t/$customId',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppWWsIdRoute = AppWWsIdRouteImport.update({
   id: '/w/$wsId',
   path: '/w/$wsId',
@@ -215,6 +222,12 @@ const AppWWsIdWhatsappRoute = AppWWsIdWhatsappRouteImport.update({
   path: '/whatsapp',
   getParentRoute: () => AppWWsIdRoute,
 } as any)
+const AppWhatsappConversasConversationIdRoute =
+  AppWhatsappConversasConversationIdRouteImport.update({
+    id: '/whatsapp/conversas/$conversationId',
+    path: '/whatsapp/conversas/$conversationId',
+    getParentRoute: () => AppRoute,
+  } as any)
 const AppWWsIdConfiguracoesIndexRoute =
   AppWWsIdConfiguracoesIndexRouteImport.update({
     id: '/',
@@ -383,6 +396,7 @@ export interface FileRoutesByFullPath {
   '/convite/$token': typeof ConviteTokenRoute
   '/f/$token': typeof FTokenRoute
   '/redefinir-senha/$token': typeof RedefinirSenhaTokenRoute
+  '/t/$customId': typeof AppTCustomIdRoute
   '/w/$wsId': typeof AppWWsIdRouteWithChildren
   '/p/doc/$token': typeof PDocTokenRoute
   '/w/$wsId/arquivados': typeof AppWWsIdArquivadosRoute
@@ -397,6 +411,7 @@ export interface FileRoutesByFullPath {
   '/w/$wsId/timesheets': typeof AppWWsIdTimesheetsRoute
   '/w/$wsId/tudo': typeof AppWWsIdTudoRoute
   '/w/$wsId/whatsapp': typeof AppWWsIdWhatsappRoute
+  '/whatsapp/conversas/$conversationId': typeof AppWhatsappConversasConversationIdRoute
   '/w/$wsId/': typeof AppWWsIdIndexRoute
   '/w/$wsId/configuracoes/auditoria': typeof AppWWsIdConfiguracoesAuditoriaRoute
   '/w/$wsId/configuracoes/campos': typeof AppWWsIdConfiguracoesCamposRoute
@@ -440,6 +455,7 @@ export interface FileRoutesByTo {
   '/convite/$token': typeof ConviteTokenRoute
   '/f/$token': typeof FTokenRoute
   '/redefinir-senha/$token': typeof RedefinirSenhaTokenRoute
+  '/t/$customId': typeof AppTCustomIdRoute
   '/p/doc/$token': typeof PDocTokenRoute
   '/w/$wsId/arquivados': typeof AppWWsIdArquivadosRoute
   '/w/$wsId/automacoes': typeof AppWWsIdAutomacoesRoute
@@ -452,6 +468,7 @@ export interface FileRoutesByTo {
   '/w/$wsId/timesheets': typeof AppWWsIdTimesheetsRoute
   '/w/$wsId/tudo': typeof AppWWsIdTudoRoute
   '/w/$wsId/whatsapp': typeof AppWWsIdWhatsappRoute
+  '/whatsapp/conversas/$conversationId': typeof AppWhatsappConversasConversationIdRoute
   '/w/$wsId': typeof AppWWsIdIndexRoute
   '/w/$wsId/configuracoes/auditoria': typeof AppWWsIdConfiguracoesAuditoriaRoute
   '/w/$wsId/configuracoes/campos': typeof AppWWsIdConfiguracoesCamposRoute
@@ -498,6 +515,7 @@ export interface FileRoutesById {
   '/convite/$token': typeof ConviteTokenRoute
   '/f/$token': typeof FTokenRoute
   '/redefinir-senha/$token': typeof RedefinirSenhaTokenRoute
+  '/_app/t/$customId': typeof AppTCustomIdRoute
   '/_app/w/$wsId': typeof AppWWsIdRouteWithChildren
   '/p/doc/$token': typeof PDocTokenRoute
   '/_app/w/$wsId/arquivados': typeof AppWWsIdArquivadosRoute
@@ -512,6 +530,7 @@ export interface FileRoutesById {
   '/_app/w/$wsId/timesheets': typeof AppWWsIdTimesheetsRoute
   '/_app/w/$wsId/tudo': typeof AppWWsIdTudoRoute
   '/_app/w/$wsId/whatsapp': typeof AppWWsIdWhatsappRoute
+  '/_app/whatsapp/conversas/$conversationId': typeof AppWhatsappConversasConversationIdRoute
   '/_app/w/$wsId/': typeof AppWWsIdIndexRoute
   '/_app/w/$wsId/configuracoes/auditoria': typeof AppWWsIdConfiguracoesAuditoriaRoute
   '/_app/w/$wsId/configuracoes/campos': typeof AppWWsIdConfiguracoesCamposRoute
@@ -557,6 +576,7 @@ export interface FileRouteTypes {
     | '/convite/$token'
     | '/f/$token'
     | '/redefinir-senha/$token'
+    | '/t/$customId'
     | '/w/$wsId'
     | '/p/doc/$token'
     | '/w/$wsId/arquivados'
@@ -571,6 +591,7 @@ export interface FileRouteTypes {
     | '/w/$wsId/timesheets'
     | '/w/$wsId/tudo'
     | '/w/$wsId/whatsapp'
+    | '/whatsapp/conversas/$conversationId'
     | '/w/$wsId/'
     | '/w/$wsId/configuracoes/auditoria'
     | '/w/$wsId/configuracoes/campos'
@@ -614,6 +635,7 @@ export interface FileRouteTypes {
     | '/convite/$token'
     | '/f/$token'
     | '/redefinir-senha/$token'
+    | '/t/$customId'
     | '/p/doc/$token'
     | '/w/$wsId/arquivados'
     | '/w/$wsId/automacoes'
@@ -626,6 +648,7 @@ export interface FileRouteTypes {
     | '/w/$wsId/timesheets'
     | '/w/$wsId/tudo'
     | '/w/$wsId/whatsapp'
+    | '/whatsapp/conversas/$conversationId'
     | '/w/$wsId'
     | '/w/$wsId/configuracoes/auditoria'
     | '/w/$wsId/configuracoes/campos'
@@ -671,6 +694,7 @@ export interface FileRouteTypes {
     | '/convite/$token'
     | '/f/$token'
     | '/redefinir-senha/$token'
+    | '/_app/t/$customId'
     | '/_app/w/$wsId'
     | '/p/doc/$token'
     | '/_app/w/$wsId/arquivados'
@@ -685,6 +709,7 @@ export interface FileRouteTypes {
     | '/_app/w/$wsId/timesheets'
     | '/_app/w/$wsId/tudo'
     | '/_app/w/$wsId/whatsapp'
+    | '/_app/whatsapp/conversas/$conversationId'
     | '/_app/w/$wsId/'
     | '/_app/w/$wsId/configuracoes/auditoria'
     | '/_app/w/$wsId/configuracoes/campos'
@@ -836,6 +861,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RedefinirSenhaTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_app/t/$customId': {
+      id: '/_app/t/$customId'
+      path: '/t/$customId'
+      fullPath: '/t/$customId'
+      preLoaderRoute: typeof AppTCustomIdRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/w/$wsId': {
       id: '/_app/w/$wsId'
       path: '/w/$wsId'
@@ -940,6 +972,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/w/$wsId/whatsapp'
       preLoaderRoute: typeof AppWWsIdWhatsappRouteImport
       parentRoute: typeof AppWWsIdRoute
+    }
+    '/_app/whatsapp/conversas/$conversationId': {
+      id: '/_app/whatsapp/conversas/$conversationId'
+      path: '/whatsapp/conversas/$conversationId'
+      fullPath: '/whatsapp/conversas/$conversationId'
+      preLoaderRoute: typeof AppWhatsappConversasConversationIdRouteImport
+      parentRoute: typeof AppRoute
     }
     '/_app/w/$wsId/configuracoes/': {
       id: '/_app/w/$wsId/configuracoes/'
@@ -1239,13 +1278,18 @@ const AppWWsIdRouteWithChildren = AppWWsIdRoute._addFileChildren(
 interface AppRouteChildren {
   AppOnboardingRoute: typeof AppOnboardingRoute
   AppWorkspacesRoute: typeof AppWorkspacesRoute
+  AppTCustomIdRoute: typeof AppTCustomIdRoute
   AppWWsIdRoute: typeof AppWWsIdRouteWithChildren
+  AppWhatsappConversasConversationIdRoute: typeof AppWhatsappConversasConversationIdRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
   AppOnboardingRoute: AppOnboardingRoute,
   AppWorkspacesRoute: AppWorkspacesRoute,
+  AppTCustomIdRoute: AppTCustomIdRoute,
   AppWWsIdRoute: AppWWsIdRouteWithChildren,
+  AppWhatsappConversasConversationIdRoute:
+    AppWhatsappConversasConversationIdRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

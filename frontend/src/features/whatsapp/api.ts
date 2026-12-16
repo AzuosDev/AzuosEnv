@@ -9,6 +9,7 @@ import type {
   CreateWaQuickReplyInput,
   SaveWaBotSettingsInput,
   SaveWaConnectionInput,
+  SaveWaTeamAlertsInput,
   SendWaTemplateInput,
   SendWaTextInput,
   Task,
@@ -22,6 +23,7 @@ import type {
   WaConnectionStatus,
   WaContact,
   WaQrCode,
+  WaTeamAlerts,
   WaConversationFilter,
   WaConversationItem,
   WaConversationPriority,
@@ -603,6 +605,34 @@ export function waQuickRepliesQuery(wsId: string, conversationId: string, term: 
       ).items,
     staleTime: 30_000,
   });
+}
+
+/* Avisos da equipe ------------------------------------------------------- */
+
+export function waTeamAlertsQuery(wsId: string) {
+  return queryOptions({
+    queryKey: queryKeys.waTeamAlerts(wsId),
+    queryFn: async (): Promise<WaTeamAlerts> =>
+      unwrap(
+        await api.GET('/api/v1/workspaces/{wsId}/whatsapp/team-alerts', {
+          params: { path: { wsId } },
+        }),
+      ),
+    staleTime: 30_000,
+  });
+}
+
+/** O PUT é mesclado no backend: só o que vai no corpo muda. */
+export async function saveWaTeamAlerts(
+  wsId: string,
+  body: SaveWaTeamAlertsInput,
+): Promise<WaTeamAlerts> {
+  return unwrap(
+    await api.PUT('/api/v1/workspaces/{wsId}/whatsapp/team-alerts', {
+      params: { path: { wsId } },
+      body,
+    }),
+  );
 }
 
 /* Bot e regras ----------------------------------------------------------- */
